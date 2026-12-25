@@ -15,6 +15,7 @@ it adds a check to `pnpm lint` that can fail `pnpm check` and CI.
   T3 Code" then names only what differs.
 - `AGENTS.md` → End of every task: one line that names `ll-land`.
 - `AGENTS.md` → Map and Commands, and `.claude/skills/ll-land/SKILL.md`: what the two changes above make untrue.
+- `docs/known-issues.md`: one entry, proposed by `ll-reflect` and approved by the owner.
 
 ## Out of scope
 
@@ -30,8 +31,8 @@ it adds a check to `pnpm lint` that can fail `pnpm check` and CI.
 - [x] Both variants of end step 4 run CI on the branch before the push to `main`, and the skill agrees with them.
 - [x] `pnpm check` and `node scripts/sync-agent-skills.mjs --check` pass.
 - [x] `ll-scope-reviewer` and a cross-provider review have run, and their findings are fixed or listed.
-- [ ] CI passes on the branch for the commit that lands.
-- [ ] The task is on `main`, landed with `ll-land`.
+- [x] CI passes on the branch for the commit that lands.
+- [x] The task is on `main`, landed with `ll-land`.
 
 ## Notes for the hand-off
 
@@ -59,4 +60,12 @@ it adds a check to `pnpm lint` that can fail `pnpm check` and CI.
   test wants at least one file.
 - **Not reviewed again:** those three fixes, and two the main session added while making them: a closing fence
   counts only at the block's own quote depth, and a stray carriage return in a line no longer stops the script.
-  `ll-scope-reviewer` ran on the first commit only.
+  `ll-scope-reviewer` ran on the first commit only. The entry in `docs/known-issues.md` was not reviewed either.
+- **`ll-reflect`** ran in step 3 of `ll-land`, before the merge. Applied: the entry in `docs/known-issues.md` about
+  a child process that keeps its parent's `PATH` on Windows. The first version of the test for "no git" passed for
+  that reason without testing anything. Nothing was left unapplied.
+- **A box ticked too early.** "The test table covers the limit and each exception" was ticked on the first commit,
+  before the copied skill had a test. Both reviewers named it, and the test was added.
+- **For the owner.** `gh workflow run` in end step 4 needs the GitHub CLI, signed in. That was already so for a
+  worktree thread, and now holds for every landing.
+- Context7 was not used: the script needs only Node's built-in modules and `git ls-files`.

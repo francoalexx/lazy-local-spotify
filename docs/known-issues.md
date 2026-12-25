@@ -24,6 +24,9 @@ Entry format (an example with placeholders, not a real issue):
 - **`npm view <package>` fails with `EBADDEVENGINES` ("Invalid name "pnpm" does not match "npm"").** → The root
   `package.json` allows only pnpm in `devEngines.packageManager`, and npm checks that even for a lookup. → Use
   `pnpm view <package>`. → 2026-12-25-contracts-freeze; `package.json` → `devEngines`.
+- **A test takes `PATH` away from a child process, and the child still finds the program.** → Seen on Windows
+  (Node 24): with no `PATH` in the child's environment, `git` was still found. → Give the child a `PATH` that names
+  a folder without the program. → 2026-12-25-land-followups; `scripts/check-md-width.test.mjs` → `withoutGit`.
 
 ## CLI and audio pipeline
 

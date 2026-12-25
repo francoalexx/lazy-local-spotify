@@ -39,8 +39,8 @@ Entry format (an example with placeholders, not a real issue):
 - **With `NODE_USE_ENV_PROXY=1` and `HTTP_PROXY` set, a request to `http://127.0.0.1` still goes to the proxy after
   `http.setGlobalProxyFromEnv({})`.** → The call changes something only when its object names a proxy. A copy of
   `process.env` is not enough either: on Windows it no longer finds `Http_Proxy` under `http_proxy`, as the real one
-  does. → **Fixed:** for a plain-http server the CLI names a proxy of its own that nothing listens on, with
-  `no_proxy: '*'`. A test for this counts the proxy's CONNECT requests too: `fetch` asks it for a tunnel.
+  does. → **Fixed:** for a plain-http server the CLI names a placeholder proxy address of its own, with
+  `no_proxy: '*'`, so no host is sent to it. A test for this counts the proxy's CONNECT requests too: `fetch` asks it for a tunnel.
   → 2026-12-25-integration (tried on Node 24.24.0, Windows); `apps/cli/src/remote.ts` → the `Remote` constructor.
 
 ## Worker and R2
@@ -49,8 +49,8 @@ Entry format (an example with placeholders, not a real issue):
   an `.assetsignore` file lists; it does not read `.gitignore`. → Keep only public files in the assets folder, or list
   the others in `.assetsignore`. → 2026-12-25-phase0-test-page; `docs/device-tests/phase0/README.md` → What gets
   uploaded (Wrangler 4.177.0).
-- **`EPERM: operation not permitted, rename` in the local storage backend, on Windows.** → Windows refuses to rename a
-  file over one that is open, even if it is only being read. → **Fixed:** the backend queues JSON reads and writes per
+- **`EPERM: operation not permitted, rename`, on Windows.** → Windows refuses to rename a file over one that is
+  open, even if it is only being read. → **Fixed** in the local storage backend: it queues JSON reads and writes per
   file, within one process, and never replaces a blob that is there. New code that replaces a file someone may be
   reading needs the same care. Not fixed for the sender's config file: two `lazylocal` commands that replace it at
   the same moment are not kept apart, and a review expects the same error there (not reproduced).
@@ -78,4 +78,4 @@ Entry format (an example with placeholders, not a real issue):
 - **A script that replaces exact text stops half-way, with some files already changed.** → `pnpm format` ran since
   the text was read: Biome rewraps long calls and lists, so the text no longer matches. → Read the file again after
   formatting, and after a script that stopped, look at `git status` before running it again.
-  → 2026-12-25-integration (three times in that task).
+  → 2026-12-25-integration-notes (Notes for the hand-off).

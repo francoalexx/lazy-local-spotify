@@ -25,3 +25,10 @@
   tests the static assets. Tried on 2026-12-25 (wrangler 4.177.0, vitest 5.1.2): in the pool, `env.ASSETS` is there
   and `env.ASSETS.fetch('/index.html')` answers 200 with the built page. `apps/worker/test/deployed.test.ts` stays
   useful for another reason: it starts the Worker from its real `wrangler.jsonc`, as a deploy would.
+- **Where the scripted-edit entry comes from.** In the Integration task, three scripts that replaced exact text
+  stopped half-way after `pnpm format` had rewrapped a call or a list: once in `apps/cli/src/remote.ts` and twice in
+  `apps/cli/test/remote.test.ts`. Each time the files already changed stayed changed, and the rest was done by hand.
+- **Reviews.** `ll-scope-reviewer`: 2 findings (this source, and the CI box ticked before CI ran) and one note (the
+  `EPERM` heading), all three taken up: CI runs on the commit that lands, before it lands. Cross-provider review by
+  Codex: 2 findings (the same source, and "nothing listens on" said more than the code checks), fixed. The fixes
+  were not reviewed again.

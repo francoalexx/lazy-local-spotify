@@ -25,13 +25,19 @@ const SERVER_FAULT: Answer = { status: 500, body: 'Internal Server Error' };
 test.describe('saving', () => {
   test('first visit: the guide, then two batches, then nothing new', async ({ page, server }) => {
     server.setSongs(7);
+    const downloads = () => server.calls.filter((call) => call.path.startsWith('tracks/'));
+    // Holds the first downloads until three are waiting, so that a busy machine cannot spread them out.
+    const held = Promise.withResolvers<undefined>();
+    server.intercept = (_, path) => (path.startsWith('tracks/') ? held.promise : undefined);
     await page.goto(PACK_URL);
     await expect(heading(page)).toHaveText('Get Spotify ready');
     await button(page, 'Continue').tap();
 
     await expect(heading(page)).toHaveText('Road trip');
+    await expect.poll(() => downloads().length).toBe(3);
+    held.resolve(undefined);
     await expect(status(page)).toHaveText('5 songs ready to save. 2 more after this.');
-    expect(server.calls.filter((call) => call.path.startsWith('tracks/'))).toHaveLength(5);
+    expect(downloads()).toHaveLength(5);
     expect(server.mostDownloadsAtOnce).toBe(3);
 
     await save(page).tap();

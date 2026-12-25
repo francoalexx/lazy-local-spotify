@@ -66,7 +66,9 @@ findings, 2 fixed (one write queue per folder, however its path is written; a da
   lost, and an upload cannot be replayed once it is read, so the CLI's upload should retry a 5xx.
 
 - **Added after the first landing:** `GET /admin/packs/:packId/manifest`, which `2026-12-25-plan-contract-gaps` put in
-  the plan while this package was being reviewed.
+  the plan while this package was being reviewed. Codex reviewed it: the route is clean, and 2 findings on the write
+  queue were left. It does not see that two spellings in capitals are one Windows folder (`lazylocal serve` opens its
+  folder once), and its test proves nothing when the temporary folder is on another drive (CI covers it).
 - **For the CLI's upload (Integration):** send a `Content-Length`. A stream passed to `fetch` has none;
   `fs.openAsBlob()` does.
 - **For the README (Phase 4):** Cloudflare's Free and Pro plans refuse a request body over 100 MB (about 41 minutes

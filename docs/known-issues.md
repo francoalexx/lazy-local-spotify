@@ -41,7 +41,10 @@ Entry format (an example with placeholders, not a real issue):
 
 ## Page and iPhone
 
-_No entries yet._
+- **The share completed, but the songs are not in Spotify's Local Files.** → They were saved in another folder: Spotify
+  lists by itself only what is in On My iPhone > Spotify, and the page cannot see where files went. → Save into
+  On My iPhone > Spotify, or import the saved files by hand from Spotify's Local Files playlist.
+  → `docs/device-tests/phase0-checklist.md` (2026-12-25, iOS 26.3).
 
 ## Agent tooling
 

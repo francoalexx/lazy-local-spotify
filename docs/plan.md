@@ -23,7 +23,8 @@ account. Nothing about one sender, one recipient or one domain is hard-coded.
 3. Spotify on iOS reliably plays `.mp3`. M4A, WAV, FLAC and MP4-with-video are unreliable or unsupported there, so
    everything is converted to MP3.
 4. Files must physically sit in `On My iPhone > Spotify`. Spotify then lists them under Your Library > Local Files
-   with no separate download step.
+   with no separate download step. Files saved elsewhere do not appear by themselves, but can be imported by hand from
+   Spotify's Local Files playlist. Both seen on a real iPhone (Phase 0, iOS 26.3).
 5. iPhone Safari can pass files from a web page to the share sheet (`navigator.share({ files })`), but only from a
    button tap, and only over HTTPS. Checked 2026-12-25 against MDN and caniuse.
 6. iPhone Safari does not support `showDirectoryPicker` or `showSaveFilePicker`, so a page cannot keep access to a
@@ -102,12 +103,12 @@ scripts/agent-guard.mjs, .test.mjs     the hook that keeps the read-only roles r
 The Worker's logic runs against a small storage interface with two backends: the R2 binding, and a local folder.
 `lazylocal serve` runs the same API from a local folder, so the whole flow can be tested without Cloudflare.
 
-Trade-off noted: Python's `mutagen` gives finer tag control. If ffmpeg's tagging fails the Spotify test in Phase 0,
-the fallback is a Node ID3 library, not a second language.
+Trade-off noted: Python's `mutagen` gives finer tag control. If ffmpeg's tagging had failed the Spotify test in
+Phase 0, the fallback was a Node ID3 library, not a second language. It passed.
 
 ## Audio pipeline (CLI)
 
-Starting rules. Phase 0 test 5 may change the ID3 version and the art size.
+Phase 0 test 5 confirmed the ID3 version and the art size: Spotify showed the right tags and covers.
 
 - **Inputs:** `.mp3`, `.m4a`, `.wav`, `.flac`, `.mp4`.
 - **Probe:** `ffprobe -v error -print_format json -show_format -show_streams`.
@@ -230,8 +231,8 @@ happened.
 
 - Reads the token from the URL fragment, fetches the manifest and the saved list, and shows the tracks that are new.
 - Downloads a batch (three at a time) with progress and retry, and checks each SHA-256 with `crypto.subtle`.
-- Shows **Save to Spotify** once a batch is ready. The tap calls `navigator.share({ files })`. Batch size comes
-  from Phase 0.
+- Shows **Save to Spotify** once a batch is ready. The tap calls `navigator.share({ files })`. A batch is 5
+  files (Phase 0).
 - When the share completes, posts the batch's hashes to `/saved`. A cancelled share leaves the batch ready to retry.
 - "Saved" means the share sheet completed; the page cannot see where the files went. A **Send again** control
   re-offers any track.
@@ -313,6 +314,9 @@ A throwaway page with a few test MP3s, deployed over HTTPS. Results go in `docs/
 
 Gate: choose the batch size, or switch to the zip fallback. Update the pipeline rules if test 5 says so.
 
+Result (2026-12-25, `docs/device-tests/phase0-checklist.md`): the share sheet, 5 files per batch, ID3v2.3 and 600 px
+art. Batches of 20 and 50 were not tried.
+
 ### Phase 1: CLI, local only
 
 `lazylocal send` scans, converts, tags, hashes and writes the blobs and the manifest to a local folder store, laid
@@ -366,11 +370,11 @@ interrupted downloads, low storage, cancelled share, revoked or expired links, i
 
 | Risk | Handling |
 |---|---|
-| The share sheet rejects large batches | Phase 0 finds the limit; batching; zip fallback |
+| The share sheet rejects large batches | 5 files (42 MB) worked in Phase 0 and is the batch size; zip fallback |
 | The page cannot confirm where files were saved | "Saved" means the share completed; **Send again** |
-| The recipient picks the wrong folder | Checklist with screenshots; Phase 0 test 3 |
+| The recipient picks the wrong folder | Checklist with screenshots; Files reopens at the last folder used; import by hand from Spotify's Local Files |
 | In-app browsers lack file sharing | Detect and say "open in Safari" |
-| Spotify's tag and art handling is undocumented | Phase 0 test 5 sets the pipeline |
+| Spotify's tag and art handling is undocumented | Phase 0 test 5 passed with ID3v2.3 and 600 px art |
 | Someone finds a deployment | Admin key for the sender, unguessable link tokens, no listing |
 | Free-tier limits (R2: 10 GB; Workers: 100,000 requests a day) | Far above the first real use; state them in the README |
 
@@ -385,9 +389,8 @@ interrupted downloads, low storage, cancelled share, revoked or expired links, i
 
 ## Not verified yet
 
-- How many files, or how many megabytes, the iPhone share sheet accepts in one go.
-- Whether Files reopens at the last folder used.
-- Whether Spotify treats ID3v2.3 and v2.4 differently, and what cover-art size it accepts.
+- How many files, or how many megabytes, the iPhone share sheet accepts in one go beyond 5 files and 42 MB.
+- Whether Files still reopens at the last folder used after Safari is closed.
 - Whether Spotify scans subfolders (assume it does not; save flat).
 - That R2's `put` rejects a body whose SHA-256 does not match the one supplied. Confirm with current Cloudflare
   docs before relying on it.

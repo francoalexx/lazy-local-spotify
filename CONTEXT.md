@@ -36,9 +36,8 @@ Name each task with a slug: `YYYY-MM-DD-short-name` (e.g. `2026-12-28-cli-scan`)
 ## Gates
 - Contracts are frozen before the three builders start (Phases 1 to 3).
 - Contracts frozen 2026-12-25, brief `2026-12-25-contracts-freeze`.
-- Phase 0 picks the share-sheet batch size, or the zip fallback. The page and the CLI may be built meanwhile
-  (owner's call, 2026-12-25), so the batch size, the ID3 version and the art size are each one constant. If Phase 0
-  picks the zip fallback or changes the tags, the plan is updated first and the affected code is reworked.
+- Phase 0 passed 2026-12-25, results in `docs/device-tests/phase0-checklist.md`: share sheet, 5 files per batch,
+  ID3v2.3, 600 px art. These match the constants the page and the CLI were built with, so no code is reworked.
 - Integration (`lazylocal serve`, the page served by the Worker, the CLI's upload and link commands, the end-to-end
   run) starts only when Phases 1 to 3 are merged.
 - Phase 4 starts only after the points under "Before Phase 4 starts" in the plan are settled.

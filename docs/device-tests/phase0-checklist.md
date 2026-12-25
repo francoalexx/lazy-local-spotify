@@ -7,19 +7,25 @@ All sizes were measured on the generated files. 1 MB = 1,000,000 bytes.
 
 ## Status
 
-First session: 2026-12-25. Filled in below from the page's log only. The log knows what iOS reported to the page; it
-cannot see the Files app or Spotify. An empty cell is not answered yet, and "not run" means the log shows no attempt.
+Done on 2026-12-25, in one session. The page outcomes come from the log at the end; everything about Files and Spotify
+is what the owner saw and reported afterwards. "Not noted" means it was not written down, "not run" that the log shows
+no attempt.
+
+**Main finding besides the gate:** in the logged round the files were saved outside the Spotify folder. Spotify did not
+list them by itself, but its Local Files playlist could import them by hand. A later download, saved straight into
+On My iPhone > Spotify, appeared in Local Files without importing. That download is not in the log below, and how many
+files it had was not noted.
 
 ## Device
 
 | | |
 |---|---|
 | Date | 2026-12-25 |
-| iPhone model | |
-| iOS version (Settings > General > About) | to confirm; the log says Safari 26.3 |
-| Spotify version (bottom of Spotify's settings) | |
-| Spotify plan (Free or Premium) | |
-| Free storage before the tests | |
+| iPhone model | iPhone 16 |
+| iOS version (Settings > General > About) | 26.3 |
+| Spotify version (bottom of Spotify's settings) | not noted |
+| Spotify plan (Free or Premium) | Premium |
+| Free storage before the tests | not noted |
 
 ## Before you start
 
@@ -52,8 +58,8 @@ Do the tests in the order below. Test 6 comes first because it is how you open t
 
 | Opened from | Opens in (Safari or inside the app) | canShare, 1 MP3 | canShare, 50 MP3s | "Open in Safari" message shown? |
 |---|---|---|---|---|
-| Messages | | | | |
-| Other app: | | | | |
+| Not noted | Safari, going by the browser name in the log | yes | yes | not noted |
+| Other app | not run | | | |
 
 ## Test 1: one file, played offline
 
@@ -65,10 +71,10 @@ Do the tests in the order below. Test 6 comes first because it is how you open t
 
 | Question | Result |
 |---|---|
-| Page outcome (COMPLETED, ABORTED or FAILED, with the message) | |
-| File is in the Spotify folder? | |
-| Spotify lists it? After how long, and did Spotify need a restart? | |
-| Plays in airplane mode? | |
+| Page outcome (COMPLETED, ABORTED or FAILED, with the message) | not run with the Small file; see the realistic 5 in test 2 |
+| File is in the Spotify folder? | logged round: no, imported by hand; later download: yes |
+| Spotify lists it? After how long, and did Spotify need a restart? | yes, no restart; how long was not noted |
+| Plays in airplane mode? | yes, one song tried |
 
 ## Test 3: does Files reopen at the Spotify folder?
 
@@ -80,9 +86,9 @@ Do this right after test 1.
 
 | Question | Result |
 |---|---|
-| Folder shown the second time | |
-| Folder shown after closing Safari | |
-| Page outcome after cancelling | |
+| Folder shown the second time | Files reopened by itself at the folder used last |
+| Folder shown after closing Safari | not noted |
+| Page outcome after cancelling | not run |
 
 ## Test 2: where do batches break?
 
@@ -103,7 +109,7 @@ For each row:
 | 20 | Small | 20.1 MB | not run | | |
 | 50 | Small | 50.4 MB | not run | | |
 | 1 | Realistic | 8.4 MB | not shared | | Ready in 1.3 s |
-| 5 | Realistic | 42.0 MB | COMPLETED, once | | Ready in 5.1 s; 21.5 s from tap to done |
+| 5 | Realistic | 42.0 MB | COMPLETED, once | 5 (all arrived) | Ready in 5.1 s; 21.5 s from tap to done |
 | 20 | Realistic | 168.2 MB | not run | | |
 | 50 | Realistic | 420.5 MB | not run | | |
 
@@ -111,9 +117,9 @@ Repeat the largest batch that worked, to be sure.
 
 | Question | Result |
 |---|---|
-| Largest batch that worked twice (files and MB) | |
-| Does Spotify list every file of that batch? | |
-| Does "Large 01" play to the end (3:30)? | |
+| Largest batch that worked twice (files and MB) | none shown twice; 5 files, 42.0 MB worked once |
+| Does Spotify list every file of that batch? | yes, after the import by hand |
+| Does "Large 01" play to the end (3:30)? | not noted |
 
 Delete the test files from the Spotify folder before going on.
 
@@ -134,10 +140,10 @@ Both files are called `Lazy Local Test - Same Name.mp3`.
 
 | Question | Result |
 |---|---|
-| What iOS asked, word for word (or "nothing") | |
-| Filenames in the folder afterwards | |
-| Titles Spotify lists, and what each one sounds like | |
-| After Replace: which one plays, A or B? Which title and cover does Spotify show? | |
+| What iOS asked, word for word (or "nothing") | from memory: replace, keep both or cancel |
+| Filenames in the folder afterwards | not noted |
+| Titles Spotify lists, and what each one sounds like | after Keep Both: both listed; the sound was not noted |
+| After Replace: which one plays, A or B? Which title and cover does Spotify show? | not run |
 
 ## Test 5: ID3 version and cover art size
 
@@ -148,10 +154,12 @@ Both files are called `Lazy Local Test - Same Name.mp3`.
 
 | Title | Expected cover | Listed? | Title and artist right? | Cover in the list? | Cover in the player? |
 |---|---|---|---|---|---|
-| ID3v2.3 Art 300 | red, 1 bar | | | | |
-| ID3v2.3 Art 600 | green, 2 bars | | | | |
-| ID3v2.4 Art 300 | blue, 3 bars | | | | |
-| ID3v2.4 Art 600 | purple, 4 bars | | | | |
+| ID3v2.3 Art 300 | red, 1 bar | yes | yes | yes | yes |
+| ID3v2.3 Art 600 | green, 2 bars | yes | yes | yes | yes |
+| ID3v2.4 Art 300 | blue, 3 bars | yes | yes | yes | yes |
+| ID3v2.4 Art 600 | purple, 4 bars | yes | yes | yes | yes |
+
+The owner reported all four as correct, without separate answers for the list and the player.
 
 If a cover is wrong, write down which one it shows: a cover from another test file means Spotify mixed them up, not
 that it refused this one.
@@ -166,11 +174,11 @@ that it refused this one.
 
 | Question | Result |
 |---|---|
-| Where Safari put the zip | |
-| Unzipped into a subfolder? | |
-| Spotify lists files that are in a subfolder? | |
-| Spotify lists all five after moving them? | |
-| How many taps, and would the recipient manage it? | |
+| Where Safari put the zip | Downloads; Safari offered no choice of folder |
+| Unzipped into a subfolder? | not noted |
+| Spotify lists files that are in a subfolder? | not noted |
+| Spotify lists all five after moving them? | not moved: imported by hand through Local Files, which worked |
+| How many taps, and would the recipient manage it? | not noted |
 
 ## Gate decision
 
@@ -181,13 +189,16 @@ why (download, Safari's memory, storage or the share sheet), so call the cause u
 
 | Decision | Choice |
 |---|---|
-| Share sheet or zip fallback | |
-| Batch size (files) | |
-| Megabytes in that batch | |
-| Why larger batches failed, if known | |
-| ID3 version (2.3 is the plan's starting rule) | |
-| Cover art size (600 is the plan's starting rule) | |
-| Changes needed in `docs/plan.md` | |
+| Share sheet or zip fallback | share sheet |
+| Batch size (files) | 5 |
+| Megabytes in that batch | 42.0 |
+| Why larger batches failed, if known | 20 and 50 were not tried, so the limit is unknown |
+| ID3 version (2.3 is the plan's starting rule) | 2.3 (2.4 worked too) |
+| Cover art size (600 is the plan's starting rule) | 600 (300 worked too) |
+| Changes needed in `docs/plan.md` | results filled in; no design change |
+
+The suggested rule asked for the batch to work twice. The log shows it once. 5 was chosen anyway: it is the smallest
+batch in the plan and the size the page already uses.
 
 ## Afterwards
 

@@ -24,7 +24,7 @@ from an HTTPS address.
 
 ## 3. Deploy it (the owner's OK is needed first)
 
-**Not run yet.** These commands log in to Cloudflare and put the page on the public internet.
+Deployed on 2026-12-25 with the owner's OK. These commands log in to Cloudflare and put the page on the public internet.
 
 ```
 pnpm --filter @lazylocal/worker exec wrangler login

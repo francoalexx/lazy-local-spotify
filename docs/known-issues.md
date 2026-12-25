@@ -14,7 +14,13 @@ Entry format (an example with placeholders, not a real issue):
 
 ## Toolchain and scripts
 
-_No entries yet._
+- **`pnpm install` ends with `ERR_PNPM_IGNORED_BUILDS` ("Ignored build scripts: esbuild, workerd").** → pnpm does
+  not run a dependency's install script unless it is allowed. → Add the package to `allowBuilds` in
+  `pnpm-workspace.yaml` (only after checking what its script does), then install again. → 2026-12-25-setup;
+  `pnpm-workspace.yaml`.
+- **`pnpm lint` wants to re-pad every Markdown table and reformat YAML.** → Biome formats Markdown and YAML by
+  default. → **Fixed:** `biome.json` leaves out `**/*.md` and `pnpm-lock.yaml`. Markdown is wrapped at 120 columns by
+  hand. → 2026-12-25-setup; `biome.json` → `files.includes`.
 
 ## CLI and audio pipeline
 
@@ -30,4 +36,7 @@ _No entries yet._
 
 ## Agent tooling
 
-_No entries yet._
+- **A builder subagent cannot use Context7 or load a skill.** → A `tools:` line in a role file's frontmatter is an
+  allowlist: it also removes the MCP tools and the Skill tool. → **Fixed:** the three builder role files have no
+  `tools:` line and inherit everything. Give a role a `tools:` line only when it must be read-only.
+  → 2026-12-25-setup (review finding); `.claude/agents/ll-*-builder.md`.

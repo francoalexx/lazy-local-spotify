@@ -80,7 +80,7 @@ the phone).
 
 | Part | Choice | Why |
 |---|---|---|
-| Monorepo | pnpm workspaces, Node 24 LTS, TypeScript, Vitest | One toolchain for all three parts |
+| Monorepo | pnpm workspaces, Node 24 LTS, TypeScript, Vitest, Biome (lint and format) | One toolchain for all three parts |
 | Contracts | `zod` schemas plus JSON fixtures in a shared package | The CLI, the Worker and the page are all tested against the same fixtures |
 | CLI | Node built-ins; `ffmpeg` and `ffprobe` as subprocesses | ffmpeg writes the ID3 tags, so no tagging library is needed |
 | Server | Cloudflare Worker, R2 bucket binding, static assets; tests with `@cloudflare/vitest-plugin` (the new name of `@cloudflare/vitest-pool-workers`) | One deployable unit |
@@ -88,13 +88,15 @@ the phone).
 
 ```
 AGENTS.md  CLAUDE.md  CONTEXT.md  t3.json  README.md  LICENSE
+package.json  pnpm-workspace.yaml  pnpm-lock.yaml  tsconfig.base.json  biome.json   (root tooling)
 .claude/{skills,agents,settings.json}   .agents/skills/   (generated pointers)
 packages/contracts/     schemas, fixtures/*.json
 apps/cli/               scan, probe, transcode, tag, hash, manifest, upload, links
 apps/worker/            API routes, storage backends (R2, local folder)
 apps/web/               the recipient page
 docs/{plan.md, briefs/, device-tests/, known-issues.md}
-scripts/sync-agent-skills.mjs
+scripts/sync-agent-skills.mjs          generates and checks .agents/skills/
+scripts/agent-guard.mjs, .test.mjs     the hook that keeps the read-only roles read-only, and its tests
 ```
 
 The Worker's logic runs against a small storage interface with two backends: the R2 binding, and a local folder.
@@ -320,6 +322,19 @@ checklist.
 
 `lazylocal setup`, README, licence, a fresh-installer run, CI on GitHub Actions. Edge cases: duplicate filenames,
 interrupted downloads, low storage, cancelled share, revoked or expired links, in-app browsers.
+
+**Before Phase 4 starts** (noted 2026-12-25; settle each point first, and write the outcome here)
+
+1. **Which Cloudflare CLI `lazylocal setup` drives.** This plan says Wrangler. Cloudflare now also has a `cf` CLI
+   (in beta on 2026-12-25) and Wrangler's own banner points to it. Its docs say not to run `cf` build or deploy
+   commands in a project that has a Wrangler config; such a project is converted with `cf migrate` first. Wrangler is
+   still documented and supported. Check the current Cloudflare docs and decide: stay on Wrangler, or switch. A
+   switch is a design change for the owner, and `scripts/agent-guard.mjs` and the ask rules in
+   `.claude/settings.json` (both written around `wrangler`) change with it.
+2. **Before the repo is published.** The existing commits carry the owner's personal name and e-mail address as
+   author, and the repository name contains "spotify", which this plan keeps out of the product name and domain.
+   Changing the author means rewriting history and a force-push, which `AGENTS.md` forbids for agents: the owner
+   decides and does it, or accepts it as it is.
 
 ## Risks
 

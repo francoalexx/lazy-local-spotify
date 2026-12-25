@@ -37,4 +37,5 @@ Name each task with a slug: `YYYY-MM-DD-short-name` (e.g. `2026-12-28-cli-scan`)
 - Contracts are frozen before the three builders start (Phases 1 to 3).
 - Phase 0 picks the share-sheet batch size, or the zip fallback, before the page is built. If its tag and cover-art
   test says so, the pipeline rules in the plan are updated first.
+- Phase 4 starts only after the points under "Before Phase 4 starts" in the plan are settled.
 - Any deploy, Cloudflare login or cloud resource needs the owner's explicit OK in that session.

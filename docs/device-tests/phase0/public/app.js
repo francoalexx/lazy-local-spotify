@@ -157,10 +157,11 @@ function share() {
     statusLine.textContent = `${outcome}. ${batch.summary}.`;
     shareButton.disabled = false;
   };
+  // AbortError usually means the sheet was closed, but it can also mean iOS had nowhere to share to.
   result.then(
     () => finish('COMPLETED'),
     (error) =>
-      finish(`${error?.name === 'AbortError' ? 'CANCELLED' : 'FAILED'} (${describe(error)})`),
+      finish(`${error?.name === 'AbortError' ? 'ABORTED' : 'FAILED'} (${describe(error)})`),
   );
 }
 
@@ -240,6 +241,9 @@ try {
   ]);
   showCovers(sets.tags);
   addPrepareButton(byId('tags'), 'Prepare all four', () => ['Tags and art', sets.tags]);
+  for (const item of sets.tags) {
+    addPrepareButton(byId('tags'), `Only ${item.title}`, () => [item.title, [item]]);
+  }
   byId('zip').textContent = `Download the zip (${megabytes(zip.sizeBytes)})`;
   byId('zip').addEventListener('click', () => log(`ZIP link tapped, ${megabytes(zip.sizeBytes)}`));
 } catch (error) {

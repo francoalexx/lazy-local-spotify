@@ -28,10 +28,12 @@ How the page works:
 - **Prepare** downloads a batch. **Share** at the bottom opens the share sheet. Keep the screen on while it downloads.
 - "Save" below means: Share > **Save to Files** > On My iPhone > Spotify > Save.
 - **COMPLETED** only means that iOS reported success. Always count the files in the Spotify folder.
-- If the page reloads by itself during a batch, that batch was too much for Safari. The log survives: its last lines
-  before the new "PAGE OPENED" show which batch it was.
-- To delete test files: Files > On My iPhone > Spotify, select them, delete. Then empty Recently Deleted, or they keep
-  using storage.
+- **ABORTED** normally means the share sheet was closed. If you did not close it, write that down: iOS may have had
+  nowhere to share to.
+- If the page reloads by itself, the log survives. Its last lines before the new "PAGE OPENED" show how far it got.
+- To delete test files: Files > On My iPhone > Spotify, select only files that start with `Lazy Local Test`, delete.
+  They keep using storage in Recently Deleted. There, again select only those files and delete them. **Never use
+  Delete All**: Recently Deleted can hold your own files, also from iCloud Drive, and that cannot be undone.
 
 Do the tests in the order below. Test 6 comes first because it is how you open the page.
 
@@ -40,6 +42,8 @@ Do the tests in the order below. Test 6 comes first because it is how you open t
 1. Send the page's address to the iPhone with Messages and tap it.
 2. Look at "This phone" on the page.
 3. Optional: do the same from another chat app.
+4. For every other test, use Safari itself. If the page opened inside another app or another browser, open the address
+   in Safari, and check there that "canShare, 1 MP3" says yes.
 
 | Opened from | Opens in (Safari or inside the app) | canShare, 1 MP3 | canShare, 50 MP3s | "Open in Safari" message shown? |
 |---|---|---|---|---|
@@ -52,11 +56,11 @@ Do the tests in the order below. Test 6 comes first because it is how you open t
 2. In Files, check that `Lazy Local Test - Small 01.mp3` is in the Spotify folder.
 3. In Spotify, open Your Library > Local Files and look for "Small 01".
 4. Turn on airplane mode, also turn Wi-Fi off, and play it. You should hear a steady low tone for 25 seconds.
-5. Turn airplane mode off.
+5. Turn airplane mode off, turn Wi-Fi back on, and check that it is connected. Test 2 downloads about 700 MB.
 
 | Question | Result |
 |---|---|
-| Page outcome (COMPLETED, CANCELLED or FAILED, with the message) | |
+| Page outcome (COMPLETED, ABORTED or FAILED, with the message) | |
 | File is in the Spotify folder? | |
 | Spotify lists it? After how long, and did Spotify need a restart? | |
 | Plays in airplane mode? | |
@@ -82,10 +86,13 @@ The two sizes separate "too many files" from "too many megabytes": 50 small file
 For each row:
 
 1. Delete the test files from the Spotify folder. Batches reuse the same names.
-2. Choose the size, tap Prepare, wait for "Ready", then tap Share and save.
+2. Choose the size, tap Prepare, wait until the Share button can be tapped, then tap it and save. Tap it also when the
+   page says that canShare is "no": the error is a result.
 3. Note the page's outcome and count the files in the folder.
+4. If it failed, note the last step that worked: downloading, "ready", share sheet opened, or saving. Check the free
+   storage. Then close the tab, open the page in a new one and try that batch once more.
 
-| Files | Size of each | Total | Page outcome | Files in the folder | Notes (slow, frozen, page reloaded) |
+| Files | Size of each | Total | Page outcome | Files in the folder | Last step that worked, and notes |
 |---|---|---|---|---|---|
 | 5 | Small | 5.0 MB | | | |
 | 20 | Small | 20.1 MB | | | |
@@ -129,8 +136,9 @@ Both files are called `Lazy Local Test - Same Name.mp3`.
 
 ## Test 5: ID3 version and cover art size
 
-1. Prepare all four, share them and save them.
-2. In Spotify, compare each title, artist ("Lazy Local Test") and cover with the page. Look at the list and at the
+1. Prepare all four, share them and save them. If that fails, use the four "Only..." buttons, one at a time.
+2. In Files, check that all four are in the Spotify folder.
+3. In Spotify, compare each title, artist ("Lazy Local Test") and cover with the page. Look at the list and at the
    full-screen player.
 
 | Title | Expected cover | Listed? | Title and artist right? | Cover in the list? | Cover in the player? |
@@ -139,6 +147,9 @@ Both files are called `Lazy Local Test - Same Name.mp3`.
 | ID3v2.3 Art 600 | green, 2 bars | | | | |
 | ID3v2.4 Art 300 | blue, 3 bars | | | | |
 | ID3v2.4 Art 600 | purple, 4 bars | | | | |
+
+If a cover is wrong, write down which one it shows: a cover from another test file means Spotify mixed them up, not
+that it refused this one.
 
 ## Test 7: zip fallback
 
@@ -158,14 +169,17 @@ Both files are called `Lazy Local Test - Same Name.mp3`.
 
 ## Gate decision
 
-A suggested rule: take the largest batch that worked twice with every file in the folder. If only the small files worked
-at that count, the limit is megabytes, so write down both numbers. If even 5 realistic files fail, use the zip.
+A suggested rule: take the largest batch of realistic files that worked twice with every file in the folder. Write down
+both its file count and its megabytes: together they are what was shown to work. A larger batch that failed does not say
+why (download, Safari's memory, storage or the share sheet), so call the cause unknown unless the log shows it. If even
+5 realistic files fail, look at 1 realistic file and at the small batches before choosing the zip.
 
 | Decision | Choice |
 |---|---|
 | Share sheet or zip fallback | |
 | Batch size (files) | |
-| Batch limit (MB), if size was the problem | |
+| Megabytes in that batch | |
+| Why larger batches failed, if known | |
 | ID3 version (2.3 is the plan's starting rule) | |
 | Cover art size (600 is the plan's starting rule) | |
 | Changes needed in `docs/plan.md` | |

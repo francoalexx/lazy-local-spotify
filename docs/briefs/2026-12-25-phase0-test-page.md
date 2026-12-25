@@ -25,7 +25,7 @@
 
 - [x] `node docs/device-tests/phase0/generate.mjs` makes every file and its checks pass, also when run twice.
 - [x] Without ffmpeg on the PATH, the generator says so and how to fix it.
-- [x] The page works at phone width with the share call stubbed: completed, cancelled and failed are all logged.
+- [x] The page works at phone width with the share call stubbed: completed, aborted and failed are all logged.
 - [x] Served locally by Wrangler, the audio is reachable, and the config and scripts are not.
 - [x] The checklist covers the seven tests in `docs/plan.md` and the gate, with measured sizes only.
 - [x] `git status` shows no audio, zip or image file.
@@ -36,4 +36,6 @@
 - Not tested: Safari on a real iPhone, and the deploy and delete commands (documented only, never run). The page was
   driven in headless Edge at 390 px with `navigator.share` stubbed. The generator ran on Windows only, with ffmpeg
   4.2.3 and 9.0.
-- `ll-scope-reviewer` and the cross-provider review: not run by the builder. The main session runs them.
+- `ll-scope-reviewer`: 2 findings. No automated tests for the page or the scripts: accepted, because they are thrown
+  away after Phase 0 and `verify.mjs` checks the files they make. Cross-provider review by Codex: 8 findings, all fixed
+  by the main session, which then regenerated the files and repeated the stubbed browser run (all three outcomes).

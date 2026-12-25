@@ -35,7 +35,8 @@ function track(url, title, art, audio, options = {}) {
     filename: `${ARTIST} - ${title}.mp3`,
     title,
     artist: ARTIST,
-    album: 'Phase 0',
+    // One album per cover: Spotify may keep one picture per album, which would spoil the cover-art test.
+    album: `Phase 0 ${art}`,
     seconds: SMALL_SECONDS,
     id3: '2.3',
     art,

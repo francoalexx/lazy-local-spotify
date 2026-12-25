@@ -8,6 +8,7 @@ import {
   statSync,
   symlinkSync,
   truncateSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
@@ -162,8 +163,12 @@ test('a store inside the folder is refused, also behind a link', async () => {
     await expect(run(), inside).rejects.toThrow(/must be outside the folder/);
   }
   rmSync(config);
-  symlinkSync(folder, path.join(home, 'cache'), 'junction');
-  await expect(run()).rejects.toThrow(/must be outside the folder/);
+  mkdirSync(store(), { recursive: true });
+  for (const link of [store('blobs'), store('packs'), path.join(home, 'cache')]) {
+    symlinkSync(folder, link, 'junction');
+    await expect(run(), link).rejects.toThrow(/must be outside the folder/);
+    unlinkSync(link);
+  }
   expect(readdirSync(folder)).toEqual(['a.wav']);
 });
 

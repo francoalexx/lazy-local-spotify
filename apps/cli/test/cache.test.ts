@@ -41,7 +41,8 @@ describe('what makes a new MP3', () => {
     expect(sent.converted).toBe(3);
     expect(sent.manifest.tracks.map((track) => track.title)).toEqual(['T', 'x', 'y']);
     loseCache();
-    expect(await run()).toMatchObject({ converted: 0, changed: false });
+    // The two tagged files both match the one track, so that one is converted again.
+    expect(await run()).toMatchObject({ converted: 1, changed: false });
   });
 
   test('a new name for an untagged file, not for a tagged one', async () => {

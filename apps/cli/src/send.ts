@@ -88,7 +88,8 @@ export async function send(
   const folder = await realpath(folderArgument).catch((error) => {
     throw isMissing(error) ? new Error(`There is no folder ${folderArgument}`) : error;
   });
-  for (const target of [store, home, cache]) {
+  // The store's own folders too: one of them can be a link.
+  for (const target of [store, path.join(store, 'blobs'), path.join(store, 'packs'), home, cache]) {
     if (isInside(folder, await realTarget(target))) {
       throw new Error(`${target} must be outside the folder you send: ${folder}`);
     }
@@ -137,8 +138,9 @@ export async function send(
   function findStored(source: Source): Track | undefined {
     const [track, ...others] = inManifest.filter((candidate) => cameFrom(candidate, source));
     if (!track || others.length > 0) return undefined;
+    // Files are counted, not sources: two identical files are two, as the plan says.
     const rivals = [...sources.values()].filter((other) => cameFrom(track, other));
-    return rivals.length === 1 ? track : undefined;
+    return rivals.flatMap((other) => other.files).length === 1 ? track : undefined;
   }
 
   let converted = 0;

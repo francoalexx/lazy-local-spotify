@@ -17,7 +17,7 @@ Only share files you have the right to share.
 | Part | State |
 |---|---|
 | Design and phases | [docs/plan.md](docs/plan.md) |
-| Sender command (`apps/cli`) | Skeleton only |
+| Sender command (`apps/cli`) | `lazylocal send` into a local folder; does not upload yet |
 | Server (`apps/worker`) | API routes on R2 and on a local folder; does not serve the page yet |
 | Recipient page (`apps/web`) | Skeleton only |
 | Shared schemas (`packages/contracts`) | Schemas, fixtures and helpers |

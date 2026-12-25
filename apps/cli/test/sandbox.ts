@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { blobKey } from '@lazylocal/contracts';
@@ -36,3 +36,12 @@ export const store = (...parts: string[]): string => path.join(home, 'store', ..
 export const run = () => send(folder, config, () => {});
 export const blob = (track: { sha256: string } | undefined): string =>
   store(blobKey(track?.sha256 ?? 'no track'));
+
+/** Every file under a folder, with its time and content: equal snapshots mean that nothing was written. */
+export function snapshot(of: string) {
+  return readdirSync(of, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name))
+    .sort()
+    .map((file) => [file, statSync(file).mtimeMs, readFileSync(file, 'base64')]);
+}

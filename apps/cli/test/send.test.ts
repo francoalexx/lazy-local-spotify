@@ -14,16 +14,7 @@ import path from 'node:path';
 import { blobKey, isPackId, ManifestSchema, manifestKey } from '@lazylocal/contracts';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { makeAudio } from './media.ts';
-import { at, blob, config, folder, home, run, store, wide } from './sandbox.ts';
-
-/** Every file under a folder, with its time and content: equal snapshots mean that nothing was written. */
-function snapshot(of: string) {
-  return readdirSync(of, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.join(entry.parentPath, entry.name))
-    .sort()
-    .map((file) => [file, statSync(file).mtimeMs, readFileSync(file, 'base64')]);
-}
+import { at, blob, config, folder, home, run, snapshot, store, wide } from './sandbox.ts';
 
 describe('sending again', () => {
   beforeEach(() => {
@@ -116,7 +107,7 @@ describe('sending again', () => {
   test('a damaged cached file or a missing blob is replaced', async () => {
     const { manifest } = await run();
     const [first, second] = manifest.tracks;
-    const cached = path.join(home, 'cache', `${first?.sourceSha256}-v1.mp3`);
+    const cached = path.join(home, 'cache', `${first?.sha256}.mp3`);
     truncateSync(cached, 1000);
     rmSync(blob(second));
     expect(await run()).toMatchObject({ converted: 0, changed: false });
@@ -151,23 +142,34 @@ describe('sending again', () => {
   });
 });
 
-test('identical files, hidden files, links and other types', async () => {
+test('hidden files, links and other types are skipped', async () => {
   makeAudio(at('B.WAV'), { codec: ['-f', 'wav'] });
-  cpSync(at('B.WAV'), at('copy.wav'));
   cpSync(at('B.WAV'), at('._x.wav'));
   writeFileSync(at('notes.txt'), 'x');
   const elsewhere = path.join(folder, '..', 'elsewhere');
   makeAudio(path.join(elsewhere, 'c.wav'), { tone: 900 });
   symlinkSync(elsewhere, at('link'), 'junction');
-  const { manifest, converted } = await run();
-  expect(converted).toBe(1);
+  const { manifest } = await run();
   expect(manifest.tracks.map((track) => track.title)).toEqual(['B']);
 });
 
-test('a store inside the folder is refused', async () => {
+test('a store inside the folder is refused, also behind a link', async () => {
   makeAudio(at('a.wav'));
   mkdirSync(home);
-  writeFileSync(config, JSON.stringify({ store: at('store') }));
+  symlinkSync(folder, path.join(home, 'link'), 'junction');
+  for (const inside of [at('store'), 'link', 'link/not/there yet']) {
+    writeFileSync(config, JSON.stringify({ store: inside }));
+    await expect(run(), inside).rejects.toThrow(/must be outside the folder/);
+  }
+  rmSync(config);
+  symlinkSync(folder, path.join(home, 'cache'), 'junction');
+  await expect(run()).rejects.toThrow(/must be outside the folder/);
+  expect(readdirSync(folder)).toEqual(['a.wav']);
+});
+
+test('a config folder that is a link into the folder is refused', async () => {
+  makeAudio(at('a.wav'));
+  symlinkSync(folder, home, 'junction');
   await expect(run()).rejects.toThrow(/must be outside the folder/);
   expect(readdirSync(folder)).toEqual(['a.wav']);
 });

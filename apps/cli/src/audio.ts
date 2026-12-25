@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { BITRATE_KBPS, COVER_ART_MAX_PX, ID3_VERSION } from '@lazylocal/contracts';
-import { isMissing } from './files.ts';
+import { isMissing, sha256File } from './files.ts';
 import type { Tags } from './tags.ts';
 
 export interface Tools {
@@ -19,7 +19,7 @@ interface Stream {
   disposition?: { attached_pic?: number };
 }
 
-interface Probe {
+export interface Probe {
   streams: Stream[];
   format: { duration?: string; tags?: Record<string, string> };
 }
@@ -89,37 +89,47 @@ function makeCover(tools: Tools, input: string, stream: string, bytes?: Buffer):
   return run(tools.ffmpeg, args, bytes);
 }
 
+/** The art to use: a picture stream in the source, or an image file beside it. */
+export type Cover = { stream: number } | { file: string; sha256: string };
+
 /** The picture in the source, else one of the usual files beside it, else none. */
-async function findCover(tools: Tools, source: string, info: Probe): Promise<Buffer | undefined> {
+export async function findCover(source: string, info: Probe): Promise<Cover | undefined> {
   const embedded = info.streams.find(isPicture);
-  if (embedded) {
-    return makeCover(tools, source, `0:${embedded.index}`).catch((error: Error) => {
-      throw new Error(`The picture in it is not usable: ${error.message}`);
-    });
-  }
+  if (embedded) return { stream: embedded.index };
 
   const folder = path.dirname(source);
   const names = await readdir(folder);
   for (const wanted of ['cover.jpg', 'folder.jpg', 'front.jpg']) {
     const name = names.find((candidate) => candidate.toLowerCase() === wanted);
     if (!name) continue;
-    // Through a pipe, because ffmpeg reads a % in an image's path as a pattern.
-    const bytes = await readFile(path.join(folder, name));
-    return makeCover(tools, 'pipe:0', '0:v:0', bytes).catch((error: Error) => {
-      throw new Error(`${name} beside it is not a usable picture: ${error.message}`);
-    });
+    const file = path.join(folder, name);
+    return { file, sha256: await sha256File(file) };
   }
   return undefined;
 }
 
-/** Writes the finished MP3 to `output`. Resolves with whether it has cover art. */
+async function readCover(tools: Tools, source: string, cover: Cover): Promise<Buffer> {
+  if ('stream' in cover) {
+    return makeCover(tools, source, `0:${cover.stream}`).catch((error: Error) => {
+      throw new Error(`The picture in it is not usable: ${error.message}`);
+    });
+  }
+  // Through a pipe, because ffmpeg reads a % in an image's path as a pattern.
+  return makeCover(tools, 'pipe:0', '0:v:0', await readFile(cover.file)).catch((error: Error) => {
+    const name = path.basename(cover.file);
+    throw new Error(`${name} beside it is not a usable picture: ${error.message}`);
+  });
+}
+
+/** Writes the finished MP3 to `output`. */
 export async function convert(
   tools: Tools,
   source: string,
   info: Probe,
   tags: Tags,
+  cover: Cover | undefined,
   output: string,
-): Promise<boolean> {
+): Promise<void> {
   const audio = info.streams.filter((stream) => stream.codec_type === 'audio');
   if (!audio[0]) throw new Error('It has no audio');
   const isMp3 =
@@ -129,7 +139,7 @@ export async function convert(
   const sampleRate = audio[0].sample_rate === '48000' ? '48000' : '44100';
   const encode = ['libmp3lame', '-b:a', `${BITRATE_KBPS}k`, '-ac', '2', '-ar', sampleRate];
 
-  const cover = await findCover(tools, source, info);
+  const picture = cover && (await readCover(tools, source, cover));
   const wanted = {
     title: tags.title,
     artist: tags.artist,
@@ -138,10 +148,10 @@ export async function convert(
   };
   const args = [
     ...[...FFMPEG, '-i', source],
-    ...(cover ? ['-f', 'jpeg_pipe', '-i', 'pipe:0'] : []),
+    ...(picture ? ['-f', 'jpeg_pipe', '-i', 'pipe:0'] : []),
     ...['-map', '0:a:0', '-map_metadata', '-1', '-map_chapters', '-1'],
     ...['-c:a', ...(isMp3 ? ['copy'] : encode)],
-    ...(cover
+    ...(picture
       ? [
           ...['-map', '1:v:0', '-c:v', 'copy', '-disposition:v:0', 'attached_pic'],
           ...['-metadata:s:v:0', 'title=Album cover', '-metadata:s:v:0', 'comment=Cover (front)'],
@@ -155,6 +165,5 @@ export async function convert(
     ...['-fflags', '+bitexact', '-flags:a', '+bitexact'],
     ...['-f', 'mp3', output],
   ];
-  await run(tools.ffmpeg, args, cover);
-  return cover !== undefined;
+  await run(tools.ffmpeg, args, picture);
 }

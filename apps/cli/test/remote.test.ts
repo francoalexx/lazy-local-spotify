@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -13,8 +13,8 @@ import {
   manifestKey,
   parseShareLink,
 } from '@lazylocal/contracts';
-import { describe, expect, test } from 'vitest';
-import { sha256File } from '../src/files.ts';
+import { describe, expect, test, vi } from 'vitest';
+import { mapLimit, sha256File } from '../src/files.ts';
 import { createLink, describeLink, listLinks, revokeLink } from '../src/links.ts';
 import { Remote } from '../src/remote.ts';
 import { serve } from '../src/serve.ts';
@@ -130,12 +130,16 @@ describe('sending to a server', () => {
 describe('the command, with a server', () => {
   const main = fileURLToPath(new URL('../src/main.ts', import.meta.url));
   // Not spawnSync: the server is in this process and has to answer meanwhile.
-  const lazylocal = async (...args: string[]) => {
-    const running = promisify(execFile)(process.execPath, [main, ...args, '--config', config]);
-    const { stdout, stderr } = await running.catch((error) => error);
-    expect(stdout + stderr).not.toContain(adminKey);
-    return { stdout, stderr, status: running.child.exitCode };
-  };
+  const command =
+    (env = process.env) =>
+    async (...args: string[]) => {
+      const all = [main, ...args, '--config', config];
+      const running = promisify(execFile)(process.execPath, all, { env });
+      const { stdout, stderr } = await running.catch((error) => error);
+      expect(stdout + stderr).not.toContain(adminKey);
+      return { stdout, stderr, status: running.child.exitCode };
+    };
+  const lazylocal = Object.assign(command(), { with: command });
 
   test('send, link, links and revoke say what they did, and never show the admin key', async () => {
     makeAudio(at('a.wav'), { tags: { title: 'Song', artist: 'Band' } });
@@ -163,6 +167,48 @@ describe('the command, with a server', () => {
     const missing = await lazylocal('revoke', folder, 'lk_9');
     expect(missing).toMatchObject({ status: 1, stdout: '' });
     expect(missing.stderr).toMatch(/^The pack has no link lk_9/);
+
+    // A share link in place of the folder or the id is refused without repeating its secret.
+    const link = sent.stdout.trim().split('\n').pop() ?? '';
+    const token = parseShareLink(link)?.token ?? 'no token';
+    for (const args of [
+      ['links', link],
+      ['revoke', folder, link],
+      ['send', link],
+    ]) {
+      const refused = await lazylocal(...args);
+      expect(refused.status, args[0]).toBe(2);
+      expect(refused.stderr).toMatch(/^That is a share link/);
+      expect(refused.stdout + refused.stderr).not.toContain(token);
+    }
+  });
+
+  test('a proxy from the environment does not get the admin key', async () => {
+    makeAudio(at('a.wav'));
+    await run();
+    let asked = 0;
+    const proxy = createServer((_, response) => {
+      asked++;
+      response.writeHead(502).end();
+    });
+    // How a proxy is asked for a tunnel, which is what `fetch` wants from it.
+    proxy.on('connect', (_, socket) => {
+      asked++;
+      socket.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
+    });
+    await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve));
+    const { port } = proxy.address() as AddressInfo;
+    const env: NodeJS.ProcessEnv = { ...process.env, HTTP_PROXY: `http://127.0.0.1:${port}` };
+    for (const name of ['http_proxy', 'NO_PROXY', 'no_proxy', 'NODE_USE_ENV_PROXY'])
+      delete env[name];
+    // With Node's own proxy support switched on, and with only the variable set.
+    for (const more of [{ NODE_USE_ENV_PROXY: '1' }, {}]) {
+      const listed = await lazylocal.with({ ...env, ...more })('links', folder);
+      expect(listed).toMatchObject({ status: 0, stderr: '' });
+      expect(listed.stdout).toMatch(/^lk_1 /);
+    }
+    await new Promise((resolve) => proxy.close(resolve));
+    expect(asked).toBe(0);
   });
 });
 
@@ -190,7 +236,16 @@ describe('links', () => {
     const [revoked] = await listLinks(config, folder);
     expect(describeLink(revoked as (typeof links)[number])).toMatch(/^lk_1 {2}revoked \d{4}/);
     await expect(revokeLink(config, folder, 'lk_9')).rejects.toThrow(/no link lk_9/);
-    await expect(revokeLink(config, folder, '../x')).rejects.toThrow(/no link/);
+
+    // A share link where the id belongs: its secret is not sent to the server and not repeated.
+    const before = readFileSync(onServer(linksKey(manifest.packId)), 'utf8');
+    for (const wrong of [made.url, '../x', 'lk_2/../lk_2', 'LK_2']) {
+      const failed = await revokeLink(config, folder, wrong).catch((error: Error) => error);
+      expect(String(failed)).toBe(
+        'Error: A link id looks like lk_1. `lazylocal links` lists the ids of a pack',
+      );
+    }
+    expect(readFileSync(onServer(linksKey(manifest.packId)), 'utf8')).toBe(before);
   });
 
   test('a folder that was not sent, and a config file without a server', async () => {
@@ -253,6 +308,23 @@ describe('lazylocal serve', () => {
     expect(parseShareLink(made.url)?.origin).toBe(served.url);
   });
 
+  test('a track that cannot be read is a server fault, not a broken connection', async () => {
+    makeAudio(at('a.wav'));
+    const { manifest, links } = await run();
+    const [track] = manifest.tracks;
+    const file = onServer(blobKey(track?.sha256 ?? ''));
+    rmSync(file);
+    mkdirSync(file);
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const address = `${served.url}/api/v1/packs/${manifest.packId}/tracks/${track?.sha256}`;
+    const token = parseShareLink(links?.created ?? '')?.token;
+    const response = await fetch(address, { headers: { Authorization: `Bearer ${token}` } });
+    expect(response.status).toBe(500);
+    expect(errors).toHaveBeenCalledOnce();
+    expect(JSON.stringify(errors.mock.calls)).not.toContain(token);
+    errors.mockRestore();
+  });
+
   test('a port that is taken', async () => {
     const port = Number(new URL(served.url).port);
     await expect(serve(config, port)).rejects.toThrow(`Port ${port} is in use`);
@@ -271,13 +343,28 @@ describe('lazylocal serve', () => {
   });
 });
 
+test('after a failure, no new work is started and nothing is left running', async () => {
+  const started: number[] = [];
+  let running = 0;
+  const work = async (item: number) => {
+    started.push(item);
+    running++;
+    await new Promise((resolve) => setTimeout(resolve, item === 2 ? 5 : 30));
+    running--;
+    if (item === 2) throw new Error('item 2 failed');
+  };
+  await expect(mapLimit([1, 2, 3, 4, 5, 6, 7], 3, work)).rejects.toThrow('item 2 failed');
+  expect(running).toBe(0);
+  expect(started).toEqual([1, 2, 3]);
+});
+
 describe('a server with a problem', () => {
   /** A server that gives each of these answers once, then 200. */
   async function failing(statuses: number[]) {
     const seen: (string | undefined)[] = [];
     const server = createServer((incoming, response) => {
       seen.push(incoming.headers.authorization);
-      response.writeHead(statuses.shift() ?? 200).end();
+      response.writeHead(statuses.shift() ?? 200, { Location: '/elsewhere' }).end();
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const { port } = server.address() as AddressInfo;
@@ -290,10 +377,16 @@ describe('a server with a problem', () => {
     const once = await failing([500]);
     const link = { label: 'x', expiresAt: null };
     await expect(once.remote.createLink('pk_00000000', link)).rejects.toThrow(
-      /answered 500 to POST/,
+      /answered 500 to POST .*\. The link may have been made all the same: look at `lazylocal links`/,
     );
     expect(once.seen).toHaveLength(1);
     await once.close();
+
+    // A refusal is certain: no link was made, so nothing points to `lazylocal links`.
+    const refusing = await failing([401]);
+    const refused = await refusing.remote.createLink('pk_00000000', link).catch(String);
+    expect(refused).toMatch(/refused the admin key\. Check "adminKey" in the config file$/);
+    await refusing.close();
   });
 
   test('its own faults are tried again, twice', async () => {

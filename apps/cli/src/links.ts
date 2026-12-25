@@ -1,4 +1,4 @@
-import type { ListLinksResponse } from '@lazylocal/contracts';
+import { isLinkId, type ListLinksResponse } from '@lazylocal/contracts';
 import { loadConfig, resolvePack } from './config.ts';
 import { type Remote, remoteOf } from './remote.ts';
 
@@ -45,6 +45,10 @@ export async function revokeLink(
   linkId: string,
 ): Promise<void> {
   const { remote, packId } = await open(configFile, target);
+  // Checked before anything is sent or said: what was given may be a share link, with its secret in it.
+  if (!isLinkId(linkId)) {
+    throw new Error('A link id looks like lk_1. `lazylocal links` lists the ids of a pack');
+  }
   if (!(await remote.revokeLink(packId, linkId))) {
     // Says so if it is the pack that the server does not have.
     await remote.listLinks(packId);

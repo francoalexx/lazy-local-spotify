@@ -1,4 +1,5 @@
 import { openAsBlob } from 'node:fs';
+import * as http from 'node:http';
 import {
   type CreateLinkRequest,
   type CreateLinkResponse,
@@ -15,6 +16,9 @@ const RETRY_WAITS_MS = [1000, 3000];
 
 type Body = () => Promise<Blob | string>;
 
+/** A failure after which the server may all the same have done what was asked. */
+class Unsure extends Error {}
+
 /** The sender's side of the admin API (docs/plan.md, API). The admin key goes nowhere but the Authorization header. */
 export class Remote {
   readonly origin: string;
@@ -23,6 +27,14 @@ export class Remote {
 
   constructor(origin: string, adminKey: string, waits = RETRY_WAITS_MS) {
     this.origin = origin;
+    // Plain http is this computer only. A proxy from the environment would get the admin key as plain text, so this
+    // process, which talks to nothing else, uses none. An empty setting changes nothing: every host has to be let past.
+    if (origin.startsWith('http:')) {
+      // Without it, the proxy could not be switched off: better no request than that one.
+      if (!http.setGlobalProxyFromEnv)
+        throw new Error('A plain http server needs Node 24.14 or newer');
+      http.setGlobalProxyFromEnv({ ...process.env, no_proxy: '*', NO_PROXY: '*' });
+    }
     this.#adminKey = adminKey;
     this.#waits = waits;
   }
@@ -59,14 +71,20 @@ export class Remote {
     const text = JSON.stringify(link);
     // One try: a second one could leave a link whose address nobody saw.
     const path = `/packs/${packId}/links`;
-    const response = await this.#request('POST', path, [200, 404], async () => text, []);
+    const response = await this.#request('POST', path, [200, 404], async () => text, []).catch(
+      (error) => {
+        if (!(error instanceof Unsure)) throw error;
+        const hint = 'The link may have been made all the same: look at `lazylocal links` first';
+        throw new Error(`${error.message}. ${hint}`, { cause: error });
+      },
+    );
     if (response.status === 404) throw this.#noPack(packId);
     return CreateLinkResponseSchema.parse(await response.json());
   }
 
   /** False when the pack has no such link. */
   async revokeLink(packId: string, linkId: string): Promise<boolean> {
-    const path = `/packs/${packId}/links/${encodeURIComponent(linkId)}`;
+    const path = `/packs/${packId}/links/${linkId}`;
     return (await this.#request('DELETE', path, [204, 404])).status === 204;
   }
 
@@ -100,7 +118,7 @@ export class Remote {
           continue;
         }
         const hint = 'Check "server" in the config file, and that it is running';
-        throw new Error(`Cannot reach ${this.origin}. ${hint}`, { cause });
+        throw new Unsure(`Cannot reach ${this.origin}. ${hint}`, { cause });
       }
       if (expected.includes(response.status)) return response;
       // Nothing reads these answers, so the connection is given back.
@@ -110,9 +128,9 @@ export class Remote {
           `${this.origin} refused the admin key. Check "adminKey" in the config file`,
         );
       }
-      if (response.status < 500 || isLast) {
-        throw new Error(`${this.origin} answered ${response.status} to ${what}`);
-      }
+      const answered = `${this.origin} answered ${response.status} to ${what}`;
+      if (response.status < 500) throw new Error(answered);
+      if (isLast) throw new Unsure(answered);
       await pause(waits[attempt]);
     }
   }

@@ -73,6 +73,10 @@ async function run(): Promise<void> {
     return;
   }
   const [command, ...rest] = positionals;
+  // Not repeated in the message, and sent nowhere: the part after # is the recipient's secret.
+  if (positionals.some((argument) => argument.includes('#t='))) {
+    throw new UsageError('That is a share link. Give the folder you sent, or the pack id (pk_…)');
+  }
   const take = (count: number, usage: string): string[] => {
     if (rest.length !== count) throw new UsageError(`Usage: lazylocal ${usage}`);
     return rest;

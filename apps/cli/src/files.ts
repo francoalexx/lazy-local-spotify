@@ -30,7 +30,10 @@ export async function sha256File(file: string): Promise<string> {
   return hash.digest('hex');
 }
 
-/** Like `Promise.all(items.map(work))`, with at most `limit` items in progress. */
+/**
+ * Like `Promise.all(items.map(work))`, with at most `limit` items in progress. After a failure no new item is
+ * started, and the error comes when the items in progress have ended: nothing goes on behind the caller's back.
+ */
 export async function mapLimit<T, R>(
   items: T[],
   limit: number,
@@ -38,10 +41,19 @@ export async function mapLimit<T, R>(
 ): Promise<R[]> {
   const results: R[] = [];
   const queue = items.entries();
+  let failure: { error: unknown } | undefined;
   async function worker(): Promise<void> {
     // The workers share one iterator, so each item is taken once.
-    for (const [index, item] of queue) results[index] = await work(item);
+    for (const [index, item] of queue) {
+      try {
+        results[index] = await work(item);
+      } catch (error) {
+        failure ??= { error };
+      }
+      if (failure) return;
+    }
   }
   await Promise.all(Array.from({ length: limit }, worker));
+  if (failure) throw failure.error;
   return results;
 }

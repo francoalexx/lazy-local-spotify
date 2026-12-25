@@ -29,10 +29,41 @@ No contract changes, and nothing is deployed.
 
 ## Done when
 
-- [ ] `lazylocal send` with a server uploads only what is missing, and a second send uploads nothing.
-- [ ] A lost cache does not convert or upload a track the server already has (plan → Lost cache).
-- [ ] `link`, `links` and `revoke` work against `lazylocal serve`, and a revoked link stops working in the page.
-- [ ] The Worker, started from its real Wrangler config, returns the page for `/p/:packId` and its files.
-- [ ] The end-to-end test passes: the shared files match the manifest, and the ledger holds their hashes.
-- [ ] The admin key is never printed, logged or put in a URL.
-- [ ] `pnpm check` passes, and CI passes on the branch
+- [x] `lazylocal send` with a server uploads only what is missing, and a second send uploads nothing.
+- [x] A lost cache does not convert or upload a track the server already has (plan → Lost cache).
+- [x] `link`, `links` and `revoke` work against `lazylocal serve`, and a revoked link stops working in the page.
+- [x] The Worker, started from its real Wrangler config, returns the page for `/p/:packId` and its files.
+- [x] The end-to-end test passes: the shared files match the manifest, and the ledger holds their hashes.
+- [x] The admin key is never printed, logged or put in a URL.
+- [x] `pnpm check` passes, and CI passes on the branch.
+
+## Left on purpose
+
+- **Two commands changing the config file at the same moment.** Each one reads the file again and replaces it in one
+  step, but nothing locks it across processes: the later one can undo the earlier one's entry, or fail with `EPERM`
+  on Windows. One sender runs one command at a time.
+- **The config file's mode on Windows.** It is written with mode `0600`, which Windows ignores. The default place is
+  the user's own home folder, which other accounts cannot read by default. The file holds the admin key.
+- **Links inside the built page's folder.** `lazylocal serve` reads the files of `apps/web/dist` as they are, also a
+  file link that points elsewhere. The build puts none there, and only `/p/<id>` and `/assets/*` are served.
+- **A manifest damaged on the server.** `lazylocal send` stops on it and says so. It does not replace it.
+- **Node older than 24.14, run without pnpm.** A plain-http server is refused with a message: only from 24.14 can
+  the proxy be switched off. pnpm runs the locked 24.24.0, so the documented way is not affected.
+
+## Notes for the hand-off
+
+- **Reviews.** `ll-scope-reviewer`: 3 findings, fixed. `ll-contract-guard`: `packages/contracts` untouched and the
+  three consumers agree; 2 findings (one fixed, one under "Left on purpose") and 4 smaller notes, fixed.
+  Cross-provider review by Codex: 9 findings and 2 test gaps. Fixed: a share link given as an argument, the proxy,
+  the hint after a failed link request, uploads that went on after a failure, a broken socket on a read fault,
+  `/index.html` and other paths, both test gaps. Already fixed by then: the config error text. Listed above: the
+  config lock and the Windows mode.
+- **Each new test fails without its fix:** checked by taking the fix out, one at a time, and putting it back.
+- **The first proxy fix did nothing.** `http.setGlobalProxyFromEnv({})` leaves a proxy from the environment in
+  place, also with only `no_proxy` in it. What works, for `fetch` and for `http`, with `127.0.0.1`, `localhost` and
+  `[::1]`: the environment's own values plus `no_proxy: '*'`. Tried by hand on Node 24.24.0, and now a test.
+- **Context7 lookups:** Workers static assets and `env.ASSETS.fetch`, the vitest pool and assets, wrangler's
+  `createTestHarness`, Node streams, `http` and its proxy support, Playwright as a library.
+- **For the owner, not decided here:** the config file now holds `server` and `adminKey`; the first send to a server
+  makes a link; the links routes answer 404 for a pack with no manifest, which the plan's API table does not list.
+- **Not done:** no deploy, no Cloudflare login, nothing on a real iPhone.

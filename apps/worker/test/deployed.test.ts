@@ -28,4 +28,10 @@ test('the API has its bucket and its secret', async () => {
   const body = JSON.stringify(manifest);
   expect((await server.fetch(url, { method: 'PUT', headers, body })).status).toBe(204);
   expect(await (await server.fetch(url, { headers })).json()).toEqual(manifest);
+
+  // The page for that pack is the page for one that is not there.
+  const page = (packId: string) => server.fetch(`https://example.com/p/${packId}`);
+  const [real, unknown] = await Promise.all([page(manifest.packId), page('pk_00000000')]);
+  expect([real.status, [...real.headers].sort()]).toEqual([200, [...unknown.headers].sort()]);
+  expect(await real.text()).toBe(await unknown.text());
 });

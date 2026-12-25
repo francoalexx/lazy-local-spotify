@@ -31,13 +31,15 @@ export function createSite(api: (request: Request) => Promise<Response>, assets:
       return new Response('Method not allowed', { status: 405, headers });
     }
     // One page for every pack id, real or not: it shows nothing until the API has accepted the link's token.
+    // Its files are the only other thing here. The page has no address of its own.
+    const isHashed = url.pathname.startsWith('/assets/');
     if (/^\/p\/[^/]+$/.test(url.pathname)) url.pathname = '/index.html';
+    else if (!isHashed) return new Response('Not found', { status: 404, headers });
     const found = await assets(new Request(url, { method, headers: request.headers }));
     if (found.status === 404) return new Response('Not found', { status: 404, headers });
 
     for (const [name, value] of found.headers) if (!headers.has(name)) headers.set(name, value);
     // Vite puts a hash of the content in these names, so a file never changes. The page itself is checked each time.
-    const isHashed = url.pathname.startsWith('/assets/');
     headers.set('Cache-Control', isHashed ? 'public, max-age=31536000, immutable' : 'no-cache');
     return new Response(method === 'HEAD' ? null : found.body, { status: found.status, headers });
   };

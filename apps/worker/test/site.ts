@@ -23,7 +23,7 @@ export function siteTests(getHandle: () => Handle) {
     return response.text();
   }
 
-  test('every pack id gets the same page, whether the pack exists or not', async () => {
+  test('every pack id gets the same page', async () => {
     const html = await page('/p/pk_7f3k2m9x');
     expect(html).toContain('<title>Lazy Local</title>');
     expect(await page('/p/pk_00000000?from=an-app')).toBe(html);
@@ -48,6 +48,7 @@ export function siteTests(getHandle: () => Handle) {
 
   test.each([
     '/',
+    '/index.html',
     '/p',
     '/p/',
     '/p/a/b',

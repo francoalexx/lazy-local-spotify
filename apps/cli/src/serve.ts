@@ -93,8 +93,33 @@ async function answer(
     duplex: 'half',
   });
   const response = await site(request);
-  outgoing.statusCode = response.status;
-  outgoing.setHeaders(response.headers);
-  if (!response.body) outgoing.end();
-  else await pipeline(Readable.fromWeb(response.body as ReadableStream<Uint8Array>), outgoing);
+  const start = () => {
+    outgoing.statusCode = response.status;
+    outgoing.setHeaders(response.headers);
+  };
+  const reader = response.body?.getReader();
+  if (!reader) {
+    start();
+    outgoing.end();
+    return;
+  }
+  // The first part is read before anything is sent: a file that cannot be read is still a proper 500.
+  let part: Awaited<ReturnType<typeof reader.read>>;
+  try {
+    part = await reader.read();
+  } catch (error) {
+    console.error('Request failed:', method, url.split('?')[0], error);
+    outgoing.writeHead(500).end();
+    return;
+  }
+  const parts = async function* () {
+    try {
+      for (; !part.done; part = await reader.read()) yield part.value;
+    } finally {
+      // The other side went away, or the file broke half-way: let go of it.
+      await reader.cancel().catch(() => {});
+    }
+  };
+  start();
+  await pipeline(Readable.from(parts()), outgoing);
 }

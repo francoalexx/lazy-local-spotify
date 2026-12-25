@@ -39,6 +39,12 @@ function error(status: number, code: ErrorCode = 'bad_request') {
   return response;
 }
 
+// Grows from about 50 ms to 2 s. The random part keeps writers that collided once from colliding again.
+const pause = (attempt: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, Math.min(2000, 50 * 2 ** (attempt - 1)) * (0.5 + Math.random()));
+  });
+
 const done = () => new Response(null, { status: 204 });
 
 function linksFile(value: unknown) {
@@ -72,12 +78,13 @@ async function track(storage: Storage, key: string, header: string | null) {
 }
 
 export function createHandler(storage: Storage, adminKey: string | undefined, now = Date.now) {
-  // Reapply the change to the latest document after a conditional write loses a race.
+  // Reapply the change to the latest document when a write is refused: another one came first, or R2's limit.
   async function update(
     key: string,
     change: (value: unknown) => Response | { value: unknown; response: Response },
   ) {
-    for (let attempt = 0; attempt < 8; attempt++) {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      if (attempt > 0) await pause(attempt);
       const current = await storage.readJson(key);
       const result = change(current?.value);
       if (result instanceof Response) return result;
@@ -97,6 +104,8 @@ export function createHandler(storage: Storage, adminKey: string | undefined, no
       if (method === 'HEAD') {
         return new Response(null, { status: (await storage.size(key)) === null ? 404 : 200 });
       }
+      // R2 refuses a body of unknown length. Checked here so that the local folder refuses it too.
+      if (!request.headers.has('Content-Length')) return error(411);
       if (!request.body || !(await storage.writeBlob(key, request.body, blob))) return error(400);
       return done();
     }
@@ -109,11 +118,10 @@ export function createHandler(storage: Storage, adminKey: string | undefined, no
       if (method !== 'PUT' || id) return error(404);
       const parsed = PutManifestRequestSchema.safeParse(await request.json().catch(() => null));
       if (!parsed.success || parsed.data.packId !== pack) return error(400);
-      await storage.writeJson(manifestKey(pack), parsed.data);
-      return done();
+      return update(manifestKey(pack), () => ({ value: parsed.data, response: done() }));
     }
 
-    if ((await storage.size(manifestKey(pack))) === null) return error(404);
+    if (!(await storage.readJson(manifestKey(pack)))) return error(404);
     const key = linksKey(pack);
     if (method === 'GET' && !id) {
       const { links } = linksFile((await storage.readJson(key))?.value);
@@ -164,8 +172,7 @@ export function createHandler(storage: Storage, adminKey: string | undefined, no
 
   async function route(request: Request) {
     const url = new URL(request.url);
-    const token =
-      /^Bearer +([^\s,]+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1] ?? '';
+    const token = /^Bearer +(.+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1] ?? '';
     if (url.pathname.startsWith('/api/v1/admin/')) {
       if (!(await isAdmin(token, adminKey))) return error(401, 'invalid_token');
       return admin(request, url);
@@ -206,7 +213,9 @@ export function createHandler(storage: Storage, adminKey: string | undefined, no
     const savedAt = new Date(now()).toISOString();
     return update(key, (current) => {
       const file = ledger(current);
-      for (const sha of parsed.data.sha256) file.saved[sha] ??= savedAt;
+      const unsaved = parsed.data.sha256.filter((sha) => !file.saved[sha]);
+      if (unsaved.length === 0) return done();
+      for (const sha of unsaved) file.saved[sha] = savedAt;
       return { value: file, response: done() };
     });
   }
@@ -215,7 +224,9 @@ export function createHandler(storage: Storage, adminKey: string | undefined, no
     let response: Response;
     try {
       response = await route(request);
-    } catch {
+    } catch (cause) {
+      // The answer says nothing about the fault, so the log has to. No headers and no body: they hold secrets.
+      console.error('Request failed:', request.method, new URL(request.url).pathname, cause);
       response = new Response('Internal server error', { status: 500 });
     }
     response.headers.set('Cache-Control', 'private, no-store');

@@ -10,29 +10,33 @@ function missing(error: NodeJS.ErrnoException): null {
   throw error;
 }
 
-// One writer per file at a time, so nothing can change between the version check and the rename. This covers one
-// process, which is all that ever serves a folder. A lock file would stay behind after a crash and block the key.
-const writes = new Map<string, Promise<unknown>>();
+// One task per file at a time. Nothing can change between a version check and its rename, and no reader has the file
+// open during the rename, which Windows refuses. This covers one process, which is all that ever serves a folder.
+// A lock file would stay behind after a crash and block the key.
+const tasks = new Map<string, Promise<unknown>>();
 
 function oneAtATime<T>(path: string, work: () => Promise<T>): Promise<T> {
-  const result = (writes.get(path) ?? Promise.resolve()).then(work, work);
-  writes.set(path, result);
-  return result;
+  const task = (tasks.get(path) ?? Promise.resolve()).then(work, work);
+  tasks.set(path, task);
+  const forget = () => {
+    if (tasks.get(path) === task) tasks.delete(path);
+  };
+  task.then(forget, forget);
+  return task;
 }
 
 export function localStorage(root: string): Storage {
   return {
     async readJson(key) {
-      const version = await readFile(join(root, key), 'utf8').catch(missing);
+      const path = join(root, key);
+      const version = await oneAtATime(path, () => readFile(path, 'utf8').catch(missing));
       return version === null ? null : { value: JSON.parse(version), version };
     },
 
     writeJson(key, value, version) {
       const path = join(root, key);
       return oneAtATime(path, async () => {
-        if (version !== undefined && (await readFile(path, 'utf8').catch(missing)) !== version) {
-          return false;
-        }
+        if ((await readFile(path, 'utf8').catch(missing)) !== version) return false;
         await mkdir(dirname(path), { recursive: true });
         const temp = `${path}.${randomUUID()}.tmp`;
         try {
@@ -70,8 +74,11 @@ export function localStorage(root: string): Storage {
       try {
         await writeFile(temp, chunks(), { flag: 'wx' });
         if (hash.digest('hex') !== sha256) return false;
-        await rename(temp, path);
-        return true;
+        return await oneAtATime(path, async () => {
+          // The name is the hash, so a blob that is there is this one, and someone may be downloading it.
+          if (!(await stat(path).catch(missing))) await rename(temp, path);
+          return true;
+        });
       } finally {
         await rm(temp, { force: true });
       }

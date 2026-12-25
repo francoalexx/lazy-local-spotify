@@ -1,5 +1,9 @@
 import type { Storage } from './storage.ts';
 
+// The binding puts R2's error code at the end of the message.
+const hasCode = (error: unknown, code: number) =>
+  error instanceof Error && error.message.endsWith(`(${code})`);
+
 export function r2Storage(bucket: R2Bucket): Storage {
   return {
     async readJson(key) {
@@ -8,14 +12,15 @@ export function r2Storage(bucket: R2Bucket): Storage {
     },
 
     async writeJson(key, value, version) {
-      const body = JSON.stringify(value);
-      if (version === undefined) {
-        await bucket.put(key, body);
-        return true;
-      }
       const onlyIf =
         version === null ? new Headers({ 'If-None-Match': '*' }) : { etagMatches: version };
-      return (await bucket.put(key, body, { onlyIf })) !== null;
+      try {
+        return (await bucket.put(key, JSON.stringify(value), { onlyIf })) !== null;
+      } catch (error) {
+        // R2 takes about one write per second to one key and refuses the rest.
+        if (hasCode(error, 10058)) return false;
+        throw error;
+      }
     },
 
     async size(key) {
@@ -34,7 +39,7 @@ export function r2Storage(bucket: R2Bucket): Storage {
         return true;
       } catch (error) {
         // R2 BadDigest. Other failures are server errors.
-        if (error instanceof Error && error.message.endsWith('(10037)')) return false;
+        if (hasCode(error, 10037)) return false;
         throw error;
       }
     },

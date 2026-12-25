@@ -45,11 +45,25 @@
 
 ## Done when
 
-- [ ] One route test suite runs against both backends: R2 inside the Workers runtime, the local folder in Node.
-- [ ] Tests cover auth (missing, wrong, another pack's token, an admin key on a recipient route and the other way
+- [x] One route test suite runs against both backends: R2 inside the Workers runtime, the local folder in Node.
+- [x] Tests cover auth (missing, wrong, another pack's token, an admin key on a recipient route and the other way
       round), unknown pack = wrong token, revoke, expiry (exact boundary included), a hash mismatch, Range (first
       bytes, middle, open end, suffix, not satisfiable, malformed), saved, and two writes at once.
-- [ ] Every JSON response in the tests parses with its contract schema.
-- [ ] The report says what the current Cloudflare docs say about R2's `sha256` check on `put`, with the source, and a
+- [x] Every JSON response in the tests parses with its contract schema.
+- [x] The report says what the current Cloudflare docs say about R2's `sha256` check on `put`, with the source, and a
       test proves it locally. If it does not hold: stop on that point.
-- [ ] `pnpm check` passes
+- [x] `pnpm check` passes
+
+## Notes for the hand-off
+
+Built by Codex. Reviews: `ll-scope-reviewer` clean; `ll-contract-guard` clean; cross-provider review by Claude, 6
+findings, all fixed: R2's limit of one write per second per key, retries without a wait, `rename` on Windows while a
+file is read, an upload of unknown length (now 411), server faults that left no log line, admin keys with a space or
+comma. The main session also replaced a lock file that a crash would have left behind. Codex reviewed those fixes.
+
+- **For the CLI's upload (Integration):** send a `Content-Length`. A stream passed to `fetch` has none;
+  `fs.openAsBlob()` does.
+- **For the README (Phase 4):** Cloudflare's Free and Pro plans refuse a request body over 100 MB (about 41 minutes
+  at 320 kbps).
+- **R2's `sha256` check holds:** the Workers API reference documents it, and `test/r2.test.ts` proves it on local R2.
+  Not run against a real bucket.

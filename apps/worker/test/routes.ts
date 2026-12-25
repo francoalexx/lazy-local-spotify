@@ -16,7 +16,7 @@ import expiring from '@lazylocal/contracts/fixtures/create-link-request.valid-ex
 import invalidManifest from '@lazylocal/contracts/fixtures/manifest.invalid-unknown-field.json';
 import manifest from '@lazylocal/contracts/fixtures/manifest.valid.json';
 import batch from '@lazylocal/contracts/fixtures/post-saved-request.valid.json';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { createHandler } from '../src/api.ts';
 import type { Storage } from '../src/storage.ts';
 
@@ -58,6 +58,7 @@ export function routeTests(makeStore: () => Storage, adminKey: string) {
     if (token) headers.set('Authorization', `Bearer ${token}`);
     if (range) headers.set('Range', range);
     const body = typeof data === 'string' ? data : data === undefined ? null : JSON.stringify(data);
+    if (body !== null) headers.set('Content-Length', String(body.length));
     const response = await handle(
       new Request(`${origin}/api/v1${path}`, { method, headers, body }),
     );
@@ -192,6 +193,35 @@ export function routeTests(makeStore: () => Storage, adminKey: string) {
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(new TextEncoder().encode(bytes));
   });
 
+  test('refuses an upload of unknown length, which R2 cannot store', async () => {
+    const request = new Request(`${origin}/api/v1${blob}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${adminKey}` },
+      body: bytes,
+    });
+    await failure(await handle(request), 411);
+    expect((await send('HEAD', blob, adminKey)).status).toBe(404);
+  });
+
+  test('the same upload several times at once, during a download, succeeds every time', async () => {
+    await publish({
+      ...manifest,
+      tracks: [{ ...manifest.tracks[0], sha256: sha, sizeBytes: bytes.length }],
+    });
+    const { token } = await create();
+    const uploads = () => Promise.all([1, 2, 3, 4].map(() => send('PUT', blob, adminKey, bytes)));
+    expect((await uploads()).map((r) => r.status)).toEqual([204, 204, 204, 204]);
+    const download = await send('GET', track, token);
+    expect((await uploads()).map((r) => r.status)).toEqual([204, 204, 204, 204]);
+    expect(await download.text()).toBe(bytes);
+  });
+
+  test('accepts an admin key with spaces and commas', async () => {
+    handle = createHandler(store, 'my, long key');
+    expect((await send('HEAD', blob, 'my, long key')).status).toBe(404);
+    expect((await send('HEAD', blob, 'my,')).status).toBe(401);
+  });
+
   test('serves single ranges and reports unsatisfiable and malformed byte ranges', async () => {
     await publish({
       ...manifest,
@@ -269,6 +299,26 @@ export function routeTests(makeStore: () => Storage, adminKey: string) {
     );
   });
 
+  test('twenty links created at once, with readers, all get their own id', async () => {
+    await publish();
+    const { token } = await create();
+    const reads = Array.from({ length: 20 }, () => saved(token));
+    const made = await Promise.all(Array.from({ length: 20 }, () => create()));
+    await Promise.all(reads);
+    expect(new Set(made.map((link) => link.id)).size).toBe(20);
+    expect(await list()).toHaveLength(21);
+  });
+
+  test('saving again writes nothing', async () => {
+    await publish();
+    const { token } = await create();
+    const path = `${pack}/saved`;
+    expect((await send('POST', path, token, batch)).status).toBe(204);
+    const write = vi.spyOn(store, 'writeJson');
+    expect((await send('POST', path, token, batch)).status).toBe(204);
+    expect(write).not.toHaveBeenCalled();
+  });
+
   test('rejects stale versions even when independent handlers share a store', async () => {
     const key = linksKey(manifest.packId);
     const empty = { schemaVersion: 1, links: [] };
@@ -296,10 +346,16 @@ export function routeTests(makeStore: () => Storage, adminKey: string) {
     expect(await list()).toEqual([]);
   });
 
-  test('a missing referenced blob gives a plain, non-diagnostic server error', async () => {
+  test('a missing blob gives a plain server error, logged without the token', async () => {
     await publish();
     const { token } = await create();
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const response = await send('GET', `${pack}/tracks/${batch.sha256[0]}`, token);
+    expect(log).toHaveBeenCalledOnce();
+    const logged = log.mock.calls.flat().map(String).join(' ');
+    log.mockRestore();
+    expect(logged).toContain('Missing blob');
+    expect(logged).not.toContain(token);
     expect(response.status).toBe(500);
     expect(response.headers.get('Content-Type')).toContain('text/plain');
     expect(await response.text()).toBe('Internal server error');

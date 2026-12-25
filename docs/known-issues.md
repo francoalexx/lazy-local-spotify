@@ -40,8 +40,9 @@ Entry format (an example with placeholders, not a real issue):
   `http.setGlobalProxyFromEnv({})`.** → The call changes something only when its object names a proxy. A copy of
   `process.env` is not enough either: on Windows it no longer finds `Http_Proxy` under `http_proxy`, as the real one
   does. → **Fixed:** for a plain-http server the CLI names a placeholder proxy address of its own, with
-  `no_proxy: '*'`, so no host is sent to it. A test for this counts the proxy's CONNECT requests too: `fetch` asks it for a tunnel.
-  → 2026-12-25-integration (tried on Node 24.24.0, Windows); `apps/cli/src/remote.ts` → the `Remote` constructor.
+  `no_proxy: '*'`, so no host is sent to it. A test for this counts the proxy's CONNECT requests too: `fetch` asks
+  it for a tunnel. → 2026-12-25-integration (tried on Node 24.24.0, Windows); `apps/cli/src/remote.ts` → the
+  `Remote` constructor.
 
 ## Worker and R2
 

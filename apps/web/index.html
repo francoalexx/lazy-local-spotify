@@ -3,12 +3,87 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Keeps iOS from turning numbers in song titles into phone links. -->
+    <meta name="format-detection" content="telephone=no" />
     <title>Lazy Local</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main id="app">
-      <p>Lazy Local is not ready yet.</p>
+    <main>
+      <p class="brand">Lazy Local</p>
+
+      <section id="message">
+        <h1 id="message-title" tabindex="-1">Opening your songs…</h1>
+        <p id="message-text" class="if-stuck">
+          Nothing happening? Open this link in Safari. If this is Safari already, update your iPhone in
+          Settings.
+        </p>
+        <button type="button" id="message-retry" class="primary" hidden>Try again</button>
+      </section>
+
+      <section id="guide" hidden>
+        <h1 id="guide-title" tabindex="-1">Get Spotify ready</h1>
+        <p>You only need to do this once.</p>
+        <ol class="steps">
+          <li>
+            <h2>Turn on local files</h2>
+            <p>
+              In Spotify, open <strong>Settings and privacy</strong>, then
+              <strong>Apps and devices</strong>, and turn on <strong>Local audio files</strong>.
+            </p>
+          </li>
+          <li>
+            <h2>Check the Spotify folder</h2>
+            <p>
+              In the Files app, open <strong>On My iPhone</strong> and look for a folder called
+              <strong>Spotify</strong>.
+            </p>
+            <p>
+              Not there? In Spotify, open <strong>Your Library</strong>, then
+              <strong>Local Files</strong>. If that does not help, restart your phone.
+            </p>
+          </li>
+        </ol>
+        <button type="button" id="guide-done" class="primary">Continue</button>
+      </section>
+
+      <section id="pack" hidden>
+        <h1 id="pack-title" tabindex="-1" dir="auto">Your songs</h1>
+        <p id="status" role="status" tabindex="-1"></p>
+
+        <div id="sending">
+          <progress id="progress" value="0" aria-label="Download progress"></progress>
+          <button type="button" id="share" class="primary" disabled>Save to Spotify</button>
+          <p class="hint">
+            Then choose <strong>Save to Files</strong>, <strong>On My iPhone</strong>,
+            <strong>Spotify</strong>, and tap <strong>Save</strong>.
+          </p>
+        </div>
+        <button type="button" id="retry" hidden>Try the download again</button>
+        <button type="button" id="start-over" hidden>Nothing happening? Start over</button>
+
+        <div id="record-problem" class="notice" role="alert" hidden>
+          <p>
+            Your songs were saved, but this page could not record it. Until it does, they will show up as
+            new the next time you open this link.
+          </p>
+          <button type="button" id="record-retry">Record it now</button>
+        </div>
+
+        <section id="new-section">
+          <h2>New songs</h2>
+          <ul id="new-songs" class="songs"></ul>
+        </section>
+
+        <details id="saved-section">
+          <summary id="saved-title"></summary>
+          <p class="hint">Is one missing in Spotify? Send it again, and it joins the songs to save.</p>
+          <ul id="saved-songs" class="songs"></ul>
+        </details>
+
+        <button type="button" id="guide-open">How to get Spotify ready</button>
+      </section>
     </main>
-    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -7,7 +7,7 @@ import { z } from './zod.ts';
 
 // Every JSON body in docs/plan.md, API. A route that is not named here has no JSON body.
 
-/** `GET /api/v1/packs/:packId/manifest` */
+/** `GET /api/v1/packs/:packId/manifest`, and the same path under `/api/v1/admin`. */
 export const GetManifestResponseSchema = ManifestSchema;
 export type GetManifestResponse = z.infer<typeof GetManifestResponseSchema>;
 

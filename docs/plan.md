@@ -125,9 +125,14 @@ Starting rules. Phase 0 test 5 may change the ID3 version and the art size.
   whitespace, trim trailing dots and spaces, cap the stem at 120 bytes. Names that collide without regard to case
   get ` (2)`, ` (3)` and so on.
 - **Hash:** SHA-256 of the finished MP3.
-- **Idempotence:** a local cache maps `sourceSha256 + pipeline version` to the finished file and its hash, so a
-  re-run converts nothing and produces the same hashes. The manifest also stores `sourceSha256`, so a lost cache
-  can be rebuilt from the server without re-encoding.
+- **Idempotence:** a local cache maps everything that decides the MP3's bytes to the finished file and its hash, so a
+  re-run converts nothing and produces the same hashes. The key is `sourceSha256`, the pipeline version, the final tags
+  (title, artist, album, track number) and the SHA-256 of the cover image file beside the source, if that is the one
+  used. Renaming a file whose tags come from its name, or changing its `cover.jpg`, therefore makes a new MP3; renaming
+  a file with its own tags does not.
+- **Lost cache:** the CLI reads the pack's manifest from the server. A track there is reused without re-encoding when
+  its `sourceSha256`, pipeline version, tags and `hasCoverArt` all match. A cover image that changed while the cache
+  was lost is not noticed, because the manifest does not store its hash.
 
 ## Data contracts
 
@@ -203,8 +208,9 @@ GET  /api/v1/packs/:packId/tracks/:sha256     -> audio/mpeg, Range supported
 Sender (Authorization: Bearer <admin key>)
 HEAD   /api/v1/admin/blobs/:sha256            200 if stored, 404 if not
 PUT    /api/v1/admin/blobs/:sha256            body = the mp3; rejected if the hash does not match
+GET    /api/v1/admin/packs/:packId/manifest   -> manifest.json; 404 with no body if there is none
 PUT    /api/v1/admin/packs/:packId/manifest
-GET    /api/v1/admin/packs/:packId/links
+GET    /api/v1/admin/packs/:packId/links      -> { "links": [...] }, as in links.json but without tokenSha256
 POST   /api/v1/admin/packs/:packId/links      { "label": "sis", "expiresAt": null } -> { "id", "url" }
 DELETE /api/v1/admin/packs/:packId/links/:id  revoke
 

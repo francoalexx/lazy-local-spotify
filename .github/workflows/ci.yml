@@ -40,5 +40,8 @@ jobs:
           ffmpeg -version
           ffprobe -version
 
+      - name: Install WebKit for the page's tests
+        run: pnpm --filter @lazylocal/web exec playwright install --with-deps webkit
+
       - run: pnpm check
       - run: node scripts/sync-agent-skills.mjs --check

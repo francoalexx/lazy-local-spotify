@@ -108,13 +108,16 @@ No mandatory pull request. Slug: `YYYY-MM-DD-short-name`. Branch: `task/<slug>`.
 Never force-push, and never rewrite `main`'s history.
 
 ## Commands (run from the repo or worktree root)
-Toolchain: pnpm workspaces, Node 24, TypeScript, Vitest, and Biome for lint and format. pnpm downloads Node 24
-through `devEngines.runtime` in the root `package.json`, so `pnpm` scripts run on Node 24 even if the machine's own
-Node is older. The `node scripts/…` commands and the guard hook use the `node` on your PATH (22 or newer).
+Toolchain: pnpm workspaces, Node 24, TypeScript, Vitest (Playwright for the page), and Biome for lint and format. pnpm
+downloads Node 24 through `devEngines.runtime` in the root `package.json`, so `pnpm` scripts run on Node 24 even if
+the machine's own Node is older. The `node scripts/…` commands and the guard hook use the `node` on your PATH (22 or
+newer).
 - `pnpm install`: install everything (once per checkout or worktree).
 - `pnpm lint`: Biome lint and format check. `pnpm format`: write the fixes.
-- `pnpm typecheck`: TypeScript in every package. `pnpm test`: the guard's test table, then Vitest in every package
-  (the Worker's tests run inside the Workers runtime, locally).
+- `pnpm --filter @lazylocal/web exec playwright install webkit`: the browser for the page's tests. Once per machine,
+  and again when the Playwright version changes. The CLI's tests need `ffmpeg` and `ffprobe` on the PATH.
+- `pnpm typecheck`: TypeScript in every package. `pnpm test`: the guard's test table, then every package's tests:
+  Vitest (the Worker's run inside the Workers runtime and in Node, locally), and Playwright for the page.
 - `pnpm check`: lint + typecheck + test. `pnpm dev`: the page's Vite dev server.
 - One package: `pnpm --filter @lazylocal/cli test` (same for `@lazylocal/contracts`, `@lazylocal/worker` and
   `@lazylocal/web`).

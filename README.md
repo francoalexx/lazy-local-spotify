@@ -19,16 +19,18 @@ Only share files you have the right to share.
 | Design and phases | [docs/plan.md](docs/plan.md) |
 | Sender command (`apps/cli`) | `lazylocal send` into a local folder; does not upload yet |
 | Server (`apps/worker`) | API routes on R2 and on a local folder; does not serve the page yet |
-| Recipient page (`apps/web`) | Skeleton only |
+| Recipient page (`apps/web`) | Tested in WebKit, not on an iPhone yet; the server does not serve it yet |
 | Shared schemas (`packages/contracts`) | Schemas, fixtures and helpers |
 
 ## Working on it
 
 You need [pnpm](https://pnpm.io) 12 and any Node.js from 22 up. pnpm downloads the Node.js version the project
-itself runs on (Node 24) and uses it for every script below.
+itself runs on (Node 24) and uses it for every script below. The tests of the sender command also need
+[FFmpeg](https://ffmpeg.org) (`ffmpeg` and `ffprobe`) on your PATH.
 
 ```sh
 pnpm install
+pnpm --filter @lazylocal/web exec playwright install webkit    # the browser for the page's tests
 pnpm check    # lint, typecheck and tests
 ```
 

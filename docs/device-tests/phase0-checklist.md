@@ -11,8 +11,8 @@ Done on 2026-12-25, in one session. The page outcomes come from the log at the e
 is what the owner saw and reported afterwards. "Not noted" means it was not written down, "not run" that the log shows
 no attempt.
 
-**Main finding besides the gate:** in the logged round the files were saved outside the Spotify folder. Spotify did not
-list them by itself, but its Local Files playlist could import them by hand. A later download, saved straight into
+**Main finding besides the gate:** the first files were not saved into the Spotify folder. They reached Spotify when the
+owner imported them by hand through its Local Files playlist. A later download, saved straight into
 On My iPhone > Spotify, appeared in Local Files without importing. That download is not in the log below, and how many
 files it had was not noted.
 
@@ -72,7 +72,7 @@ Do the tests in the order below. Test 6 comes first because it is how you open t
 | Question | Result |
 |---|---|
 | Page outcome (COMPLETED, ABORTED or FAILED, with the message) | not run with the Small file; see the realistic 5 in test 2 |
-| File is in the Spotify folder? | logged round: no, imported by hand; later download: yes |
+| File is in the Spotify folder? | not at first, imported by hand; later download: yes |
 | Spotify lists it? After how long, and did Spotify need a restart? | yes, no restart; how long was not noted |
 | Plays in airplane mode? | yes, one song tried |
 
@@ -86,7 +86,7 @@ Do this right after test 1.
 
 | Question | Result |
 |---|---|
-| Folder shown the second time | Files reopened by itself at the folder used last |
+| Folder shown the second time | reopened by itself, per the owner; the first saves went elsewhere, so which folder is unclear |
 | Folder shown after closing Safari | not noted |
 | Page outcome after cancelling | not run |
 
@@ -109,7 +109,7 @@ For each row:
 | 20 | Small | 20.1 MB | not run | | |
 | 50 | Small | 50.4 MB | not run | | |
 | 1 | Realistic | 8.4 MB | not shared | | Ready in 1.3 s |
-| 5 | Realistic | 42.0 MB | COMPLETED, once | 5 (all arrived) | Ready in 5.1 s; 21.5 s from tap to done |
+| 5 | Realistic | 42.0 MB | COMPLETED, once | 5, per the owner; imported by hand | Ready in 5.1 s; 21.5 s from tap to done |
 | 20 | Realistic | 168.2 MB | not run | | |
 | 50 | Realistic | 420.5 MB | not run | | |
 
@@ -154,12 +154,13 @@ Both files are called `Lazy Local Test - Same Name.mp3`.
 
 | Title | Expected cover | Listed? | Title and artist right? | Cover in the list? | Cover in the player? |
 |---|---|---|---|---|---|
-| ID3v2.3 Art 300 | red, 1 bar | yes | yes | yes | yes |
-| ID3v2.3 Art 600 | green, 2 bars | yes | yes | yes | yes |
-| ID3v2.4 Art 300 | blue, 3 bars | yes | yes | yes | yes |
-| ID3v2.4 Art 600 | purple, 4 bars | yes | yes | yes | yes |
+| ID3v2.3 Art 300 | red, 1 bar | yes | title yes, artist not noted | right; list or player not noted | see left |
+| ID3v2.3 Art 600 | green, 2 bars | yes | title yes, artist not noted | right; list or player not noted | see left |
+| ID3v2.4 Art 300 | blue, 3 bars | yes | title yes, artist not noted | right; list or player not noted | see left |
+| ID3v2.4 Art 600 | purple, 4 bars | yes | title yes, artist not noted | right; list or player not noted | see left |
 
-The owner reported all four as correct, without separate answers for the list and the player.
+The owner reported all four titles and covers as correct, without separate answers for the artist, the list and the
+player.
 
 If a cover is wrong, write down which one it shows: a cover from another test file means Spotify mixed them up, not
 that it refused this one.

@@ -23,8 +23,8 @@ account. Nothing about one sender, one recipient or one domain is hard-coded.
 3. Spotify on iOS reliably plays `.mp3`. M4A, WAV, FLAC and MP4-with-video are unreliable or unsupported there, so
    everything is converted to MP3.
 4. Files must physically sit in `On My iPhone > Spotify`. Spotify then lists them under Your Library > Local Files
-   with no separate download step. Files saved elsewhere do not appear by themselves, but can be imported by hand from
-   Spotify's Local Files playlist. Both seen on a real iPhone (Phase 0, iOS 26.3).
+   with no separate download step. Files saved elsewhere can be imported by hand from Spotify's Local Files
+   playlist. Both seen on a real iPhone (Phase 0, iOS 26.3).
 5. iPhone Safari can pass files from a web page to the share sheet (`navigator.share({ files })`), but only from a
    button tap, and only over HTTPS. Checked 2026-12-25 against MDN and caniuse.
 6. iPhone Safari does not support `showDirectoryPicker` or `showSaveFilePicker`, so a page cannot keep access to a
@@ -108,7 +108,7 @@ Phase 0, the fallback was a Node ID3 library, not a second language. It passed.
 
 ## Audio pipeline (CLI)
 
-Phase 0 test 5 confirmed the ID3 version and the art size: Spotify showed the right tags and covers.
+Phase 0 test 5 confirmed the ID3 version and the art size: Spotify showed the right titles and covers.
 
 - **Inputs:** `.mp3`, `.m4a`, `.wav`, `.flac`, `.mp4`.
 - **Probe:** `ffprobe -v error -print_format json -show_format -show_streams`.
@@ -372,7 +372,7 @@ interrupted downloads, low storage, cancelled share, revoked or expired links, i
 |---|---|
 | The share sheet rejects large batches | 5 files (42 MB) worked in Phase 0 and is the batch size; zip fallback |
 | The page cannot confirm where files were saved | "Saved" means the share completed; **Send again** |
-| The recipient picks the wrong folder | Checklist with screenshots; Files reopens at the last folder used; import by hand from Spotify's Local Files |
+| The recipient picks the wrong folder | Checklist with screenshots; import by hand from Spotify's Local Files |
 | In-app browsers lack file sharing | Detect and say "open in Safari" |
 | Spotify's tag and art handling is undocumented | Phase 0 test 5 passed with ID3v2.3 and 600 px art |
 | Someone finds a deployment | Admin key for the sender, unguessable link tokens, no listing |
@@ -390,7 +390,7 @@ interrupted downloads, low storage, cancelled share, revoked or expired links, i
 ## Not verified yet
 
 - How many files, or how many megabytes, the iPhone share sheet accepts in one go beyond 5 files and 42 MB.
-- Whether Files still reopens at the last folder used after Safari is closed.
+- Which folder Files reopens at. Phase 0: it reopened by itself, but the folder and a Safari restart were not noted.
 - Whether Spotify scans subfolders (assume it does not; save flat).
 - That R2's `put` rejects a body whose SHA-256 does not match the one supplied. Confirm with current Cloudflare
   docs before relying on it.

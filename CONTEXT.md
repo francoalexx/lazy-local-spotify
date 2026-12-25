@@ -12,7 +12,7 @@ Name each task with a slug: `YYYY-MM-DD-short-name` (e.g. `2026-12-28-cli-scan`)
 | Page work | `apps/web`, role `ll-web-builder` | `docs/plan.md` → The page |
 | A contract change | `packages/contracts` first, with `ecc-change-impact` | the three consumers, then `ll-contract-guard` |
 | README or setup check | role `ll-fresh-installer`, in a fresh clone outside the repo | fix what it got stuck on; rerun |
-| ffmpeg and tagging commands | `docs/plan.md` → Audio pipeline | no skill yet: write one once Phase 0 has settled them |
+| ffmpeg and tagging commands | `docs/plan.md` → Audio pipeline | no skill yet; Phase 0 has settled the tags, so one can be written |
 | "Does the diff match the brief?" | role `ll-scope-reviewer` | plus the cross-provider review (`AGENTS.md`) |
 | A tooling or agent-file change | `AGENTS.md` | `pnpm check`, `node scripts/sync-agent-skills.mjs --check` |
 | Something that bit us before | `docs/known-issues.md` | `ll-reflect` proposes new entries |

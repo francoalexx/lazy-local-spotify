@@ -36,7 +36,6 @@ async function withRetries<T>(attempt: () => Promise<T>, signal?: AbortSignal): 
     } catch (error) {
       if (signal?.aborted || !WORTH_RETRYING.includes(problemOf(error))) throw error;
       await new Promise((resolve) => setTimeout(resolve, wait));
-      if (signal?.aborted) throw error;
     }
   }
   return attempt();

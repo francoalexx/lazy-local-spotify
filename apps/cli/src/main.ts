@@ -46,11 +46,16 @@ Exit codes: 0 done, 1 failed, 2 wrong usage.
 
 class UsageError extends Error {}
 
-function wholeNumber(text: string | undefined, name: string, least: number): number | undefined {
+function wholeNumber(
+  text: string | undefined,
+  name: string,
+  least: number,
+  most: number,
+): number | undefined {
   if (text === undefined) return undefined;
   const number = Number(text);
-  if (!/^\d+$/.test(text) || number < least || !Number.isSafeInteger(number)) {
-    throw new UsageError(`--${name} takes a whole number from ${least}`);
+  if (!/^\d+$/.test(text) || number < least || number > most) {
+    throw new UsageError(`--${name} takes a whole number from ${least} to ${most}`);
   }
   return number;
 }
@@ -113,7 +118,7 @@ async function run(): Promise<void> {
       config,
       target,
       label,
-      wholeNumber(values.days, 'days', 1),
+      wholeNumber(values.days, 'days', 1, 36500),
     );
     console.log(`${id}, shown only this once:\n${url}`);
   } else if (command === 'links') {
@@ -131,7 +136,7 @@ async function run(): Promise<void> {
   } else if (command === 'serve') {
     allow('port');
     take(0, 'serve [--port <n>]');
-    const served = await serve(config, wholeNumber(values.port, 'port', 0) ?? DEFAULT_PORT);
+    const served = await serve(config, wholeNumber(values.port, 'port', 0, 65535) ?? DEFAULT_PORT);
     console.log(
       `Serving ${served.store} at ${served.url}, on this computer only. Stop with Ctrl+C.`,
     );

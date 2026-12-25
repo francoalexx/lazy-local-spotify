@@ -57,12 +57,9 @@ export class Remote {
 
   async createLink(packId: string, link: CreateLinkRequest): Promise<CreateLinkResponse> {
     const text = JSON.stringify(link);
-    const response = await this.#request(
-      'POST',
-      `/packs/${packId}/links`,
-      [200, 404],
-      async () => text,
-    );
+    // One try: a second one could leave a link whose address nobody saw.
+    const path = `/packs/${packId}/links`;
+    const response = await this.#request('POST', path, [200, 404], async () => text, []);
     if (response.status === 404) throw this.#noPack(packId);
     return CreateLinkResponseSchema.parse(await response.json());
   }
@@ -77,11 +74,17 @@ export class Remote {
     return new Error(`${this.origin} has no pack ${packId} yet. Send its folder first`);
   }
 
-  async #request(method: string, path: string, expected: number[], body?: Body): Promise<Response> {
+  async #request(
+    method: string,
+    path: string,
+    expected: number[],
+    body?: Body,
+    waits = this.#waits,
+  ): Promise<Response> {
     const url = `${this.origin}/api/v1/admin${path}`;
     const what = `${method} ${url}`;
     for (let attempt = 0; ; attempt++) {
-      const isLast = attempt === this.#waits.length;
+      const isLast = attempt === waits.length;
       let response: Response;
       try {
         response = await fetch(url, {
@@ -93,7 +96,7 @@ export class Remote {
         });
       } catch (cause) {
         if (!isLast) {
-          await pause(this.#waits[attempt]);
+          await pause(waits[attempt]);
           continue;
         }
         const hint = 'Check "server" in the config file, and that it is running';
@@ -110,7 +113,7 @@ export class Remote {
       if (response.status < 500 || isLast) {
         throw new Error(`${this.origin} answered ${response.status} to ${what}`);
       }
-      await pause(this.#waits[attempt]);
+      await pause(waits[attempt]);
     }
   }
 }

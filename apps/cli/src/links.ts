@@ -46,6 +46,8 @@ export async function revokeLink(
 ): Promise<void> {
   const { remote, packId } = await open(configFile, target);
   if (!(await remote.revokeLink(packId, linkId))) {
+    // Says so if it is the pack that the server does not have.
+    await remote.listLinks(packId);
     throw new Error(`The pack has no link ${linkId}. \`lazylocal links\` lists them`);
   }
 }

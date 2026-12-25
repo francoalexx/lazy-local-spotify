@@ -16,8 +16,9 @@ No contract changes, and nothing is deployed.
   `revoke` create, list and revoke links.
 - **One end-to-end test** with no Cloudflare account: send a folder, serve it, open the link in WebKit at phone size
   with the share call stubbed, and check the saved ledger.
-- Root: `@playwright/test` moves to the catalog (the CLI's end-to-end test uses it too); README status and how to
-  try the flow; the Integration gate in `CONTEXT.md`.
+- Root: `@playwright/test` moves to the catalog (the CLI's end-to-end test uses it too); a `lazylocal` script that
+  runs the command from source; README status and how to try the flow; the new commands in `AGENTS.md`; the
+  Integration gate in `CONTEXT.md`; a Result paragraph under Integration in `docs/plan.md`.
 
 ## Out of scope
 

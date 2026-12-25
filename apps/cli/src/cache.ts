@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PIPELINE_VERSION, type Track, TrackSchema } from '@lazylocal/contracts';
 import type { Cover } from './audio.ts';
@@ -51,14 +51,28 @@ export async function hasHash(file: string, sha256: string): Promise<boolean> {
   }
 }
 
-/** Call it after the MP3 is in place, so that a record means that the MP3 was finished. */
+/**
+ * Notes what these inputs became. Call it after the MP3 is in place. The one exception is a track that a server
+ * still has after the cache was lost: its record has no MP3 here, and `recall` does not count it.
+ */
 export const remember = (cache: string, key: string, finished: Finished): Promise<void> =>
   writeAtomic(recordFile(cache, key), (temporary) =>
     writeFile(temporary, `${JSON.stringify(finished, null, 2)}\n`),
   );
 
-/** `undefined` when there is no entry, or a damaged one. */
+/** What these inputs became, if the cache still has that MP3. */
 export async function recall(
+  cache: string,
+  key: string,
+  inputs: Inputs,
+): Promise<Finished | undefined> {
+  const record = await recallRecord(cache, key, inputs);
+  const isThere = record && (await hasHash(cachedMp3(cache, record.sha256), record.sha256));
+  return isThere ? record : undefined;
+}
+
+/** What these inputs became, with or without the MP3. `undefined` when there is no record, or a damaged one. */
+export async function recallRecord(
   cache: string,
   key: string,
   inputs: Inputs,
@@ -77,8 +91,22 @@ export async function recall(
     return undefined;
   }
   const { data } = FinishedSchema.safeParse(record);
-  if (!data || !cameFrom(data, inputs)) return undefined;
-  return (await hasHash(cachedMp3(cache, data.sha256), data.sha256)) ? data : undefined;
+  return data && cameFrom(data, inputs) ? data : undefined;
+}
+
+/** The hash of every MP3 that the cache has a record of. */
+export async function recordedHashes(cache: string): Promise<Set<string>> {
+  const names = await readdir(cache).catch((error) => {
+    if (isMissing(error)) return [];
+    throw error;
+  });
+  const hashes = new Set<string>();
+  for (const name of names.filter((name) => name.endsWith('.json'))) {
+    const text = await readFile(path.join(cache, name), 'utf8').catch(() => '');
+    const sha256 = /"sha256": "([0-9a-f]{64})"/.exec(text)?.[1];
+    if (sha256) hashes.add(sha256);
+  }
+  return hashes;
 }
 
 /**

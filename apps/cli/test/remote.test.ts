@@ -1,7 +1,10 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import {
   blobKey,
   CreateLinkResponseSchema,
@@ -16,7 +19,7 @@ import { createLink, describeLink, listLinks, revokeLink } from '../src/links.ts
 import { Remote } from '../src/remote.ts';
 import { serve } from '../src/serve.ts';
 import { makeAudio } from './media.ts';
-import { at, config, folder, home, run, store, wide } from './sandbox.ts';
+import { at, config, folder, home, run, small, store, wide } from './sandbox.ts';
 import { adminKey, onServer, served } from './server.ts';
 
 const setConfig = (settings: object) => writeFileSync(config, JSON.stringify(settings));
@@ -67,10 +70,30 @@ describe('sending to a server', () => {
     rmSync(path.join(home, 'cache'), { recursive: true });
     expect(await run()).toMatchObject({ converted: 0, stored: 0, changed: false, manifest });
 
+    // A cover image that changes after that is still noticed.
+    cpSync(small, at('cover.jpg'));
+    const covered = await run();
+    expect(covered).toMatchObject({ converted: 2, stored: 2, changed: true });
+    rmSync(path.join(home, 'cache'), { recursive: true });
+    expect(await run()).toMatchObject({ converted: 0, stored: 0, changed: false });
+    cpSync(wide, at('cover.jpg'));
+    const recovered = await run();
+    expect(recovered).toMatchObject({ converted: 2, stored: 2, changed: true });
+    expect(await run()).toMatchObject({ converted: 0, stored: 0, changed: false });
+    // Without the image, the first MP3s come back: made again, since the cache is gone, but not uploaded again.
+    rmSync(at('cover.jpg'));
+    expect(await run()).toMatchObject({
+      converted: 2,
+      stored: 0,
+      changed: true,
+      manifest: { tracks: manifest.tracks },
+    });
+
     // One MP3 is gone from the server too: that one is made and uploaded again, with the same bytes.
     const [gone] = manifest.tracks;
     rmSync(onServer(blobKey(gone?.sha256 ?? '')));
-    expect(await run()).toMatchObject({ converted: 1, stored: 1, changed: false, manifest });
+    rmSync(path.join(home, 'cache'), { recursive: true });
+    expect(await run()).toMatchObject({ converted: 1, stored: 1, changed: false });
     expect(await sha256File(onServer(blobKey(gone?.sha256 ?? '')))).toBe(gone?.sha256);
   });
 
@@ -93,6 +116,53 @@ describe('sending to a server', () => {
     makeAudio(at('a.wav'));
     setConfig(settings);
     await expect(run()).rejects.toThrow(message);
+  });
+
+  test('a config file with a typing mistake is refused without quoting it', async () => {
+    makeAudio(at('a.wav'));
+    writeFileSync(config, '{ "adminKey": "the-secret-key" "server": 1 }');
+    const failed = await run().catch((error: Error) => error);
+    expect(String(failed)).toMatch(/Cannot use the config file .*: it is not valid JSON$/);
+    expect(String(failed)).not.toContain('the-secret');
+  });
+});
+
+describe('the command, with a server', () => {
+  const main = fileURLToPath(new URL('../src/main.ts', import.meta.url));
+  // Not spawnSync: the server is in this process and has to answer meanwhile.
+  const lazylocal = async (...args: string[]) => {
+    const running = promisify(execFile)(process.execPath, [main, ...args, '--config', config]);
+    const { stdout, stderr } = await running.catch((error) => error);
+    expect(stdout + stderr).not.toContain(adminKey);
+    return { stdout, stderr, status: running.child.exitCode };
+  };
+
+  test('send, link, links and revoke say what they did, and never show the admin key', async () => {
+    makeAudio(at('a.wav'), { tags: { title: 'Song', artist: 'Band' } });
+    const sent = await lazylocal('send', folder);
+    expect(sent).toMatchObject({ status: 0, stderr: '' });
+    const address = `${served.url}/p/pk_[0-9a-z]{8}#t=[\\w-]{43}`;
+    expect(sent.stdout).toMatch(
+      new RegExp(
+        `^Converted a\\.wav\\nUploaded Band - Song\\.mp3\\n.*tracks: 1, converted: 1\\nUpdated the pack on ${served.url}, revision 1, uploaded: 1\\n\\nShare link, shown only this once:\\n${address}\\n$`,
+      ),
+    );
+    const again = await lazylocal('send', folder);
+    expect(again.stdout).toMatch(/No change to the pack on .*, uploaded: 0\nLinks: 1\. /);
+
+    const made = await lazylocal('link', folder, '--label', 'sis', '--days', '7');
+    expect(made.stdout).toMatch(new RegExp(`^lk_2, shown only this once:\\n${address}\\n$`));
+    const unnamed = await lazylocal('link', folder);
+    expect(unnamed.stdout).toMatch(/^lk_3, /);
+    expect((await lazylocal('revoke', folder, 'lk_1')).stdout).toBe('lk_1 no longer works.\n');
+    const listed = await lazylocal('links', folder);
+    expect(listed.stdout).toMatch(
+      /^lk_1 {2}revoked .* First link\nlk_2 {2}active until .* sis\nlk_3 {2}active, .* Link of \d{4}-\d\d-\d\d\n$/,
+    );
+
+    const missing = await lazylocal('revoke', folder, 'lk_9');
+    expect(missing).toMatchObject({ status: 1, stdout: '' });
+    expect(missing.stderr).toMatch(/^The pack has no link lk_9/);
   });
 });
 
@@ -139,6 +209,7 @@ describe('links', () => {
     });
     await expect(listLinks(config, folder)).rejects.toThrow(/has no pack pk_00000000 yet/);
     await expect(createLink(config, folder, 'x', undefined)).rejects.toThrow(/Send its folder/);
+    await expect(revokeLink(config, folder, 'lk_1')).rejects.toThrow(/Send its folder/);
   });
 });
 
@@ -186,6 +257,18 @@ describe('lazylocal serve', () => {
     const port = Number(new URL(served.url).port);
     await expect(serve(config, port)).rejects.toThrow(`Port ${port} is in use`);
   });
+
+  test('an admin key that is already there is kept, and the file is not written', async () => {
+    const before = readFileSync(config, 'utf8');
+    const second = await serve(config, 0);
+    expect(second.isNewAdminKey).toBe(false);
+    expect(readFileSync(config, 'utf8')).toBe(before);
+    // It works with that key: this send goes to the second server.
+    setConfig({ server: second.url, adminKey });
+    makeAudio(at('a.wav'));
+    expect(await run()).toMatchObject({ stored: 1, place: second.url });
+    await second.close();
+  });
 });
 
 describe('a server with a problem', () => {
@@ -202,6 +285,16 @@ describe('a server with a problem', () => {
     return { remote, seen, close: () => new Promise((resolve) => server.close(resolve)) };
   }
   const hash = '0'.repeat(64);
+
+  test('a link is asked for once, so that none is made twice', async () => {
+    const once = await failing([500]);
+    const link = { label: 'x', expiresAt: null };
+    await expect(once.remote.createLink('pk_00000000', link)).rejects.toThrow(
+      /answered 500 to POST/,
+    );
+    expect(once.seen).toHaveLength(1);
+    await once.close();
+  });
 
   test('its own faults are tried again, twice', async () => {
     const twice = await failing([500, 503]);

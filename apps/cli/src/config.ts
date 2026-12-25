@@ -86,7 +86,9 @@ export async function loadConfig(file: string): Promise<Config> {
     return config;
   } catch (error) {
     if (isMissing(error)) return DEFAULTS;
-    throw new Error(`Cannot use the config file ${file}: ${messageOf(error)}`);
+    // A JSON error quotes the text around it, and that can be the admin key.
+    const reason = error instanceof SyntaxError ? 'it is not valid JSON' : messageOf(error);
+    throw new Error(`Cannot use the config file ${file}: ${reason}`);
   }
 }
 

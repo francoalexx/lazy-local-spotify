@@ -20,6 +20,8 @@ import {
   hasHash,
   type Inputs,
   recall,
+  recallRecord,
+  recordedHashes,
   remember,
   restore,
 } from './cache.ts';
@@ -149,18 +151,31 @@ export async function send(
     return rivals.flatMap((other) => other.files).length === 1 ? track : undefined;
   }
 
+  // As the cache was before this send.
+  const recorded = recordedHashes(cache);
   let converted = 0;
   async function finish(key: string, source: Source, file: string): Promise<Finished> {
     const cached = await recall(cache, key, source);
     if (cached) return cached;
     const stored = findStored(source);
-    if (stored && store.blobFile) {
-      const restored = await restore(cache, key, stored, store.blobFile(stored.sha256));
+    if (store.blobFile) {
+      const restored = stored && (await restore(cache, key, stored, store.blobFile(stored.sha256)));
       if (restored) return restored;
-    } else if (stored && !(await hasHash(cachedMp3(cache, stored.sha256), stored.sha256))) {
-      // A server does not give its MP3s back. It has this one, so the track stays as it is, with no file here.
-      const { filename: _, ...finished } = stored;
-      if (await store.hasBlob(stored.sha256)) return finished;
+    } else {
+      // A server does not give its MP3s back. While it has this one, the track stays as it is, with no file here.
+      const record = await recallRecord(cache, key, source);
+      if (record && (await store.hasBlob(record.sha256))) return record;
+      // No record for these inputs. If the cache knows the stored track at all, it was not lost: the source missed
+      // it because its cover image changed, which the manifest cannot tell.
+      const isKnown =
+        stored &&
+        ((await recorded).has(stored.sha256) ||
+          (await hasHash(cachedMp3(cache, stored.sha256), stored.sha256)));
+      if (stored && !isKnown && (await store.hasBlob(stored.sha256))) {
+        const { filename: _, ...finished } = stored;
+        await remember(cache, key, finished);
+        return finished;
+      }
     }
 
     const { sourceSha256, info, tags, cover } = source;

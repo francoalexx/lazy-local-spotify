@@ -55,7 +55,8 @@ export async function serve(configFile: string, port: number): Promise<Served> {
     });
     server.listen(port, HOST, resolve);
   });
-  origin = `http://${HOST}:${(server.address() as AddressInfo).port}`;
+  // As a URL writes it (port 80 is left out), so that it can be the config file's "server" as it is.
+  origin = new URL(`http://${HOST}:${(server.address() as AddressInfo).port}`).origin;
 
   return {
     url: origin,

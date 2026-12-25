@@ -29,6 +29,7 @@ describe('the command', () => {
         ['link'],
         ['link', 'a', '--days', '0'],
         ['link', 'a', '--days', '1.5'],
+        ['link', 'a', '--days', '99999999'],
         ['link', 'a', '--label', ''],
       ],
       ...[
@@ -36,6 +37,7 @@ describe('the command', () => {
         ['revoke', 'a'],
         ['serve', 'a'],
         ['serve', '--port', 'x'],
+        ['serve', '--port', '70000'],
         ['serve', '--label', 'x'],
       ],
     ];

@@ -183,6 +183,9 @@ settings:
 
 catalogs:
   default:
+    '@playwright/test':
+      specifier: ^1.66.1
+      version: 1.66.1
     '@types/node':
       specifier: ^24.19.5
       version: 24.19.5
@@ -215,7 +218,16 @@ importers:
       '@lazylocal/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@lazylocal/web':
+        specifier: workspace:*
+        version: link:../web
+      '@lazylocal/worker':
+        specifier: workspace:*
+        version: link:../worker
     devDependencies:
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.66.1
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5
@@ -236,7 +248,7 @@ importers:
         specifier: ^4.14.1
         version: 4.14.1(playwright-core@1.66.1)
       '@playwright/test':
-        specifier: ^1.66.1
+        specifier: 'catalog:'
         version: 1.66.1
       '@types/node':
         specifier: 'catalog:'
@@ -257,6 +269,9 @@ importers:
       '@cloudflare/vitest-plugin':
         specifier: ^1.13.2
         version: 1.13.2(@types/node@24.19.5)(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)))
+      '@lazylocal/web':
+        specifier: workspace:*
+        version: link:../web
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5

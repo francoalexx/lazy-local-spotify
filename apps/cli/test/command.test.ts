@@ -16,7 +16,30 @@ describe('the command', () => {
     const help = lazylocal('--help');
     expect(help).toMatchObject({ status: 0, stderr: '' });
     expect(help.stdout).toContain('lazylocal send <folder>');
-    for (const wrong of [[], ['nope'], ['send'], ['send', 'a', 'b'], ['send', 'a', '--nope']]) {
+    const wrongs = [
+      ...[
+        [],
+        ['nope'],
+        ['send'],
+        ['send', 'a', 'b'],
+        ['send', 'a', '--nope'],
+        ['send', 'a', '--days', '3'],
+      ],
+      ...[
+        ['link'],
+        ['link', 'a', '--days', '0'],
+        ['link', 'a', '--days', '1.5'],
+        ['link', 'a', '--label', ''],
+      ],
+      ...[
+        ['links'],
+        ['revoke', 'a'],
+        ['serve', 'a'],
+        ['serve', '--port', 'x'],
+        ['serve', '--label', 'x'],
+      ],
+    ];
+    for (const wrong of wrongs) {
       expect(lazylocal(...wrong).status, wrong.join(' ')).toBe(2);
     }
   });
@@ -25,7 +48,9 @@ describe('the command', () => {
     makeAudio(at('a.wav'));
     const sent = lazylocal('send', folder, '--config', config);
     expect(sent).toMatchObject({ status: 0, stderr: '' });
-    expect(sent.stdout).toMatch(/tracks: 1, converted: 1\nWrote .*manifest\.json, revision 1\n$/);
+    expect(sent.stdout).toMatch(
+      /tracks: 1, converted: 1\nWrote .*manifest\.json, revision 1\nNothing was uploaded: .* names no server\.\n$/,
+    );
   });
 
   test.each([

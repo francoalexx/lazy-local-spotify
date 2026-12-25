@@ -1,12 +1,15 @@
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { blobKey, linksKey, manifestKey } from '@lazylocal/contracts';
 import manifest from '@lazylocal/contracts/fixtures/manifest.valid.json';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { createHandler } from '../src/api.ts';
-import { localStorage } from '../src/local.ts';
+import { localAssets, localStorage } from '../src/local.ts';
+import { createSite } from '../src/site.ts';
 import { routeTests } from './routes.ts';
+import { siteTests } from './site.ts';
 
 let root: string;
 beforeEach(async () => {
@@ -19,6 +22,9 @@ afterEach(async () => {
 const adminKey = process.env.ADMIN_KEY;
 if (!adminKey) throw new Error('Missing test configuration');
 routeTests(() => localStorage(root), adminKey);
+
+const page = fileURLToPath(new URL('../../web/dist', import.meta.url));
+siteTests(() => createSite(createHandler(localStorage(root), adminKey), localAssets(page)));
 
 test('an interrupted upload leaves no partial file', async () => {
   const body = new ReadableStream<Uint8Array>({

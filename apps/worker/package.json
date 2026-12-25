@@ -7,19 +7,21 @@
   "type": "module",
   "exports": {
     ".": "./src/api.ts",
-    "./local": "./src/local.ts"
+    "./local": "./src/local.ts",
+    "./site": "./src/site.ts"
   },
   "scripts": {
     "dev": "wrangler dev",
     "types": "wrangler types",
     "typecheck": "wrangler types && tsc --noEmit && tsc -p tsconfig.node.json",
-    "test": "vitest run"
+    "test": "pnpm --filter @lazylocal/web build && vitest run"
   },
   "dependencies": {
     "@lazylocal/contracts": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
+    "@lazylocal/web": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",

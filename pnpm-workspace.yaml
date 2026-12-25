@@ -4,6 +4,7 @@ packages:
 
 # One version of each shared tool for every package. Use "catalog:" in package.json.
 catalog:
+  "@playwright/test": ^1.66.1
   "@types/node": ^24.19.5
   typescript: ^7.1.2
   vite: ^8.4.6

@@ -348,6 +348,13 @@ does it, not a single builder.
 - One automated end-to-end run with no Cloudflare account: send a folder, serve it, open the page at phone size
   with the share call stubbed, and check the saved ledger.
 
+Result (2026-12-25, brief `2026-12-25-integration`): built as above. Choices made on the way:
+
+- The config file holds `server` and `adminKey`. With a server set, `send` uses it in place of the local store.
+- The first send to a server makes one link and prints it. `lazylocal link`, `links` and `revoke` do the rest.
+- `lazylocal serve` answers on this computer only (127.0.0.1), and makes an admin key if there is none.
+- Every request goes through the Worker, which sets the page's Content Security Policy and other security headers.
+
 ### Phase 4: general-use packaging and hardening
 
 `lazylocal setup`, README, licence, a fresh-installer run, CI on GitHub Actions. Edge cases: duplicate filenames,

@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
+import type { Assets } from './site.ts';
 import type { Storage } from './storage.ts';
 
 function missing(error: NodeJS.ErrnoException): null {
@@ -87,5 +88,28 @@ export function localStorage(folder: string): Storage {
         await rm(temp, { force: true });
       }
     },
+  };
+}
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+};
+
+/** The built page in `folder`, answering like the Worker's assets binding: the file at that exact path, or a 404. */
+export function localAssets(folder: string): Assets {
+  const root = resolve(folder);
+  return async (request) => {
+    const { pathname } = new URL(request.url);
+    // Plain names only, so that no path can leave the folder or reach a hidden file.
+    const isPlain = /^(?:\/[0-9A-Za-z_-]+(?:\.[0-9A-Za-z_-]+)*)+$/.test(pathname);
+    const body = isPlain && (await readFile(join(root, pathname)).catch(() => null));
+    if (!body) return new Response(null, { status: 404 });
+    const type = TYPES[extname(pathname)] ?? 'application/octet-stream';
+    return new Response(body, { headers: { 'Content-Type': type } });
   };
 }

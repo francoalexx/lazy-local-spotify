@@ -10,12 +10,15 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "pnpm --filter @lazylocal/web build && vitest run"
   },
   "dependencies": {
-    "@lazylocal/contracts": "workspace:*"
+    "@lazylocal/contracts": "workspace:*",
+    "@lazylocal/web": "workspace:*",
+    "@lazylocal/worker": "workspace:*"
   },
   "devDependencies": {
+    "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

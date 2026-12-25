@@ -26,7 +26,8 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "node --test \"scripts/*.test.mjs\" && pnpm -r run test",
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
-    "dev": "pnpm --filter @lazylocal/web run dev"
+    "dev": "pnpm --filter @lazylocal/web run dev",
+    "lazylocal": "node apps/cli/src/main.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12"

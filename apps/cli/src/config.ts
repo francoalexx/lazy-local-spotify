@@ -1,5 +1,5 @@
-import { randomInt } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { randomBytes, randomInt } from 'node:crypto';
+import { readFile, realpath, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { isPackId } from '@lazylocal/contracts';
@@ -20,10 +20,32 @@ export interface Config {
   /** A program name on PATH, or an absolute path. */
   ffmpeg: string;
   ffprobe: string;
+  /** Where packs are uploaded: `https://<host>`, or `lazylocal serve` on this computer. `null`: nowhere. */
+  server: string | null;
+  /** The sender's secret for that server. `lazylocal serve` makes one when there is none. */
+  adminKey: string | null;
   packs: Pack[];
 }
 
-const DEFAULTS: Config = { store: 'store', ffmpeg: 'ffmpeg', ffprobe: 'ffprobe', packs: [] };
+const DEFAULTS: Config = {
+  store: 'store',
+  ffmpeg: 'ffmpeg',
+  ffprobe: 'ffprobe',
+  server: null,
+  adminKey: null,
+  packs: [],
+};
+
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+/** `https://<host>` with nothing after it. Plain http only on this computer: the admin key travels with it. */
+function isServer(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  const isSafe =
+    url.protocol === 'https:' || (url.protocol === 'http:' && LOCAL_HOSTS.includes(url.hostname));
+  return isSafe && url.origin === value;
+}
 
 const isText = (value: unknown): boolean => typeof value === 'string' && value !== '';
 
@@ -35,6 +57,14 @@ function check(config: Config): void {
   if (unknown.length > 0) throw new Error(`unknown setting: ${unknown.join(', ')}`);
   for (const key of ['store', 'ffmpeg', 'ffprobe'] as const) {
     if (!isText(config[key])) throw new Error(`"${key}" must be a text`);
+  }
+  if (config.server !== null && !(isText(config.server) && isServer(config.server))) {
+    throw new Error(
+      '"server" must be an address like https://example.com, with nothing after it (http only for localhost)',
+    );
+  }
+  if (config.adminKey !== null && !isText(config.adminKey)) {
+    throw new Error('"adminKey" must be a text');
   }
   const isPack = (pack: Partial<Pack> | null): boolean =>
     isPackId(String(pack?.id)) && isText(pack?.title) && isText(pack?.folder);
@@ -63,14 +93,40 @@ export async function loadConfig(file: string): Promise<Config> {
 export const findPack = (config: Config, folder: string): Pack | undefined =>
   config.packs.find((pack) => isSame(pack.folder, folder));
 
-/** Adds the pack to the file as it is now: another send, or the user, may have changed it during this one. */
+/** The pack a command names: its id, or its folder, which may be gone by now. */
+export async function resolvePack(config: Config, target: string): Promise<Pack | undefined> {
+  if (isPackId(target)) return config.packs.find((pack) => pack.id === target);
+  return findPack(config, await realpath(target).catch(() => path.resolve(target)));
+}
+
+/** Changes the file as it is now: another command, or the user, may have changed it since it was read. */
+async function changeConfig(file: string, change: (config: Config) => Config): Promise<Config> {
+  const current = await loadConfig(file);
+  const config = change(current);
+  if (config === current) return current;
+  // Only the user may read it: it can hold the admin key.
+  const text = `${JSON.stringify(config, null, 2)}\n`;
+  await writeAtomic(file, (temporary) => writeFile(temporary, text, { mode: 0o600 }));
+  return config;
+}
+
 export async function addPack(file: string, pack: Pack): Promise<void> {
-  const config = await loadConfig(file);
-  if (findPack(config, pack.folder)) {
-    throw new Error(`Another send has just registered ${pack.folder}. Send again`);
-  }
-  const text = JSON.stringify({ ...config, packs: [...config.packs, pack] }, null, 2);
-  await writeAtomic(file, (temporary) => writeFile(temporary, `${text}\n`));
+  await changeConfig(file, (config) => {
+    if (findPack(config, pack.folder)) {
+      throw new Error(`Another send has just registered ${pack.folder}. Send again`);
+    }
+    return { ...config, packs: [...config.packs, pack] };
+  });
+}
+
+/** The admin key in the file. When there is none, a new one is made and saved. */
+export async function requireAdminKey(file: string): Promise<{ adminKey: string; isNew: boolean }> {
+  let isNew = false;
+  const config = await changeConfig(file, (current) => {
+    isNew = current.adminKey === null;
+    return isNew ? { ...current, adminKey: randomBytes(32).toString('base64url') } : current;
+  });
+  return { adminKey: config.adminKey as string, isNew };
 }
 
 export function newPack(folder: string): Pack {

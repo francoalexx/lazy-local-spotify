@@ -1,15 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { copyFile, mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, realpath, rename, rm, stat } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import {
   BITRATE_KBPS,
-  blobKey,
   ID3_VERSION,
   type Manifest,
   ManifestSchema,
-  manifestKey,
   PIPELINE_VERSION,
   type Track,
 } from '@lazylocal/contracts';
@@ -27,20 +25,30 @@ import {
 } from './cache.ts';
 import { addPack, findPack, loadConfig, newPack } from './config.ts';
 import { nameTracks } from './filenames.ts';
-import { isMissing, mapLimit, messageOf, sha256File, writeAtomic } from './files.ts';
+import { isMissing, mapLimit, messageOf, sha256File } from './files.ts';
+import { remoteOf } from './remote.ts';
 import { scan } from './scan.ts';
+import { localStore, remoteStore } from './store.ts';
 import { chooseTags } from './tags.ts';
 
 // Half the cores and never more than four, so the computer stays usable.
 const CONCURRENCY = Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2)));
 
+/** The label of the link that the first send to a server makes. */
+const FIRST_LINK_LABEL = 'First link';
+
 export interface SendResult {
   manifest: Manifest;
-  manifestFile: string;
+  /** Where the pack is: the manifest's file in the local store, or the server's address. */
+  place: string;
   /** How many sources ffmpeg had to work on. */
   converted: number;
+  /** How many MP3s the store did not have yet. */
+  stored: number;
   /** False when the manifest was already right and was left alone. */
   changed: boolean;
+  /** Only with a server: how many links the pack has, and the share link if this send made the first one. */
+  links?: { count: number; created?: string };
 }
 
 function isInside(parent: string, child: string): boolean {
@@ -65,16 +73,10 @@ interface Source extends Inputs {
   info: Probe;
 }
 
-async function readManifest(file: string): Promise<Manifest | undefined> {
-  try {
-    return ManifestSchema.parse(JSON.parse(await readFile(file, 'utf8')));
-  } catch (error) {
-    if (isMissing(error)) return undefined;
-    throw new Error(`Cannot read the pack's manifest ${file}: ${messageOf(error)}`);
-  }
-}
-
-/** Makes the pack in the local folder store match `folderArgument`. Never writes in that folder. */
+/**
+ * Makes the pack match `folderArgument`: on the server the config names, or else in the local folder store.
+ * Never writes in that folder.
+ */
 export async function send(
   folderArgument: string,
   configFile: string,
@@ -82,14 +84,19 @@ export async function send(
 ): Promise<SendResult> {
   const config = await loadConfig(configFile);
   const home = path.dirname(path.resolve(configFile));
-  const store = path.resolve(home, config.store);
+  const storeFolder = path.resolve(home, config.store);
   const cache = path.join(home, 'cache');
+  const remote = remoteOf(config, configFile);
+  const store = remote ? remoteStore(remote) : localStore(storeFolder);
 
   const folder = await realpath(folderArgument).catch((error) => {
     throw isMissing(error) ? new Error(`There is no folder ${folderArgument}`) : error;
   });
-  // The store's own folders too: one of them can be a link.
-  for (const target of [store, path.join(store, 'blobs'), path.join(store, 'packs'), home, cache]) {
+  // The store's own folders too: one of them can be a link. With a server, the local store is not written.
+  const written = remote
+    ? [home, cache]
+    : [storeFolder, path.join(storeFolder, 'blobs'), path.join(storeFolder, 'packs'), home, cache];
+  for (const target of written) {
     if (isInside(folder, await realTarget(target))) {
       throw new Error(`${target} must be outside the folder you send: ${folder}`);
     }
@@ -102,8 +109,7 @@ export async function send(
 
   const known = findPack(config, folder);
   const pack = known ?? newPack(folder);
-  const manifestFile = path.join(store, manifestKey(pack.id));
-  const previous = await readManifest(manifestFile);
+  const previous = await store.readManifest(pack.id);
 
   const failures: string[] = [];
   async function attempt<T>(name: string, work: () => Promise<T>): Promise<T | undefined> {
@@ -148,9 +154,14 @@ export async function send(
     const cached = await recall(cache, key, source);
     if (cached) return cached;
     const stored = findStored(source);
-    const restored =
-      stored && (await restore(cache, key, stored, path.join(store, blobKey(stored.sha256))));
-    if (restored) return restored;
+    if (stored && store.blobFile) {
+      const restored = await restore(cache, key, stored, store.blobFile(stored.sha256));
+      if (restored) return restored;
+    } else if (stored && !(await hasHash(cachedMp3(cache, stored.sha256), stored.sha256))) {
+      // A server does not give its MP3s back. It has this one, so the track stays as it is, with no file here.
+      const { filename: _, ...finished } = stored;
+      if (await store.hasBlob(stored.sha256)) return finished;
+    }
 
     const { sourceSha256, info, tags, cover } = source;
     await mkdir(cache, { recursive: true });
@@ -221,17 +232,30 @@ export async function send(
 
   // Writing starts here, with a manifest that is known to be good. The id is saved first: a run that stops after this line is picked up by the next one.
   if (!known) await addPack(configFile, pack);
-  for (const { sha256 } of finished) {
-    const blob = path.join(store, blobKey(sha256));
-    if (await hasHash(blob, sha256)) continue;
-    await writeAtomic(blob, (temporary) => copyFile(cachedMp3(cache, sha256), temporary));
-  }
+  // The MP3s first: a manifest must never name one that the store does not have.
+  let stored = 0;
+  await mapLimit(manifest.tracks, store.parallel, async ({ sha256, filename }) => {
+    if (await store.hasBlob(sha256)) return;
+    await store.putBlob(sha256, cachedMp3(cache, sha256));
+    stored++;
+    if (remote) log(`Uploaded ${filename}`);
+  });
 
-  if (previous && isDeepStrictEqual({ ...manifest, generatedAt: previous.generatedAt }, previous)) {
-    return { manifest: previous, manifestFile, converted, changed: false };
-  }
-  await writeAtomic(manifestFile, (temporary) =>
-    writeFile(temporary, `${JSON.stringify(manifest, null, 2)}\n`),
+  const changed = !(
+    previous && isDeepStrictEqual({ ...manifest, generatedAt: previous.generatedAt }, previous)
   );
-  return { manifest, manifestFile, converted, changed: true };
+  if (changed) await store.writeManifest(manifest);
+  const result: SendResult = {
+    manifest: changed ? manifest : previous,
+    place: store.place(pack.id),
+    converted,
+    stored,
+    changed,
+  };
+  if (!remote) return result;
+
+  const links = await remote.listLinks(pack.id);
+  if (links.length > 0) return { ...result, links: { count: links.length } };
+  const { url } = await remote.createLink(pack.id, { label: FIRST_LINK_LABEL, expiresAt: null });
+  return { ...result, links: { count: 1, created: url } };
 }

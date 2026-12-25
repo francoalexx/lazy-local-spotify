@@ -6,7 +6,13 @@ const bindings = { ADMIN_KEY: 'test-only-admin-key' };
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: 'node', include: ['test/local.test.ts'], env: bindings } },
+      {
+        test: {
+          name: 'node',
+          include: ['test/local.test.ts', 'test/deployed.test.ts'],
+          env: bindings,
+        },
+      },
       {
         plugins: [
           cloudflareTest({

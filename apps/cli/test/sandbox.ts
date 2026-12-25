@@ -33,7 +33,8 @@ beforeEach(() => {
 
 export const at = (...parts: string[]): string => path.join(folder, ...parts);
 export const store = (...parts: string[]): string => path.join(home, 'store', ...parts);
-export const run = () => send(folder, config, () => {});
+/** Sends the folder. Give `lines` to collect what it reports. */
+export const run = (lines: string[] = []) => send(folder, config, (line) => lines.push(line));
 export const blob = (track: { sha256: string } | undefined): string =>
   store(blobKey(track?.sha256 ?? 'no track'));
 

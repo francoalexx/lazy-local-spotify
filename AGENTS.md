@@ -114,11 +114,15 @@ the machine's own Node is older. The `node scripts/…` commands and the guard h
 newer).
 - `pnpm install`: install everything (once per checkout or worktree).
 - `pnpm lint`: Biome lint and format check. `pnpm format`: write the fixes.
-- `pnpm --filter @lazylocal/web exec playwright install webkit`: the browser for the page's tests. Once per machine,
-  and again when the Playwright version changes. The CLI's tests need `ffmpeg` and `ffprobe` on the PATH.
+- `pnpm --filter @lazylocal/web exec playwright install webkit`: the browser for the page's tests and the CLI's
+  end-to-end test. Once per machine, and again when the Playwright version changes. The CLI's tests need `ffmpeg` and
+  `ffprobe` on the PATH.
 - `pnpm typecheck`: TypeScript in every package. `pnpm test`: the guard's test table, then every package's tests:
-  Vitest (the Worker's run inside the Workers runtime and in Node, locally), and Playwright for the page.
+  Vitest (the Worker's run inside the Workers runtime and in Node, locally), and Playwright for the page. The Worker's
+  and the CLI's tests build the page first, so do not run them while the page's tests are running.
 - `pnpm check`: lint + typecheck + test. `pnpm dev`: the page's Vite dev server.
+- `pnpm lazylocal <command>`: the sender's command, from source. `pnpm lazylocal serve` runs the API and the built
+  page on this computer, with no Cloudflare account (README → Try the whole flow on one computer).
 - One package: `pnpm --filter @lazylocal/cli test` (same for `@lazylocal/contracts`, `@lazylocal/worker` and
   `@lazylocal/web`).
 - Skills: `node scripts/sync-agent-skills.mjs` (generate), `node scripts/sync-agent-skills.mjs --check` (verify).

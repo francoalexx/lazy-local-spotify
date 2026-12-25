@@ -4,5 +4,5 @@
     "types": ["node"],
     "resolveJsonModule": true
   },
-  "include": ["src/local.ts", "test/local.test.ts"]
+  "include": ["src/local.ts", "test/local.test.ts", "test/deployed.test.ts"]
 }

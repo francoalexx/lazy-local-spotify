@@ -363,15 +363,30 @@ interrupted downloads, low storage, cancelled share, revoked or expired links, i
 **Before Phase 4 starts** (noted 2026-12-25; settle each point first, and write the outcome here)
 
 1. **Which Cloudflare CLI `lazylocal setup` drives.** This plan says Wrangler. Cloudflare now also has a `cf` CLI
-   (in beta on 2026-12-25) and Wrangler's own banner points to it. Its docs say not to run `cf` build or deploy
+   (out of beta since 2026-12-08) and Wrangler's own banner points to it. Its docs say not to run `cf` build or deploy
    commands in a project that has a Wrangler config; such a project is converted with `cf migrate` first. Wrangler is
    still documented and supported. Check the current Cloudflare docs and decide: stay on Wrangler, or switch. A
    switch is a design change for the owner, and `scripts/agent-guard.mjs` and the ask rules in
    `.claude/settings.json` (both written around `wrangler`) change with it.
+
+   **Outcome (2026-12-25, the owner's decision): stay on Wrangler.** What the docs and the npm registry said that
+   day:
+   - Cloudflare's guidance is `cf` for new projects and, in an existing project, the CLI it already uses.
+   - `cf` reached 1.0.0 on 2026-12-08 and 1.4.0 on 2026-12-23. Wrangler has no end date.
+   - `cf dev`, `cf build` and `cf deploy` still need the `wrangler` package (4.163.0 or newer) in the Worker's
+     package, so a switch would add a tool, not replace one. They read `cloudflare.config.ts`, not `wrangler.jsonc`.
+   - Wrangler covers setup with what `apps/worker/wrangler.jsonc` already has: `wrangler deploy` creates the bucket
+     for a binding with no bucket name, and `--secrets-file` sets the admin key on the first deploy. Not tried on a
+     real account: whether the bucket is created without a question when there is no terminal.
+
+   The guard and the ask rules stay as they are. `lazylocal setup` keeps its Wrangler calls in one place, so that a
+   later switch stays small. Look again when Cloudflare gives Wrangler an end date.
 2. **Before the repo is published.** The existing commits carry the owner's personal name and e-mail address as
    author, and the repository name contains "spotify", which this plan keeps out of the product name and domain.
    Changing the author means rewriting history and a force-push, which `AGENTS.md` forbids for agents: the owner
    decides and does it, or accepts it as it is.
+
+   **Open (2026-12-25).** The owner started Phase 4 with this point still theirs to settle before publishing.
 
 ## Risks
 

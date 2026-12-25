@@ -235,7 +235,7 @@ happened.
   files (Phase 0).
 - When the share completes, posts the batch's hashes to `/saved`. A cancelled share leaves the batch ready to retry.
 - "Saved" means the share sheet completed; the page cannot see where the files went. A **Send again** control
-  re-offers any track.
+  re-offers any track. Next to it, a line says how to import songs that were saved to another folder.
 - If `navigator.canShare({ files })` is false (an in-app browser, an old iOS), the page says to open the link in
   Safari.
 - One-time onboarding checklist, as described under "How it works".

@@ -5,6 +5,9 @@
   "description": "The sender's command: scan, convert, tag, hash, upload, share.",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "lazylocal": "./src/main.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

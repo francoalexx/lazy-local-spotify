@@ -40,10 +40,19 @@ function error(status: number, code: ErrorCode = 'bad_request') {
 }
 
 // Grows from about 50 ms to 2 s. The random part keeps writers that collided once from colliding again.
-const pause = (attempt: number) =>
+const pause = (count: number) =>
   new Promise((resolve) => {
-    setTimeout(resolve, Math.min(2000, 50 * 2 ** (attempt - 1)) * (0.5 + Math.random()));
+    setTimeout(resolve, Math.min(2000, 50 * 2 ** (count - 1)) * (0.5 + Math.random()));
   });
+
+async function retry(attempt: () => Promise<Response | false>) {
+  for (let count = 0; count < 10; count++) {
+    if (count > 0) await pause(count);
+    const response = await attempt();
+    if (response) return response;
+  }
+  throw new Error('Write contention');
+}
 
 const done = () => new Response(null, { status: 204 });
 
@@ -79,20 +88,17 @@ async function track(storage: Storage, key: string, header: string | null) {
 
 export function createHandler(storage: Storage, adminKey: string | undefined, now = Date.now) {
   // Reapply the change to the latest document when a write is refused: another one came first, or R2's limit.
-  async function update(
+  function update(
     key: string,
     change: (value: unknown) => Response | { value: unknown; response: Response },
   ) {
-    for (let attempt = 0; attempt < 10; attempt++) {
-      if (attempt > 0) await pause(attempt);
+    return retry(async () => {
       const current = await storage.readJson(key);
       const result = change(current?.value);
       if (result instanceof Response) return result;
-      if (await storage.writeJson(key, result.value, current?.version ?? null)) {
-        return result.response;
-      }
-    }
-    throw new Error('Write contention');
+      const isWritten = await storage.writeJson(key, result.value, current?.version ?? null);
+      return isWritten && result.response;
+    });
   }
 
   async function admin(request: Request, url: URL) {
@@ -118,7 +124,8 @@ export function createHandler(storage: Storage, adminKey: string | undefined, no
       if (method !== 'PUT' || id) return error(404);
       const parsed = PutManifestRequestSchema.safeParse(await request.json().catch(() => null));
       if (!parsed.success || parsed.data.packId !== pack) return error(400);
-      return update(manifestKey(pack), () => ({ value: parsed.data, response: done() }));
+      // Overwrites without reading, so that sending again also repairs a damaged manifest.
+      return retry(async () => (await storage.writeJson(manifestKey(pack), parsed.data)) && done());
     }
 
     if (!(await storage.readJson(manifestKey(pack)))) return error(404);

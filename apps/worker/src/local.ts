@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import type { Storage } from './storage.ts';
 
@@ -25,7 +25,9 @@ function oneAtATime<T>(path: string, work: () => Promise<T>): Promise<T> {
   return task;
 }
 
-export function localStorage(root: string): Storage {
+export function localStorage(folder: string): Storage {
+  // Absolute, so that one file has one queue however the folder was written.
+  const root = resolve(folder);
   return {
     async readJson(key) {
       const path = join(root, key);
@@ -36,7 +38,9 @@ export function localStorage(root: string): Storage {
     writeJson(key, value, version) {
       const path = join(root, key);
       return oneAtATime(path, async () => {
-        if ((await readFile(path, 'utf8').catch(missing)) !== version) return false;
+        if (version !== undefined && (await readFile(path, 'utf8').catch(missing)) !== version) {
+          return false;
+        }
         await mkdir(dirname(path), { recursive: true });
         const temp = `${path}.${randomUUID()}.tmp`;
         try {

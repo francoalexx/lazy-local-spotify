@@ -59,7 +59,11 @@
 Built by Codex. Reviews: `ll-scope-reviewer` clean; `ll-contract-guard` clean; cross-provider review by Claude, 6
 findings, all fixed: R2's limit of one write per second per key, retries without a wait, `rename` on Windows while a
 file is read, an upload of unknown length (now 411), server faults that left no log line, admin keys with a space or
-comma. The main session also replaced a lock file that a crash would have left behind. Codex reviewed those fixes.
+comma. The main session also replaced a lock file that a crash would have left behind. Codex reviewed those fixes: 3
+findings, 2 fixed (one write queue per folder, however its path is written; a damaged manifest can be replaced), 1 not:
+
+- **Not fixed:** uploading the same new blob twice within a second can answer 500 on R2 (its limit per key). Nothing is
+  lost, and an upload cannot be replayed once it is read, so the CLI's upload should retry a 5xx.
 
 - **For the CLI's upload (Integration):** send a `Content-Length`. A stream passed to `fetch` has none;
   `fs.openAsBlob()` does.

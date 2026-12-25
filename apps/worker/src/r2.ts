@@ -12,10 +12,11 @@ export function r2Storage(bucket: R2Bucket): Storage {
     },
 
     async writeJson(key, value, version) {
-      const onlyIf =
-        version === null ? new Headers({ 'If-None-Match': '*' }) : { etagMatches: version };
+      const options: R2PutOptions = {};
+      if (version === null) options.onlyIf = new Headers({ 'If-None-Match': '*' });
+      else if (version !== undefined) options.onlyIf = { etagMatches: version };
       try {
-        return (await bucket.put(key, JSON.stringify(value), { onlyIf })) !== null;
+        return (await bucket.put(key, JSON.stringify(value), options)) !== null;
       } catch (error) {
         // R2 takes about one write per second to one key and refuses the rest.
         if (hasCode(error, 10058)) return false;

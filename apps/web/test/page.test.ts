@@ -236,6 +236,69 @@ test.describe('a page that is out of step', () => {
     expect(server.posts).toEqual([]);
   });
 
+  test('Start over does not interrupt a later share', async ({ page, server }) => {
+    server.setSongs(6);
+    const post = Promise.withResolvers<undefined>();
+    server.intercept = (method) => (method === 'POST' ? post.promise : undefined);
+    await openPack(page);
+    await expect(save(page)).toBeEnabled();
+    await save(page).tap();
+    await expect(status(page)).toHaveText('1 song ready to save.');
+    // The second share can be ended from here; the third one hangs.
+    await page.evaluate(() => {
+      const share = navigator.share.bind(navigator);
+      navigator.share = () => {
+        navigator.share = share;
+        window.phone.outcomes.push('hang');
+        return new Promise((_, reject) => {
+          window.addEventListener('end-share', () => reject(new DOMException('', 'AbortError')));
+        });
+      };
+    });
+    await save(page).tap();
+    await button(page, 'Nothing happening? Start over').tap();
+    await page.evaluate(() => window.dispatchEvent(new Event('end-share')));
+    await expect(status(page)).toHaveText('Not saved yet. Your songs are still here: tap again.');
+    await save(page).tap();
+    await expect(status(page)).toHaveText('Waiting for you to save the songs…');
+    post.resolve(undefined);
+    await expect.poll(() => server.posts.length).toBe(1);
+    await page.waitForTimeout(300);
+    expect(server.count('GET', 'manifest')).toBe(1);
+    await expect(status(page)).toHaveText('Waiting for you to save the songs…');
+  });
+
+  test('Start over says so before it forgets a share that is not recorded', async ({
+    page,
+    server,
+  }) => {
+    server.setSongs(6);
+    await openPack(page);
+    await expect(save(page)).toBeEnabled();
+    const held = Promise.withResolvers<undefined>();
+    let posts = 0;
+    // The first round of tries waits, so that nothing has failed yet when Start over is tapped.
+    server.intercept = async (method) => {
+      if (method !== 'POST') return undefined;
+      posts += 1;
+      await held.promise;
+      return SERVER_FAULT;
+    };
+    await save(page).tap();
+    await expect(status(page)).toHaveText('1 song ready to save.');
+    await page.evaluate(() => window.phone.outcomes.push('hang'));
+    await save(page).tap();
+    const startOver = button(page, 'Nothing happening? Start over');
+    await startOver.tap();
+    held.resolve(undefined);
+    await expect(page.locator('#record-problem')).toBeVisible();
+    await expect.poll(() => posts).toBe(3);
+    await page.waitForTimeout(300);
+    expect(server.count('GET', 'manifest')).toBe(1);
+    await startOver.tap();
+    await expect.poll(() => server.count('GET', 'manifest')).toBe(2);
+  });
+
   test('another link to the same pack, opened in the same tab, is used', async ({
     page,
     server,
@@ -382,22 +445,47 @@ test.describe('screens instead of the pack', () => {
     await expect(heading(page)).toHaveText('This link has expired');
   });
 
-  test('after that, no other download starts', async ({ page, server }) => {
+  test('after that, a failed download is not tried again', async ({ page, server }) => {
+    const expiry = Promise.withResolvers<undefined>();
+    server.intercept = async (_, path) => {
+      if (path === server.track(2)) return SERVER_FAULT;
+      if (path !== server.track(1)) return undefined;
+      await expiry.promise;
+      return { status: 403, body: linkExpired };
+    };
+    // A long wait before the second try, so that the link expires during it.
+    await page.addInitScript(() => {
+      const fast = window.setTimeout;
+      window.setTimeout = ((run: () => void, wait = 0) =>
+        fast(run, wait === 1000 ? 50_000 : wait)) as typeof window.setTimeout;
+    });
+    await openPack(page);
+    await expect.poll(() => server.count('GET', server.track(2))).toBe(1);
+    expiry.resolve(undefined);
+    await expect(heading(page)).toHaveText('This link has expired');
+    await page.waitForTimeout(800);
+    expect(server.count('GET', server.track(2))).toBe(1);
+  });
+
+  test('after that, running downloads are cut off and no other starts', async ({
+    page,
+    server,
+  }) => {
     server.setSongs(5);
     const others = Promise.withResolvers<undefined>();
     server.intercept = (_, path) => {
       if (path === server.track(1)) return { status: 403, body: linkExpired };
       return path.startsWith('tracks/') ? others.promise : undefined;
     };
-    await openPack(page);
-    await expect(heading(page)).toHaveText('This link has expired');
-    const finished = Promise.all(
+    const cutOff = Promise.all(
       [2, 3].map((n) =>
-        page.waitForResponse((response) => response.url().endsWith(server.hash(n))),
+        page.waitForEvent('requestfailed', (request) => request.url().endsWith(server.hash(n))),
       ),
     );
+    await openPack(page);
+    await expect(heading(page)).toHaveText('This link has expired');
+    await cutOff;
     others.resolve(undefined);
-    await finished;
     await page.waitForTimeout(300); // time enough for a fourth request, if there were one
     expect(server.calls.filter((call) => call.path.startsWith('tracks/'))).toHaveLength(3);
     await expect(page.locator('#new-songs li', { hasText: 'Ready' })).toHaveCount(0);

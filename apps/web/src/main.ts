@@ -65,7 +65,15 @@ function start(link: ShareLink): void {
     byId('status').focus();
   });
   // Shown while the share sheet covers the page: only of use if iOS never says how the share ended.
-  onTap('start-over', () => void delivery.recordSaved().then(() => location.reload()));
+  onTap('start-over', () => {
+    const { shareCount, recordFailed } = delivery;
+    void delivery.recordSaved().then(() => {
+      // The share may have ended meanwhile, and the next one may be open.
+      const isStillStuck = delivery.phase === 'sharing' && delivery.shareCount === shareCount;
+      // A reload forgets what is not recorded. The notice says so first; a second tap accepts it.
+      if (isStillStuck && (delivery.isRecorded() || recordFailed)) location.reload();
+    });
+  });
   onTap('guide-open', () => {
     isGuideOpen = true;
     planRender();

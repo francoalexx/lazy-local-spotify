@@ -25,6 +25,8 @@ export class Delivery {
   /** The share worked, but the server could not be told. */
   recordFailed = false;
   sharedCount = 0;
+  /** Goes up with every tap on Save, to tell one open share sheet from the next. */
+  shareCount = 0;
 
   readonly #api: Api;
   readonly #changed: () => void;
@@ -36,6 +38,8 @@ export class Delivery {
   /** and from then on last in line, the latest failure at the very end, so that it cannot hold up the others. */
   readonly #lastInLine = new Set<string>();
   #recording: Promise<void> | null = null;
+  /** Ends the downloads once the link is dead. */
+  readonly #stop = new AbortController();
 
   constructor(api: Api, changed: () => void) {
     this.#api = api;
@@ -98,6 +102,7 @@ export class Delivery {
     try {
       const shared = navigator.share({ files: this.batch.flatMap((song) => song.file ?? []) });
       this.phase = 'sharing';
+      this.shareCount += 1;
       this.#changed();
       await shared;
     } catch (error) {
@@ -204,10 +209,11 @@ export class Delivery {
     song.state = 'downloading';
     this.#changed();
     try {
-      song.file = await this.#api.getTrack(song.track, (receivedBytes) => {
+      const onProgress = (receivedBytes: number) => {
         song.receivedBytes = receivedBytes;
         this.#changed();
-      });
+      };
+      song.file = await this.#api.getTrack(song.track, onProgress, this.#stop.signal);
       song.state = 'ready';
     } catch (error) {
       song.state = 'failed';
@@ -234,6 +240,7 @@ export class Delivery {
     if (!LINK_PROBLEMS.includes(problem)) return;
     this.screen = problem;
     this.batch = []; // lets go of the files
+    this.#stop.abort();
   }
 
   #isLinkDead(): boolean {

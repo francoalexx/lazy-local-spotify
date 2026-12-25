@@ -29,13 +29,14 @@ export const problemOf = (error: unknown): Problem =>
 const RETRY_WAITS_MS = [1000, 3000];
 const WORTH_RETRYING: Problem[] = ['no_network', 'damaged', 'unexpected'];
 
-async function withRetries<T>(attempt: () => Promise<T>): Promise<T> {
+async function withRetries<T>(attempt: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   for (const wait of RETRY_WAITS_MS) {
     try {
       return await attempt();
     } catch (error) {
-      if (!WORTH_RETRYING.includes(problemOf(error))) throw error;
+      if (signal?.aborted || !WORTH_RETRYING.includes(problemOf(error))) throw error;
       await new Promise((resolve) => setTimeout(resolve, wait));
+      if (signal?.aborted) throw error;
     }
   }
   return attempt();
@@ -77,18 +78,22 @@ export class Api {
     );
   }
 
-  /** The finished file, checked against its hash, ready for the share sheet. */
-  getTrack(track: Track, onProgress: (receivedBytes: number) => void): Promise<File> {
+  /** The finished file, checked against its hash, ready for the share sheet. `signal` ends it, retries included. */
+  getTrack(
+    track: Track,
+    onProgress: (receivedBytes: number) => void,
+    signal: AbortSignal,
+  ): Promise<File> {
     return withRetries(async () => {
       onProgress(0);
-      const response = await this.#request(`tracks/${track.sha256}`);
+      const response = await this.#request(`tracks/${track.sha256}`, { signal });
       const file = new File(await readChunks(response, onProgress), track.filename, {
         type: 'audio/mpeg',
       });
       const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       if (toHex(digest) !== track.sha256) throw new ApiError('damaged');
       return file;
-    });
+    }, signal);
   }
 
   async #request(path: string, init: RequestInit = {}): Promise<Response> {

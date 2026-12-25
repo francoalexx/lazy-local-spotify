@@ -392,8 +392,6 @@ interrupted downloads, low storage, cancelled share, revoked or expired links, i
 - How many files, or how many megabytes, the iPhone share sheet accepts in one go beyond 5 files and 42 MB.
 - Which folder Files reopens at. Phase 0: it reopened by itself, but the folder and a Safari restart were not noted.
 - Whether Spotify scans subfolders (assume it does not; save flat).
-- That R2's `put` rejects a body whose SHA-256 does not match the one supplied. Confirm with current Cloudflare
-  docs before relying on it.
 
 ## Out of scope
 

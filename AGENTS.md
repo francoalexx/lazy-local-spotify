@@ -143,10 +143,11 @@ These rules apply whichever agent T3 Code is running. `t3.json` is committed and
 - **Worktree thread:** the thread's branch stands in for `task/<slug>`. Never check out `main` there (it is checked
   out in the main checkout), and give reviewers `origin/main` as the base. Instead of start step 2: `git fetch origin`,
   `git merge --ff-only origin/main`. Instead of end step 4: `git fetch origin`, `git merge origin/main`,
-  `pnpm install`, `pnpm check`, commit whatever that left uncommitted, then `git push origin HEAD:main` (part-way:
-  `git push -u origin HEAD`). Never force it. Rejected as not a fast-forward: another thread landed first, so repeat
-  from the fetch. Any other rejection: stop and report. A `pnpm-lock.yaml` conflict: `pnpm install` rebuilds it from
-  both sides; read its diff, then `git add` it. The main checkout catches up with `git pull --ff-only`.
+  `pnpm install`, `pnpm check`, commit whatever that left uncommitted, `git push -u origin HEAD` (part-way: stop here),
+  run CI on the branch (`gh workflow run ci.yml --ref <branch>`), and once it passes `git push origin HEAD:main`. Never
+  force it. Rejected as not a fast-forward: another thread landed first, so repeat from the fetch. Any other rejection:
+  stop and report. A `pnpm-lock.yaml` conflict: `pnpm install` rebuilds it from both sides; read its diff, then
+  `git add` it. The main checkout catches up with `git pull --ff-only`.
 - **Local thread:** all local threads share one checkout. Do not switch branches while another thread may be
   working; ask first. Nothing enforces this: it is a rule, not a guard.
 - `pnpm install` runs per worktree. Vite takes the next free port when 5173 is busy: read the port from its output.

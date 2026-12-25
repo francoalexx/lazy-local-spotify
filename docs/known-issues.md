@@ -31,6 +31,10 @@ Entry format (an example with placeholders, not a real issue):
   earlier on the PATH: ImageMagick brought ffmpeg 4.2.3 without ffprobe, so ffprobe 9.0 came from elsewhere. → Do not
   assume they match: use options that both versions have, and print both versions when something looks wrong.
   → 2026-12-25-phase0-test-page (seen on Windows).
+- **ffmpeg reports success for a FLAC that is cut off, and the MP3 holds only part of the song.** → ffmpeg 6.1 (Ubuntu
+  24.04, so also CI) does this even with `-xerror`; 4.2.3 and 9.0 stop with an error. → **Fixed:** the CLI compares the
+  result with the length the FLAC states. Do not take ffmpeg's exit code as proof that a file is whole.
+  → 2026-12-25-cli-local; `apps/cli/src/audio.ts` → `statedSeconds`.
 
 ## Worker and R2
 
@@ -38,6 +42,10 @@ Entry format (an example with placeholders, not a real issue):
   an `.assetsignore` file lists; it does not read `.gitignore`. → Keep only public files in the assets folder, or list
   the others in `.assetsignore`. → 2026-12-25-phase0-test-page; `docs/device-tests/phase0/README.md` → What gets
   uploaded (Wrangler 4.177.0).
+- **`EPERM: operation not permitted, rename` in the local storage backend, on Windows.** → Windows refuses to rename a
+  file over one that is open, even if it is only being read. → **Fixed:** the backend queues reads and writes per file,
+  within one process. New code that replaces a file someone may be reading needs the same care.
+  → 2026-12-25-worker-api (review finding); `apps/worker/src/local.ts` → `oneAtATime`.
 
 ## Page and iPhone
 
@@ -45,6 +53,10 @@ Entry format (an example with placeholders, not a real issue):
   lists by itself only what is in On My iPhone > Spotify, and the page cannot see where files went. → Save into
   On My iPhone > Spotify, or import the saved files by hand from Spotify's Local Files playlist.
   → `docs/device-tests/phase0-checklist.md` (2026-12-25, iOS 26.3).
+- **The "does not scroll sideways" test passes, but at a large text size a song's title is gone.** → The title was
+  squeezed to zero width beside its button, and that never makes the page wider. → **Fixed:** the test also checks how
+  wide the text is and that the button does not cover it. Do the same for any new row with text beside a control.
+  → 2026-12-25-web-page (review finding); `apps/web/test/look.test.ts`.
 
 ## Agent tooling
 

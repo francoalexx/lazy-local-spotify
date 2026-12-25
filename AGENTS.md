@@ -101,8 +101,8 @@ No mandatory pull request. Slug: `YYYY-MM-DD-short-name`. Branch: `task/<slug>`.
 1. `pnpm check`, then commit on the task branch with the slug in the message.
 2. Review: `ll-scope-reviewer` on the diff, plus the cross-provider review. Fix what they find, or list it.
 3. Go through "Before you say you're done" below, and commit what it changed.
-4. Merge into `main` and push: `git switch main`, `git merge task/<slug>`, `git push`. When stopping part-way, push
-   the task branch instead and say what is left.
+4. Merge into `main` and push: `git switch main`, `git pull --ff-only`, `git merge task/<slug>`, `git push`. When
+   stopping part-way, push the task branch instead and say what is left.
 5. Finish with a clean `git status`.
 
 Never force-push, and never rewrite `main`'s history.
@@ -137,14 +137,14 @@ Node is older. The `node scripts/…` commands and the guard hook use the `node`
 These rules apply whichever agent T3 Code is running. `t3.json` is committed and holds relative commands only.
 - **Project scripts:** Setup Worktree = `pnpm install` (runs by itself when T3 creates a worktree), Dev =
   `pnpm dev`, Lint = `pnpm lint`, Test = `pnpm test`.
-- **Worktree thread:** stay on the thread's branch (it stands in for `task/<slug>`). Never check out `main` there:
-  it is checked out in the main checkout. Skip the workflow's `git switch main` steps. Start from `origin/main`
-  (`git fetch origin`) and give reviewers `origin/main` as the base. To land the work: `git fetch origin`,
-  `git merge origin/main`, `pnpm install`, `pnpm check`, then `git push origin HEAD:main`. Never force it: if the
-  push is rejected, another thread landed first, so repeat from the fetch. Fix a `pnpm-lock.yaml` conflict by
-  taking either side and running `pnpm install`. The main checkout catches up with `git pull --ff-only`.
+- **Worktree thread:** the thread's branch stands in for `task/<slug>`. Never check out `main` there (it is checked
+  out in the main checkout), and give reviewers `origin/main` as the base. Instead of start step 2: `git fetch origin`,
+  `git merge --ff-only origin/main`. Instead of end step 4: `git fetch origin`, `git merge origin/main`,
+  `pnpm install`, `pnpm check`, commit the merge and any lockfile change, then `git push origin HEAD:main` (part-way:
+  `git push -u origin HEAD`). Never force it: if the push is rejected, another thread landed first, so repeat from
+  the fetch. A `pnpm-lock.yaml` conflict: take either side, then `pnpm install`. The main checkout catches up with
+  `git pull --ff-only`.
 - **Local thread:** all local threads share one checkout. Do not switch branches while another thread may be
   working; ask first. Nothing enforces this: it is a rule, not a guard.
 - `pnpm install` runs per worktree. Vite takes the next free port when 5173 is busy: read the port from its output.
-- When T3 offers a delegate tool, use it for the cross-provider review. Tell a delegate from another provider to
-  read the role file it stands in for and follow it.
+- Use T3's delegate tool for the cross-provider review, and tell a delegate to read and follow its role file.

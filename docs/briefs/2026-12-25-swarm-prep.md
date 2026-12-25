@@ -28,4 +28,4 @@ is finished.
 
 ## Notes for the hand-off
 
-`ll-scope-reviewer`: run on this branch. Cross-provider review: not run (text-only change).
+`ll-scope-reviewer`: run on this branch, 5 findings, all fixed. Cross-provider review: run by Codex.

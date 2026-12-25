@@ -10,8 +10,8 @@ Reflect on this session's task (`$ARGUMENTS`, or the current branch's slug).
    If nothing qualifies, say so and stop.
 2. **Propose** for each item the smallest edit that would have prevented it, in the first place that fits:
    - `docs/known-issues.md`: a new entry (symptom → cause → fix → source). Give a source, or drop it. Search the file
-     first, and `git grep -i <word> main -- docs/known-issues.md` in case another task added it since this branch
-     started. If it is there, extend that entry instead of adding a second one.
+     first, then `git fetch origin` and `git grep -i <word> origin/main -- docs/known-issues.md` in case another
+     task added it since this branch started. If it is there, extend that entry instead of adding a second one.
    - `AGENTS.md` or `CONTEXT.md`: one line, and only if it is a rule or a route.
    - An `ll-` role file (`.claude/agents/`) or skill (`.claude/skills/`), if a helper got it wrong.
    - `docs/plan.md` → "Not verified yet", if a platform fact turned out different from what the plan assumes. Propose

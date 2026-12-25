@@ -5,13 +5,18 @@ Phase 0. This file becomes public, so leave out names, the page's address and an
 
 All sizes were measured on the generated files. 1 MB = 1,000,000 bytes.
 
+## Status
+
+First session: 2026-12-25. Filled in below from the page's log only. The log knows what iOS reported to the page; it
+cannot see the Files app or Spotify. An empty cell is not answered yet, and "not run" means the log shows no attempt.
+
 ## Device
 
 | | |
 |---|---|
-| Date | |
+| Date | 2026-12-25 |
 | iPhone model | |
-| iOS version (Settings > General > About) | |
+| iOS version (Settings > General > About) | to confirm; the log says Safari 26.3 |
 | Spotify version (bottom of Spotify's settings) | |
 | Spotify plan (Free or Premium) | |
 | Free storage before the tests | |
@@ -94,13 +99,13 @@ For each row:
 
 | Files | Size of each | Total | Page outcome | Files in the folder | Last step that worked, and notes |
 |---|---|---|---|---|---|
-| 5 | Small | 5.0 MB | | | |
-| 20 | Small | 20.1 MB | | | |
-| 50 | Small | 50.4 MB | | | |
-| 1 | Realistic | 8.4 MB | | | |
-| 5 | Realistic | 42.0 MB | | | |
-| 20 | Realistic | 168.2 MB | | | |
-| 50 | Realistic | 420.5 MB | | | |
+| 5 | Small | 5.0 MB | not run | | |
+| 20 | Small | 20.1 MB | not run | | |
+| 50 | Small | 50.4 MB | not run | | |
+| 1 | Realistic | 8.4 MB | not shared | | Ready in 1.3 s |
+| 5 | Realistic | 42.0 MB | COMPLETED, once | | Ready in 5.1 s; 21.5 s from tap to done |
+| 20 | Realistic | 168.2 MB | not run | | |
+| 50 | Realistic | 420.5 MB | not run | | |
 
 Repeat the largest batch that worked, to be sure.
 
@@ -186,7 +191,7 @@ why (download, Safari's memory, storage or the share sheet), so call the cause u
 
 ## Afterwards
 
-- [ ] The log is copied below.
+- [x] The log is copied below.
 - [ ] The test files are deleted from the Spotify folder and from Recently Deleted.
 - [ ] The deployed page is deleted ([`phase0/README.md`](phase0/README.md), step 4).
 
@@ -195,5 +200,30 @@ why (download, Safari's memory, storage or the share sheet), so call the cause u
 Tap Copy log on the page and paste it here.
 
 ```text
-
+[14:09:54] PAGE OPENED 2026-12-25
+[14:09:54]   Secure page (HTTPS): yes
+[14:09:54]   navigator.share: available
+[14:09:54]   canShare, 1 MP3: yes
+[14:09:54]   canShare, 50 MP3s: yes
+[14:09:54]   canShare, 1 zip: yes
+[14:09:54]   User agent: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.3 Mobile/15E148 Safari/604.1
+[14:10:22] PREPARE Batch, large: 1 file, 8.4 MB
+[14:10:23]   ready in 1.3 s. canShare: yes
+[14:10:25] PREPARE Batch, large: 5 files, 42.0 MB
+[14:10:30]   ready in 5.1 s. canShare: yes
+[14:10:35] SHARE Batch, large: 5 files, 42.0 MB
+[14:10:57]   COMPLETED, 21.5 s after the tap (Batch, large: 5 files, 42.0 MB)
+[14:11:03] PREPARE Same name A: 1 file, 1.0 MB
+[14:11:03]   ready in 0.9 s. canShare: yes
+[14:11:05] SHARE Same name A: 1 file, 1.0 MB
+[14:11:09]   COMPLETED, 4.6 s after the tap (Same name A: 1 file, 1.0 MB)
+[14:11:11] PREPARE Same name B: 1 file, 1.0 MB
+[14:11:14]   ready in 2.2 s. canShare: yes
+[14:11:14] SHARE Same name B: 1 file, 1.0 MB
+[14:11:23]   COMPLETED, 8.9 s after the tap (Same name B: 1 file, 1.0 MB)
+[14:11:31] PREPARE Tags and art: 4 files, 4.0 MB
+[14:11:33]   ready in 2.5 s. canShare: yes
+[14:11:34] SHARE Tags and art: 4 files, 4.0 MB
+[14:11:37]   COMPLETED, 3.6 s after the tap (Tags and art: 4 files, 4.0 MB)
+[14:11:41] ZIP link tapped, 5.1 MB
 ```

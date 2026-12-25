@@ -22,6 +22,7 @@ Name each task with a slug: `YYYY-MM-DD-short-name` (e.g. `2026-12-28-cli-scan`)
 |---|---|
 | changes a contract (a schema, a fixture, an R2 key, an API route or its errors) | `ecc-change-impact`, before and after |
 | ends, or stops part-way | `ll-reflect` |
+| is finished and ready to land on `main` | `ll-land` (it runs `ll-reflect` at the right moment) |
 | writes code or config against a library, framework, SDK or CLI | Context7 first (`AGENTS.md` non-negotiable 8) |
 | touches the Cloudflare Worker, R2 or Wrangler | the Cloudflare skills plugin, if installed |
 | builds or changes the page's UI | the design and accessibility skills, if installed |

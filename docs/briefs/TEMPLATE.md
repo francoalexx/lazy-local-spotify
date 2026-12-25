@@ -20,6 +20,7 @@
 
 - [ ] (a result someone can check: a command, a test, a file, a device test)
 - [ ] `pnpm check` passes
+- [ ] (what only the landing shows, CI on the branch or being on `main`, in a box of its own)
 
 ## Notes for the hand-off
 

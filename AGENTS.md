@@ -79,9 +79,9 @@ in `.claude/agents/<role>.md`:
 - End of every task, also when stopping part-way: run the `ll-reflect` skill. Known pitfalls: `docs/known-issues.md`.
 
 ## Skills
-- Skills are plain Markdown in `.claude/skills/<name>/SKILL.md`: `ll-reflect` (end of every task) and
-  `ecc-change-impact` (before any contract change, and again after it to compare the plan with the diff). An agent
-  that cannot load Claude Code skills reads that file and follows it.
+- Skills are plain Markdown in `.claude/skills/<name>/SKILL.md`: `ll-reflect` (end of every task), `ll-land` (when a
+  finished task is ready to land on `main`) and `ecc-change-impact` (before any contract change, and again after it
+  to compare the plan with the diff). An agent that cannot load Claude Code skills reads that file and follows it.
 - **Start matching skills yourself.** When a task fits a row of `CONTEXT.md` → "Skills that start by themselves",
   load that skill without waiting to be asked.
 - Codex and Antigravity find the skills through `.agents/skills/`. Edit the originals in `.claude/skills/`, then run

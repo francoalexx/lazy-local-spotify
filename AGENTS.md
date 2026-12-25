@@ -144,9 +144,7 @@ These rules apply whichever agent T3 Code is running. `t3.json` is committed and
   push is rejected, another thread landed first, so repeat from the fetch. Fix a `pnpm-lock.yaml` conflict by
   taking either side and running `pnpm install`. The main checkout catches up with `git pull --ff-only`.
 - **Local thread:** all local threads share one checkout. Do not switch branches while another thread may be
-  working; ask first.
-- `pnpm install` runs per worktree. A worktree without `node_modules` has not been set up yet.
-- Vite takes the next free port when 5173 is busy, so read the port from its output.
-- Nothing stops two threads from changing the same checkout: the rules above are rules, not enforced.
+  working; ask first. Nothing enforces this: it is a rule, not a guard.
+- `pnpm install` runs per worktree. Vite takes the next free port when 5173 is busy: read the port from its output.
 - When T3 offers a delegate tool, use it for the cross-provider review. Tell a delegate from another provider to
   read the role file it stands in for and follow it.

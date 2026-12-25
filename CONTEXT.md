@@ -35,6 +35,7 @@ Name each task with a slug: `YYYY-MM-DD-short-name` (e.g. `2026-12-28-cli-scan`)
 
 ## Gates
 - Contracts are frozen before the three builders start (Phases 1 to 3).
+- Contracts frozen 2026-12-25, brief `2026-12-25-contracts-freeze`.
 - Phase 0 picks the share-sheet batch size, or the zip fallback. The page and the CLI may be built meanwhile
   (owner's call, 2026-12-25), so the batch size, the ID3 version and the art size are each one constant. If Phase 0
   picks the zip fallback or changes the tags, the plan is updated first and the affected code is reworked.

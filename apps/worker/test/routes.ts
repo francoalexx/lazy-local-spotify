@@ -124,6 +124,21 @@ export function routeTests(makeStore: () => Storage, adminKey: string) {
     expect(await list()).toEqual([]);
   });
 
+  test('the sender reads the manifest back; only the right key learns that there is none', async () => {
+    const path = `${admin}/manifest`;
+    const none = await send('GET', path, adminKey);
+    expect(none.status).toBe(404);
+    expect(none.body).toBeNull();
+    const refused = await failure(await send('GET', path, wrong), 401, 'invalid_token');
+    await publish();
+    expect(await failure(await send('GET', path, wrong), 401, 'invalid_token')).toEqual(refused);
+    const response = await send('GET', path, adminKey);
+    expect(response.status).toBe(200);
+    expect(GetManifestResponseSchema.parse(await response.json())).toEqual(manifest);
+    const { token } = await create();
+    await failure(await send('GET', path, token), 401, 'invalid_token');
+  });
+
   test('uses only the bearer token for this pack and never lists or stores the raw token', async () => {
     await publish();
     const { token, id } = await create();

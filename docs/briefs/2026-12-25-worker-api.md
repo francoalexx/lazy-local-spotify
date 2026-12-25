@@ -65,6 +65,8 @@ findings, 2 fixed (one write queue per folder, however its path is written; a da
 - **Not fixed:** uploading the same new blob twice within a second can answer 500 on R2 (its limit per key). Nothing is
   lost, and an upload cannot be replayed once it is read, so the CLI's upload should retry a 5xx.
 
+- **Added after the first landing:** `GET /admin/packs/:packId/manifest`, which `2026-12-25-plan-contract-gaps` put in
+  the plan while this package was being reviewed.
 - **For the CLI's upload (Integration):** send a `Content-Length`. A stream passed to `fetch` has none;
   `fs.openAsBlob()` does.
 - **For the README (Phase 4):** Cloudflare's Free and Pro plans refuse a request body over 100 MB (about 41 minutes

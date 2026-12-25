@@ -121,6 +121,11 @@ export function createHandler(storage: Storage, adminKey: string | undefined, no
     if (!pack) return error(404);
     if (!isPackId(pack)) return error(400);
     if (resource === 'manifest') {
+      if (method === 'GET' && !id) {
+        const stored = await storage.readJson(manifestKey(pack));
+        if (!stored) return new Response(null, { status: 404 });
+        return Response.json(GetManifestResponseSchema.parse(stored.value));
+      }
       if (method !== 'PUT' || id) return error(404);
       const parsed = PutManifestRequestSchema.safeParse(await request.json().catch(() => null));
       if (!parsed.success || parsed.data.packId !== pack) return error(400);

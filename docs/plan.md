@@ -125,14 +125,15 @@ Starting rules. Phase 0 test 5 may change the ID3 version and the art size.
   whitespace, trim trailing dots and spaces, cap the stem at 120 bytes. Names that collide without regard to case
   get ` (2)`, ` (3)` and so on.
 - **Hash:** SHA-256 of the finished MP3.
-- **Idempotence:** a local cache maps everything that decides the MP3's bytes to the finished file and its hash, so a
-  re-run converts nothing and produces the same hashes. The key is `sourceSha256`, the pipeline version, the final tags
-  (title, artist, album, track number) and the SHA-256 of the cover image file beside the source, if that is the one
-  used. Renaming a file whose tags come from its name, or changing its `cover.jpg`, therefore makes a new MP3; renaming
-  a file with its own tags does not.
-- **Lost cache:** the CLI reads the pack's manifest from the server. A track there is reused without re-encoding when
-  its `sourceSha256`, pipeline version, tags and `hasCoverArt` all match. A cover image that changed while the cache
-  was lost is not noticed, because the manifest does not store its hash.
+- **Idempotence:** a local cache maps a track's inputs to the finished file and its hash, so a re-run converts nothing
+  and produces the same hashes. The key is `sourceSha256`, the pipeline version, the final tags (title, artist, album,
+  track number) and the SHA-256 of the cover image file beside the source, only when that file is the art used.
+  Renaming a file whose tags come from its name therefore makes a new MP3; renaming a file with its own tags does not.
+  The ffmpeg version is left out on purpose: an update keeps the finished files, so nobody is sent a track twice.
+- **Lost cache:** the CLI reads the pack's manifest from the server. A source is matched to a track there by
+  `sourceSha256`, pipeline version, tags and `hasCoverArt`. Exactly one source and one track that match: the track is
+  reused without re-encoding. Anything else is converted again. Known limit: the manifest does not store the hash of a
+  cover image file, so one that changed since the last send is not noticed.
 
 ## Data contracts
 
@@ -218,8 +219,12 @@ Errors
 { "error": { "code": "invalid_token | link_revoked | link_expired | not_in_pack | bad_request", "message": "..." } }
 ```
 
-An unknown pack and a wrong token both return `401 invalid_token`, so packs cannot be discovered. `link_revoked` and
-`link_expired` are returned only when the token matches a known link, so the page can explain what happened.
+For a recipient, an unknown pack and a wrong token both return `401 invalid_token`, so packs cannot be discovered. On
+the sender's routes the admin key is checked first: a wrong one always gets `401 invalid_token`, whether the pack or
+blob exists or not, and only the right one can get a `404`. The two `404`s listed above have no body.
+
+`link_revoked` and `link_expired` are returned only when the token matches a known link, so the page can explain what
+happened.
 
 ## The page
 

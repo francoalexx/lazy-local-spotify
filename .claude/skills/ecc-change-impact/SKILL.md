@@ -13,8 +13,8 @@ description: >-
 > - **Consumers** are always the same three: `apps/cli`, `apps/worker` and `apps/web`. Find real uses with `git grep`
 >   or Grep on the schema and field names; do not infer them from folder names.
 > - **Data that outlives a change:** manifests, `links.json` and saved ledgers already in a bucket, the CLI's local
->   cache (its key: `docs/plan.md` → Audio pipeline, Idempotence), blobs keyed by SHA-256, and share links already sent. Say
->   for each whether old data still reads (`schemaVersion`), and whether a pipeline version bump re-encodes or
+>   cache (its key: `docs/plan.md` → Audio pipeline, Idempotence), blobs keyed by SHA-256, and share links already sent.
+>   Say for each whether old data still reads (`schemaVersion`), and whether a pipeline version bump re-encodes or
 >   re-uploads.
 > - **Where the report goes:** the brief's **Risk** line and lists (`docs/briefs/<slug>.md`). Quote the six "Before
 >   the Change" answers there for a contract change.

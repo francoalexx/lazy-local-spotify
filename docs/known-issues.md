@@ -32,9 +32,10 @@ Entry format (an example with placeholders, not a real issue):
   assume they match: use options that both versions have, and print both versions when something looks wrong.
   → 2026-12-25-phase0-test-page (seen on Windows).
 - **ffmpeg reports success for a FLAC that is cut off, and the MP3 holds only part of the song.** → ffmpeg 6.1 (Ubuntu
-  24.04, so also CI) does this even with `-xerror`; 4.2.3 and 9.0 stop with an error. → **Fixed:** the CLI compares the
-  result with the length the FLAC states. Do not take ffmpeg's exit code as proof that a file is whole.
-  → 2026-12-25-cli-local; `apps/cli/src/audio.ts` → `statedSeconds`.
+  24.04, so also CI) does this even with `-xerror`; 4.2.3 and 9.0 stop with an error. → **Fixed:** the CLI refuses a
+  FLAC whose result is more than a second shorter than the length it states; one that states none is not caught. Do not
+  take ffmpeg's exit code as proof that a file is whole. → 2026-12-25-cli-local, 2026-12-25-wave-b-notes;
+  `apps/cli/src/audio.ts` → `statedSeconds`.
 
 ## Worker and R2
 
@@ -43,9 +44,9 @@ Entry format (an example with placeholders, not a real issue):
   the others in `.assetsignore`. → 2026-12-25-phase0-test-page; `docs/device-tests/phase0/README.md` → What gets
   uploaded (Wrangler 4.177.0).
 - **`EPERM: operation not permitted, rename` in the local storage backend, on Windows.** → Windows refuses to rename a
-  file over one that is open, even if it is only being read. → **Fixed:** the backend queues reads and writes per file,
-  within one process. New code that replaces a file someone may be reading needs the same care.
-  → 2026-12-25-worker-api (review finding); `apps/worker/src/local.ts` → `oneAtATime`.
+  file over one that is open, even if it is only being read. → **Fixed:** the backend queues JSON reads and writes per
+  file, within one process, and never replaces a blob that is there. New code that replaces a file someone may be
+  reading needs the same care. → 2026-12-25-worker-api (review finding); `apps/worker/src/local.ts` → `oneAtATime`.
 
 ## Page and iPhone
 
@@ -54,9 +55,10 @@ Entry format (an example with placeholders, not a real issue):
   On My iPhone > Spotify, or import the saved files by hand from Spotify's Local Files playlist.
   → `docs/device-tests/phase0-checklist.md` (2026-12-25, iOS 26.3).
 - **The "does not scroll sideways" test passes, but at a large text size a song's title is gone.** → The title was
-  squeezed to zero width beside its button, and that never makes the page wider. → **Fixed:** the test also checks how
-  wide the text is and that the button does not cover it. Do the same for any new row with text beside a control.
-  → 2026-12-25-web-page (review finding); `apps/web/test/look.test.ts`.
+  squeezed to zero width beside its button, and that never makes the page wider. → **Fixed:** the button wraps below
+  the text, and the test also checks how wide the text is and that the button does not cover it. Do the same for any
+  new row with text beside a control. → 2026-12-25-web-page (review finding); `apps/web/src/style.css`,
+  `apps/web/test/look.test.ts`.
 
 ## Agent tooling
 

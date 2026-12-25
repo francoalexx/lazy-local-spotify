@@ -35,8 +35,8 @@ Input: a slug, e.g. `2026-12-28-worker-links`.
   are returned only when the token matches a known link. On the admin routes, check the admin key before anything else:
   only the right key may learn, through a `404`, that a pack or blob does not exist.
 - Only token hashes are stored. Tokens and the admin key never appear in logs, errors or URLs.
-- The plan lists R2's checksum check on `put` as unverified. Confirm it against current Cloudflare docs before
-  relying on it; if it does not hold, say so and stop on that point.
+- R2's `put` rejects a body that does not match the supplied `sha256` (error 10037). Cloudflare documents it and
+  `apps/worker/test/r2.test.ts` shows it on local R2; it has not run on a real bucket.
 - No host, bucket owner or recipient is hard-coded. It comes from Worker settings.
 
 **Before you report**

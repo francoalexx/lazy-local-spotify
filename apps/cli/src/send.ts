@@ -13,7 +13,7 @@ import {
   PIPELINE_VERSION,
   type Track,
 } from '@lazylocal/contracts';
-import { convert, findCover, type Probe, probe, requireTools } from './audio.ts';
+import { convert, findCover, type Probe, probe, requireTools, statedSeconds } from './audio.ts';
 import {
   cachedMp3,
   cacheKey,
@@ -159,6 +159,10 @@ export async function send(
       await convert(config, path.join(folder, file), info, tags, cover, output);
       const durationMs = Math.round(Number((await probe(config, output)).format.duration) * 1000);
       if (!(durationMs > 0)) throw new Error('It has no sound');
+      const stated = statedSeconds(info);
+      if (stated && durationMs < (stated - 1) * 1000) {
+        throw new Error(`It is cut off: ${durationMs / 1000} of ${stated} seconds are there`);
+      }
       const finished: Finished = {
         sha256: await sha256File(output),
         sourceSha256,

@@ -16,6 +16,7 @@ interface Stream {
   codec_type?: string;
   codec_name?: string;
   sample_rate?: string;
+  duration?: string;
   disposition?: { attached_pic?: number };
 }
 
@@ -68,7 +69,14 @@ export async function probe(tools: Tools, file: string): Promise<Probe> {
   return JSON.parse((await run(tools.ffprobe, args)).toString());
 }
 
-// -xerror: without it ffmpeg reports success for a damaged source and writes half a track.
+/** How many seconds of audio the source says it has. Not for MP3: there ffprobe may guess from the bitrate. */
+export function statedSeconds({ streams }: Probe): number | undefined {
+  const audio = streams.find((stream) => stream.codec_type === 'audio');
+  return audio?.codec_name === 'mp3' ? undefined : Number(audio?.duration) || undefined;
+}
+
+// -xerror: without it ffmpeg reports success for a damaged source and writes half a track. Some versions still do for
+// a FLAC that is cut off, so the length of the result is checked too (statedSeconds).
 const FFMPEG = ['-hide_banner', '-nostdin', '-v', 'error', '-xerror', '-y'];
 const isPicture = (stream: Stream): boolean => stream.disposition?.attached_pic === 1;
 

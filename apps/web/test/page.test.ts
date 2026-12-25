@@ -1,0 +1,363 @@
+import badRequest from '@lazylocal/contracts/fixtures/error.valid-bad-request.json' with {
+  type: 'json',
+};
+import invalidToken from '@lazylocal/contracts/fixtures/error.valid-invalid-token.json' with {
+  type: 'json',
+};
+import linkExpired from '@lazylocal/contracts/fixtures/error.valid-link-expired.json' with {
+  type: 'json',
+};
+import linkRevoked from '@lazylocal/contracts/fixtures/error.valid-link-revoked.json' with {
+  type: 'json',
+};
+import notInPack from '@lazylocal/contracts/fixtures/error.valid-not-in-pack.json' with {
+  type: 'json',
+};
+import type { Page } from '@playwright/test';
+import { type Answer, expect, openPack, PACK_URL, sharesOf, TOKEN, test } from './stub.ts';
+
+const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+const status = (page: Page) => page.getByRole('status');
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const save = (page: Page) => button(page, 'Save to Spotify');
+const SERVER_FAULT: Answer = { status: 500, body: 'Internal Server Error' };
+
+test.describe('saving', () => {
+  test('first visit: the guide, then two batches, then nothing new', async ({ page, server }) => {
+    server.setSongs(7);
+    await page.goto(PACK_URL);
+    await expect(heading(page)).toHaveText('Get Spotify ready');
+    await button(page, 'Continue').tap();
+
+    await expect(heading(page)).toHaveText('Road trip');
+    await expect(status(page)).toHaveText('5 songs ready to save. 2 more after this.');
+    expect(server.calls.filter((call) => call.path.startsWith('tracks/'))).toHaveLength(5);
+    expect(server.mostDownloadsAtOnce).toBe(3);
+
+    await save(page).tap();
+    await expect(status(page)).toHaveText('2 songs ready to save.');
+    await save(page).tap();
+    await expect(status(page)).toHaveText(/^All done/);
+    await expect(save(page)).toBeHidden();
+
+    const song = (number: number) => ({
+      name: `Artist - Song ${number}.mp3`,
+      type: 'audio/mpeg',
+      hash: server.hash(number),
+    });
+    expect(await sharesOf(page)).toEqual([
+      { isInsideTap: true, files: [1, 2, 3, 4, 5].map(song) },
+      { isInsideTap: true, files: [6, 7].map(song) },
+    ]);
+    expect(server.posts).toEqual([
+      [1, 2, 3, 4, 5].map((n) => server.hash(n)),
+      [6, 7].map((n) => server.hash(n)),
+    ]);
+
+    await page.reload();
+    await expect(heading(page)).toHaveText('Road trip'); // the guide does not come back
+    await expect(status(page)).toHaveText('Nothing new. You already have every song.');
+  });
+
+  test('only tracks that are not in the ledger are offered', async ({ page, server }) => {
+    server.saved = { [server.hash(1)]: '2026-12-26T02:11:09Z' };
+    await openPack(page);
+    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(page.getByText('Already saved (1)')).toBeVisible();
+    expect(server.count('GET', server.track(1))).toBe(0);
+  });
+
+  test('a cancelled share keeps the files, and a second tap shares them', async ({
+    page,
+    server,
+  }) => {
+    await openPack(page);
+    await page.evaluate(() => window.phone.outcomes.push('cancel', 'fail'));
+    await save(page).tap();
+    await expect(status(page)).toHaveText(/^Not saved yet/);
+    await save(page).tap();
+    await expect(status(page)).toHaveText(/^That did not work/);
+    expect(server.posts).toEqual([]);
+
+    await save(page).tap();
+    await expect(status(page)).toHaveText(/^All done/);
+    const [first, , third] = await sharesOf(page);
+    expect(third).toEqual(first);
+    expect(server.count('GET', server.track(1))).toBe(1);
+    expect(server.posts).toHaveLength(1);
+  });
+
+  test('Send again offers a saved track once more', async ({ page, server }) => {
+    server.saved = Object.fromEntries(
+      [1, 2].map((n) => [server.hash(n), '2026-12-26T02:11:09Z'] as const),
+    );
+    await openPack(page);
+    await expect(status(page)).toHaveText(/^Nothing new/);
+    await page.getByText('Already saved (2)').tap();
+    await button(page, 'Send again: Song 2, Artist').tap();
+    await expect(status(page)).toBeFocused();
+    await expect(status(page)).toHaveText('1 song ready to save.');
+
+    await save(page).tap();
+    await expect(status(page)).toHaveText(/^All done/);
+    await expect(page.getByText('Already saved (2)')).toBeVisible();
+    const [share] = await sharesOf(page);
+    expect(share?.files.map((file) => file.hash)).toEqual([server.hash(2)]);
+  });
+});
+
+test.describe('downloads that fail', () => {
+  test('a wrong hash is retried by itself, with a growing wait', async ({ page, server }) => {
+    server.intercept = (_, path) =>
+      path === server.track(1) && server.count('GET', path) <= 2
+        ? { status: 200, body: 'not the right bytes' }
+        : undefined;
+    await openPack(page);
+    await expect(status(page)).toHaveText('2 songs ready to save.');
+    expect(server.count('GET', server.track(1))).toBe(3);
+    expect(await page.evaluate(() => window.phone.waits)).toEqual([1000, 3000]);
+  });
+
+  test('a track that stays damaged is never shared and does not block the rest', async ({
+    page,
+    server,
+  }) => {
+    let isDamaged = true;
+    server.intercept = (_, path) =>
+      isDamaged && path === server.track(1) ? { status: 200, body: 'damaged' } : undefined;
+    await openPack(page);
+    await expect(status(page)).toHaveText('1 song ready to save. 1 song could not be downloaded.');
+    await save(page).tap();
+    await expect(status(page)).toHaveText('1 song could not be downloaded.');
+    const [share] = await sharesOf(page);
+    expect(share?.files.map((file) => file.hash)).toEqual([server.hash(2)]);
+    expect(server.posts).toEqual([[server.hash(2)]]);
+
+    isDamaged = false;
+    await button(page, 'Try the download again').tap();
+    await expect(status(page)).toHaveText('1 song ready to save.');
+    await save(page).tap();
+    await expect(status(page)).toHaveText(/^All done/);
+  });
+
+  test('trying again in the same batch keeps the files that are ready', async ({
+    page,
+    server,
+  }) => {
+    let isBroken = true;
+    server.intercept = (_, path) =>
+      isBroken && path === server.track(2) ? SERVER_FAULT : undefined;
+    await openPack(page);
+    await expect(status(page)).toHaveText(/1 song could not be downloaded/);
+    isBroken = false;
+    await button(page, 'Try the download again').tap();
+    await expect(status(page)).toHaveText('2 songs ready to save.');
+    expect(server.count('GET', server.track(1))).toBe(1);
+  });
+
+  test('a batch that is broken as a whole goes to the end of the line', async ({
+    page,
+    server,
+  }) => {
+    server.setSongs(6);
+    const broken = [1, 2, 3, 4, 5].map((n) => server.track(n));
+    server.intercept = (_, path) => (broken.includes(path) ? SERVER_FAULT : undefined);
+    await openPack(page);
+    await expect(status(page)).toHaveText(/^The download did not work/);
+    await expect(save(page)).toBeDisabled();
+    await button(page, 'Try the download again').tap();
+    await expect(status(page)).toHaveText(/^1 song ready to save\. 4 songs could not/);
+    await expect(page.getByRole('listitem').first()).toContainText('Song 6');
+  });
+});
+
+test.describe('telling the server', () => {
+  test('a failed post is retried alone, and nothing is offered again', async ({ page, server }) => {
+    server.setSongs(6);
+    let isDown = true;
+    server.intercept = (method) => (isDown && method === 'POST' ? SERVER_FAULT : undefined);
+    await openPack(page);
+    await save(page).tap();
+    await expect(page.getByRole('alert')).toContainText('Your songs were saved');
+    // The next batch goes on meanwhile.
+    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(page.getByText('Already saved (5)')).toBeVisible();
+
+    isDown = false;
+    await button(page, 'Record it now').tap();
+    await expect(page.getByRole('alert')).toBeHidden();
+    await expect.poll(() => server.posts).toEqual([[1, 2, 3, 4, 5].map((n) => server.hash(n))]);
+    expect(await sharesOf(page)).toHaveLength(1);
+    expect(server.count('GET', server.track(1))).toBe(1);
+  });
+
+  test('when the pack changed meanwhile, only tracks still in it are posted', async ({
+    page,
+    server,
+  }) => {
+    await openPack(page);
+    await expect(save(page)).toBeEnabled();
+    const all = server.manifest.tracks;
+    server.manifest = { ...server.manifest, revision: 5, tracks: all.slice(0, 1) };
+    server.intercept = (method) =>
+      method === 'POST' && server.count('POST', 'saved') === 1
+        ? { status: 404, body: notInPack }
+        : undefined;
+    await save(page).tap();
+    await expect.poll(() => server.posts).toEqual([[server.hash(1)]]);
+    await expect(status(page)).toHaveText(/^All done/);
+    await expect(page.getByRole('alert')).toBeHidden();
+  });
+
+  test('a link that ends in the middle says so', async ({ page, server }) => {
+    server.intercept = (method) =>
+      method === 'POST' ? { status: 403, body: linkRevoked } : undefined;
+    await openPack(page);
+    await save(page).tap();
+    await expect(heading(page)).toHaveText('This link was turned off');
+    await expect(page.getByText('Songs you already saved stay on your phone.')).toBeVisible();
+  });
+});
+
+test.describe('screens instead of the pack', () => {
+  const ANSWERS: [name: string, answer: Answer | 'offline', title: string, canRetry: boolean][] = [
+    ['invalid_token', { status: 401, body: invalidToken }, 'This link does not work', false],
+    ['link_revoked', { status: 403, body: linkRevoked }, 'This link was turned off', false],
+    ['link_expired', { status: 403, body: linkExpired }, 'This link has expired', false],
+    ['not_in_pack', { status: 404, body: notInPack }, 'Something went wrong', true],
+    ['bad_request', { status: 400, body: badRequest }, 'Something went wrong', true],
+    ['a plain-text 500', SERVER_FAULT, 'Something went wrong', true],
+    ['a body that is not a manifest', { status: 200, body: {} }, 'Something went wrong', true],
+    ['no network', 'offline', 'No connection', true],
+  ];
+  for (const [name, answer, title, canRetry] of ANSWERS) {
+    test(name, async ({ page, server }) => {
+      server.intercept = (_, path) => (path === 'manifest' ? answer : undefined);
+      await openPack(page);
+      await expect(heading(page)).toHaveText(title);
+      await expect(heading(page)).toBeFocused();
+      await expect(button(page, 'Try again')).toBeVisible({ visible: canRetry });
+      if (!canRetry) return;
+      server.intercept = () => undefined;
+      await button(page, 'Try again').tap();
+      await expect(status(page)).toHaveText('2 songs ready to save.');
+    });
+  }
+
+  test('a link that expires during a download', async ({ page, server }) => {
+    server.intercept = (_, path) =>
+      path === server.track(2) ? { status: 403, body: linkExpired } : undefined;
+    await openPack(page);
+    await expect(heading(page)).toHaveText('This link has expired');
+  });
+
+  test('an empty pack', async ({ page, server }) => {
+    server.setSongs(0);
+    await openPack(page);
+    await expect(heading(page)).toHaveText('No songs yet');
+  });
+
+  for (const url of [
+    '/p/pk_7f3k2m9x',
+    '/p/pk_7f3k2m9x#t=tooshort',
+    `/p/nope#t=${TOKEN}`,
+    `/p/#t=${TOKEN}`,
+  ]) {
+    test(`a malformed link: ${url.replace(TOKEN, '<token>')}`, async ({ page, server }) => {
+      await page.goto(url);
+      await expect(heading(page)).toHaveText('This link is not complete');
+      expect(server.calls).toEqual([]);
+    });
+  }
+
+  test('a query added by another app does not break the link', async ({ page, server }) => {
+    server.setSongs(1);
+    await page.addInitScript(() => localStorage.setItem('lazylocal-guide-seen', '1'));
+    await page.goto(PACK_URL.replace('#', '?from=chat#'));
+    await expect(status(page)).toHaveText('1 song ready to save.');
+  });
+
+  for (const support of ['says no', 'is missing']) {
+    test(`canShare ${support}: open in Safari, nothing downloaded`, async ({ page, server }) => {
+      await page.addInitScript((isMissing) => {
+        const canShare = isMissing ? undefined : () => false;
+        Object.defineProperty(navigator, 'canShare', { value: canShare });
+      }, support === 'is missing');
+      await page.goto(PACK_URL);
+      await expect(heading(page)).toHaveText('Open this link in Safari');
+      expect(server.calls).toEqual([]);
+    });
+  }
+});
+
+test.describe('privacy', () => {
+  test('the token is only ever in the Authorization header', async ({ page, server }) => {
+    const urls: string[] = [];
+    const logs: string[] = [];
+    page.on('request', (request) => urls.push(request.url(), request.headers().referer ?? ''));
+    page.on('console', (message) => logs.push(message.text()));
+    server.intercept = (method) => (method === 'POST' ? SERVER_FAULT : undefined);
+    await page.goto(PACK_URL);
+    await button(page, 'Continue').tap();
+    await save(page).tap();
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    expect(server.calls.length).toBeGreaterThan(4);
+    for (const call of server.calls) expect(call.authorization).toBe(`Bearer ${TOKEN}`);
+    // The first address is the page's own. Browsers do not send the part after the #.
+    const requested = urls.filter((url) => !url.endsWith(PACK_URL));
+    expect(requested.length).toBeGreaterThan(4);
+    expect(requested.join('\n')).not.toContain(TOKEN);
+    expect(logs.join('\n')).not.toContain(TOKEN);
+
+    const kept = await page.evaluate(async () => ({
+      local: { ...localStorage },
+      session: { ...sessionStorage },
+      cookies: document.cookie,
+      databases: await indexedDB.databases(),
+      caches: await caches.keys(),
+      history: history.state,
+      html: document.documentElement.outerHTML,
+    }));
+    expect(kept.html).not.toContain(TOKEN);
+    expect({ ...kept, html: '' }).toEqual({
+      local: { 'lazylocal-guide-seen': '1' },
+      session: {},
+      cookies: '',
+      databases: [],
+      caches: [],
+      history: null,
+      html: '',
+    });
+  });
+
+  test('text from the manifest is shown as text', async ({ page, server }) => {
+    const nasty = '<img src=x onerror="alert(1)"><b>bold</b>';
+    const [track] = server.manifest.tracks;
+    if (!track) throw new Error('No track');
+    server.manifest = {
+      ...server.manifest,
+      title: nasty,
+      tracks: [{ ...track, title: nasty, artist: nasty }],
+    };
+    await openPack(page);
+    await expect(heading(page)).toHaveText(nasty);
+    await expect(page.getByRole('listitem')).toContainText(nasty);
+    await expect(page.locator('main img, main b')).toHaveCount(0);
+  });
+
+  test('blocked storage does not stop the page', async ({ page, server }) => {
+    server.setSongs(1);
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('Blocked', 'SecurityError');
+        },
+      });
+    });
+    await page.goto(PACK_URL);
+    await button(page, 'Continue').tap();
+    await save(page).tap();
+    await expect(status(page)).toHaveText(/^All done/);
+  });
+});

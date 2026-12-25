@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, open, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import type { Storage } from './storage.ts';
@@ -10,6 +10,16 @@ function missing(error: NodeJS.ErrnoException): null {
   throw error;
 }
 
+// One writer per file at a time, so nothing can change between the version check and the rename. This covers one
+// process, which is all that ever serves a folder. A lock file would stay behind after a crash and block the key.
+const writes = new Map<string, Promise<unknown>>();
+
+function oneAtATime<T>(path: string, work: () => Promise<T>): Promise<T> {
+  const result = (writes.get(path) ?? Promise.resolve()).then(work, work);
+  writes.set(path, result);
+  return result;
+}
+
 export function localStorage(root: string): Storage {
   return {
     async readJson(key) {
@@ -17,33 +27,22 @@ export function localStorage(root: string): Storage {
       return version === null ? null : { value: JSON.parse(version), version };
     },
 
-    async writeJson(key, value, version) {
+    writeJson(key, value, version) {
       const path = join(root, key);
-      await mkdir(dirname(path), { recursive: true });
-      // For conditional writes the temp file doubles as an exclusive lock through rename.
-      const temp = version === undefined ? `${path}.${randomUUID()}.tmp` : `${path}.tmp`;
-      const file = await open(temp, 'wx').catch((error) => {
-        if (version !== undefined && error.code === 'EEXIST') return null;
-        throw error;
-      });
-      if (!file) return false;
-      let published = false;
-      try {
-        try {
-          if (version !== undefined && (await readFile(path, 'utf8').catch(missing)) !== version) {
-            return false;
-          }
-          await file.writeFile(JSON.stringify(value));
-        } finally {
-          await file.close();
+      return oneAtATime(path, async () => {
+        if (version !== undefined && (await readFile(path, 'utf8').catch(missing)) !== version) {
+          return false;
         }
-        await rename(temp, path);
-        published = true;
+        await mkdir(dirname(path), { recursive: true });
+        const temp = `${path}.${randomUUID()}.tmp`;
+        try {
+          await writeFile(temp, JSON.stringify(value), { flag: 'wx' });
+          await rename(temp, path);
+        } finally {
+          await rm(temp, { force: true });
+        }
         return true;
-      } finally {
-        // After rename, another writer may already own the same temp name.
-        if (!published) await rm(temp, { force: true });
-      }
+      });
     },
 
     async size(key) {

@@ -1,7 +1,7 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { blobKey } from '@lazylocal/contracts';
+import { dirname, join } from 'node:path';
+import { blobKey, linksKey } from '@lazylocal/contracts';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { localStorage } from '../src/local.ts';
 import { routeTests } from './routes.ts';
@@ -32,4 +32,12 @@ test('an interrupted upload leaves no partial file', async () => {
     'Interrupted',
   );
   expect(await readdir(join(root, 'blobs'))).toEqual([]);
+});
+
+test('a temporary file left by a crash does not block later writes', async () => {
+  const key = linksKey('pk_00000000');
+  await mkdir(dirname(join(root, key)), { recursive: true });
+  await writeFile(join(root, `${key}.tmp`), 'half a fi');
+  expect(await localStorage(root).writeJson(key, { ok: true }, null)).toBe(true);
+  expect((await localStorage(root).readJson(key))?.value).toEqual({ ok: true });
 });

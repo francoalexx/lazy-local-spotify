@@ -24,6 +24,7 @@ Design, data contracts and phases: `docs/plan.md`. Task routing: `CONTEXT.md`.
 - `.agents/skills/`: generated pointer files for Codex and Antigravity. Never edit them by hand.
 - `scripts/sync-agent-skills.mjs`: generates and checks `.agents/skills/`.
 - `scripts/agent-guard.mjs`: the hook that keeps the read-only roles read-only (`agent-guard.test.mjs` tests it).
+- `scripts/check-md-width.mjs`: the check that Markdown is wrapped at 120 columns (`check-md-width.test.mjs` tests it).
 - `package.json`, `pnpm-workspace.yaml` (shared versions in `catalog`), `tsconfig.base.json`, `biome.json`: the
   root tooling.
 - `.claude/settings.json`: Claude Code permissions. `t3.json`: T3 Code project scripts.
@@ -101,11 +102,17 @@ No mandatory pull request. Slug: `YYYY-MM-DD-short-name`. Branch: `task/<slug>`.
 1. `pnpm check`, then commit on the task branch with the slug in the message.
 2. Review: `ll-scope-reviewer` on the diff, plus the cross-provider review. Fix what they find, or list it.
 3. Go through "Before you say you're done" below, and commit what it changed.
-4. Merge into `main` and push: `git switch main`, `git pull --ff-only`, `git merge task/<slug>`, `git push`. When
-   stopping part-way, push the task branch instead and say what is left.
+4. Land on `main`, from the task branch: `git fetch origin`, `git merge origin/main`, `pnpm install`, `pnpm check`,
+   commit whatever that left uncommitted, `git push -u origin HEAD` (when stopping part-way: stop here, and say what
+   is left), run CI on the branch (`gh workflow run ci.yml --ref task/<slug>`), and once that run passes for the
+   commit you are about to land, `git push origin HEAD:main`. Rejected as not a fast-forward: another task landed
+   first, so repeat from the fetch. Any other rejection: stop and report. After the push, `git switch main` and
+   `git pull --ff-only`. A `pnpm-lock.yaml` conflict in the merge: `pnpm install` rebuilds it from both sides; read
+   its diff, then `git add` it.
 5. Finish with a clean `git status`.
 
-Never force-push, and never rewrite `main`'s history.
+A finished task lands with the `ll-land` skill: it holds the order and the checks for steps 2 to 5. Never
+force-push, and never rewrite `main`'s history.
 
 ## Commands (run from the repo or worktree root)
 Toolchain: pnpm workspaces, Node 24, TypeScript, Vitest (Playwright for the page), and Biome for lint and format. pnpm
@@ -113,11 +120,12 @@ downloads Node 24 through `devEngines.runtime` in the root `package.json`, so `p
 the machine's own Node is older. The `node scripts/…` commands and the guard hook use the `node` on your PATH (22 or
 newer).
 - `pnpm install`: install everything (once per checkout or worktree).
-- `pnpm lint`: Biome lint and format check. `pnpm format`: write the fixes.
+- `pnpm lint`: the Markdown width check (`scripts/check-md-width.mjs`), then Biome's lint and format check.
+  `pnpm format`: write Biome's fixes.
 - `pnpm --filter @lazylocal/web exec playwright install webkit`: the browser for the page's tests and the CLI's
   end-to-end test. Once per machine, and again when the Playwright version changes. The CLI's tests need `ffmpeg` and
   `ffprobe` on the PATH.
-- `pnpm typecheck`: TypeScript in every package. `pnpm test`: the guard's test table, then every package's tests:
+- `pnpm typecheck`: TypeScript in every package. `pnpm test`: the test tables in `scripts/`, then every package's tests:
   Vitest (the Worker's run inside the Workers runtime and in Node, locally), and Playwright for the page. The Worker's
   and the CLI's tests build the page first, so do not run them while the page's tests are running.
 - `pnpm check`: lint + typecheck + test. `pnpm dev`: the page's Vite dev server.
@@ -128,7 +136,8 @@ newer).
 - Skills: `node scripts/sync-agent-skills.mjs` (generate), `node scripts/sync-agent-skills.mjs --check` (verify).
 - TypeScript runs unbuilt: `@lazylocal/contracts` exports its source, relative imports end in `.ts`, and only
   erasable syntax is allowed (no enums, namespaces or parameter properties). A new shared tool version goes in the
-  `catalog`. Biome does not format Markdown: wrap it at 120 columns by hand.
+  `catalog`. Biome does not format Markdown: wrap it at 120 columns by hand (`pnpm lint` checks the
+  width; a table row, a frontmatter line and a line in a code block may be wider).
 
 ## Before you say you're done
 1. `pnpm check` passes. Report the real result: a failing or skipped step is named as such.
@@ -146,12 +155,8 @@ These rules apply whichever agent T3 Code is running. `t3.json` is committed and
   `pnpm dev`, Lint = `pnpm lint`, Test = `pnpm test`.
 - **Worktree thread:** the thread's branch stands in for `task/<slug>`. Never check out `main` there (it is checked out
   in the main checkout), and give reviewers `origin/main` as the base. Instead of start step 2: `git fetch origin`,
-  `git merge --ff-only origin/main`. Instead of end step 4: `git fetch origin`, `git merge origin/main`, `pnpm install`,
-  `pnpm check`, commit whatever that left uncommitted, `git push -u origin HEAD` (part-way: stop here), run CI on the
-  branch (`gh workflow run ci.yml --ref <branch>`), and once that run passes for the commit you are about to land,
-  `git push origin HEAD:main`. Never force it. Rejected as not a fast-forward: another thread landed first, so repeat
-  from the fetch. Any other rejection: stop and report. A `pnpm-lock.yaml` conflict: `pnpm install` rebuilds it from
-  both sides; read its diff, then `git add` it. The main checkout catches up with `git pull --ff-only`.
+  `git merge --ff-only origin/main`. End step 4 is the same, with the thread's branch as the CI ref, up to the push
+  to `main`, and stops there: the main checkout catches up with `git pull --ff-only`.
 - **Local thread:** all local threads share one checkout. Do not switch branches while another thread may be
   working; ask first. Nothing enforces this: it is a rule, not a guard.
 - `pnpm install` runs per worktree. Vite takes the next free port when 5173 is busy: read the port from its output.

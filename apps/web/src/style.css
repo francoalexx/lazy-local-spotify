@@ -64,10 +64,11 @@ body::before {
   );
 }
 
+/* Side padding is in px here and below: with large text, the words need that room. */
 main {
   max-width: 34rem;
   margin: 0 auto;
-  padding: 1.25rem 1.25rem 3rem;
+  padding: 1.25rem 20px 3rem;
 }
 
 h1,
@@ -102,6 +103,17 @@ section > p,
   margin-top: 0.6rem;
 }
 
+/* For browsers that cannot run the script, which otherwise removes this text at once. */
+.if-stuck {
+  animation: appear 0s 4s backwards;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
 /* Focused by script only, to move VoiceOver: there is nothing to operate. */
 [tabindex="-1"]:focus {
   outline: none;
@@ -116,7 +128,7 @@ section > p,
 
 button {
   min-height: max(44px, 2.75rem);
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 14px;
   border: 1.5px solid var(--accent);
   border-radius: 0.7rem;
   background: transparent;
@@ -129,7 +141,7 @@ button {
 .primary {
   width: 100%;
   margin-top: 1.5rem;
-  padding: 0.9rem 1rem;
+  padding: 0.9rem 14px;
   background: var(--accent);
   color: var(--on-accent);
   font-size: 1.15rem;
@@ -147,6 +159,7 @@ button:disabled {
 }
 
 #retry,
+#start-over,
 #guide-open {
   width: 100%;
   margin-top: 1rem;
@@ -162,7 +175,7 @@ button:disabled {
 
 #sending {
   margin-top: 1.25rem;
-  padding: 1.1rem;
+  padding: 1.1rem 18px;
   border: 1px solid var(--rule);
   border-radius: 1rem;
   background: var(--card);
@@ -204,8 +217,8 @@ progress::-webkit-progress-value {
 
 .notice {
   margin-top: 1rem;
-  padding: 1rem;
-  border-left: 0.4rem solid var(--stripe-2);
+  padding: 1rem 16px;
+  border-left: 6px solid var(--stripe-2);
   background: var(--card);
 }
 
@@ -254,31 +267,36 @@ summary::after {
 }
 
 .songs li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 0.4rem 0.75rem;
   padding: 0.65rem 0;
   border-bottom: 1px solid var(--rule);
+}
+
+/* Large text: when less than this is left for the names, the button goes below them. */
+.song {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.title,
+.artist {
+  display: block;
 }
 
 .title {
   font-weight: 600;
 }
 
-.artist {
-  grid-row: 2;
-  color: var(--faded);
-  font-size: 0.92rem;
-}
-
+.artist,
 .state,
 .songs button {
-  grid-row: 1 / 3;
-  grid-column: 2;
   font-size: 0.92rem;
 }
 
+.artist,
 .state {
   color: var(--faded);
 }

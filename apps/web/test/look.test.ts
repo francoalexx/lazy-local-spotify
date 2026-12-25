@@ -50,4 +50,18 @@ test('very large text does not make the page scroll sideways', async ({ page, se
   await page.getByRole('button', { name: 'Continue' }).tap();
   await page.getByText('Already saved (1)').tap();
   expect(await overflow()).toBeLessThanOrEqual(0);
+
+  const row = page.locator('#saved-songs li');
+  const [rowBox, title, artist, button] = await Promise.all(
+    [row, row.locator('.title'), row.locator('.artist'), row.getByRole('button')].map((part) =>
+      part.boundingBox(),
+    ),
+  );
+  if (!rowBox || !title || !artist || !button) throw new Error('A part of the row is not shown');
+  for (const text of [title, artist]) {
+    expect(text.width).toBeGreaterThan(rowBox.width / 2);
+    const isBeside = text.x + text.width <= button.x;
+    const isAbove = text.y + text.height <= button.y;
+    expect(isBeside || isAbove).toBe(true);
+  }
 });

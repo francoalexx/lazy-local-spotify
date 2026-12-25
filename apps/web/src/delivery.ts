@@ -33,9 +33,9 @@ export class Delivery {
   readonly #unrecorded = new Set<string>();
   /** Failed to download: left alone until the recipient asks to try again, */
   readonly #skipped = new Set<string>();
-  /** and from then on last in line, so that a broken track cannot hold up the others. */
+  /** and from then on last in line, the latest failure at the very end, so that it cannot hold up the others. */
   readonly #lastInLine = new Set<string>();
-  #recording = false;
+  #recording: Promise<void> | null = null;
 
   constructor(api: Api, changed: () => void) {
     this.#api = api;
@@ -49,8 +49,9 @@ export class Delivery {
     const tracks = (this.manifest?.tracks ?? []).filter(
       ({ sha256 }) => !this.#saved.has(sha256) || this.#resend.has(sha256),
     );
-    const isLast = ({ sha256 }: Track) => this.#lastInLine.has(sha256);
-    return [...tracks.filter((track) => !isLast(track)), ...tracks.filter(isLast)];
+    // Tracks that never failed are not in the line: -1, so they come first, in the manifest's order.
+    const line = [...this.#lastInLine];
+    return tracks.sort((a, b) => line.indexOf(a.sha256) - line.indexOf(b.sha256));
   }
 
   saved(): Track[] {
@@ -63,6 +64,11 @@ export class Delivery {
     return this.#skipped.has(track.sha256);
   }
 
+  /** False while a share that worked still has to reach the server. */
+  isRecorded(): boolean {
+    return this.#unrecorded.size === 0;
+  }
+
   // --- What the recipient does ---
 
   async load(): Promise<void> {
@@ -71,6 +77,7 @@ export class Delivery {
     this.#changed();
     try {
       const [manifest, saved] = await Promise.all([this.#api.getManifest(), this.#api.getSaved()]);
+      if (this.#isLinkDead()) return; // found out by recordSaved meanwhile
       this.manifest = manifest;
       // Only ever add: a track whose share worked stays saved, even if the server does not know yet.
       for (const sha256 of Object.keys(saved)) this.#saved.add(sha256);
@@ -108,7 +115,7 @@ export class Delivery {
         this.sharedCount += 1;
       } else {
         this.#skipped.add(track.sha256);
-        this.#lastInLine.add(track.sha256);
+        this.#moveToEndOfLine(track);
       }
     }
     void this.recordSaved();
@@ -121,7 +128,7 @@ export class Delivery {
       await this.#download();
       return;
     }
-    for (const { track } of this.batch) this.#lastInLine.add(track.sha256);
+    for (const { track } of this.batch) this.#moveToEndOfLine(track);
     await this.load();
   }
 
@@ -134,13 +141,20 @@ export class Delivery {
 
   /** Tells the server what was saved. Never shares anything again. */
   async recordSaved(): Promise<void> {
-    if (this.#recording) return; // the loop below picks up tracks added meanwhile
-    this.#recording = true;
-    this.recordFailed = false;
     this.#changed();
+    if (this.isRecorded()) return;
+    this.#recording ??= this.#record();
+    await this.#recording;
+  }
+
+  // --- Steps ---
+
+  async #record(): Promise<void> {
+    this.recordFailed = false;
     let reloaded = false;
     try {
-      while (this.#unrecorded.size > 0) {
+      // Also picks up tracks that are shared meanwhile.
+      while (!this.isRecorded()) {
         const hashes = [...this.#unrecorded];
         try {
           await this.#api.postSaved(hashes);
@@ -155,13 +169,12 @@ export class Delivery {
       this.recordFailed = true;
       this.#stopIfLinkIsDead(problemOf(error));
     }
-    this.#recording = false;
+    this.#recording = null;
     this.#changed();
   }
 
-  // --- Steps ---
-
   async #nextBatch(): Promise<void> {
+    if (this.#isLinkDead()) return;
     this.batch = this.pending()
       .filter((track) => !this.isSkipped(track))
       .slice(0, SHARE_BATCH_SIZE)
@@ -176,9 +189,13 @@ export class Delivery {
     this.shareProblem = null;
     const queue = this.batch.filter((song) => !song.file);
     const worker = async () => {
-      for (let song = queue.shift(); song; song = queue.shift()) await this.#downloadSong(song);
+      for (let song = queue.shift(); song; song = queue.shift()) {
+        await this.#downloadSong(song);
+        if (this.#isLinkDead()) return;
+      }
     };
     await Promise.all(Array.from({ length: PARALLEL_DOWNLOADS }, worker));
+    if (this.#isLinkDead()) return;
     this.phase = 'ready';
     this.#changed();
   }
@@ -199,15 +216,27 @@ export class Delivery {
     this.#changed();
   }
 
+  /** The page's own list stays as it is until the next load: a batch may be on its way. */
   async #forgetRemovedTracks(): Promise<void> {
-    this.manifest = await this.#api.getManifest();
-    const inPack = new Set(this.manifest.tracks.map((track) => track.sha256));
+    const { tracks } = await this.#api.getManifest();
+    const inPack = new Set(tracks.map((track) => track.sha256));
     for (const sha256 of this.#unrecorded) {
       if (!inPack.has(sha256)) this.#unrecorded.delete(sha256);
     }
   }
 
+  #moveToEndOfLine({ sha256 }: Track): void {
+    this.#lastInLine.delete(sha256);
+    this.#lastInLine.add(sha256);
+  }
+
   #stopIfLinkIsDead(problem: Problem): void {
-    if (LINK_PROBLEMS.includes(problem)) this.screen = problem;
+    if (!LINK_PROBLEMS.includes(problem)) return;
+    this.screen = problem;
+    this.batch = []; // lets go of the files
+  }
+
+  #isLinkDead(): boolean {
+    return LINK_PROBLEMS.some((problem) => problem === this.screen);
   }
 }

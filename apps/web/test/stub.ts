@@ -6,6 +6,9 @@ import {
   PostSavedRequestSchema,
   type Track,
 } from '@lazylocal/contracts';
+import notInPack from '@lazylocal/contracts/fixtures/error.valid-not-in-pack.json' with {
+  type: 'json',
+};
 import fixture from '@lazylocal/contracts/fixtures/manifest.valid.json' with { type: 'json' };
 import { test as base, type Page, type Route } from '@playwright/test';
 
@@ -21,13 +24,18 @@ const PAGE_POLICY =
 const bytesOf = (index: number): Buffer => Buffer.from(`mp3 bytes of song ${index}. `.repeat(500));
 const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
 
+/** Every song a test has made, by hash. */
+const songBytes = new Map<string, Buffer>();
+
 /** A valid manifest with `count` tracks: Song 1, Song 2 and so on. */
 function makeManifest(count: number): Manifest {
   const tracks = Array.from({ length: count }, (_, i): Track => {
     const bytes = bytesOf(i + 1);
+    const hash = sha256(bytes);
+    songBytes.set(hash, bytes);
     return {
       ...(fixture.tracks[0] as Track),
-      sha256: sha256(bytes),
+      sha256: hash,
       sourceSha256: sha256(`source ${i + 1}`),
       filename: `Artist - Song ${i + 1}.mp3`,
       title: `Song ${i + 1}`,
@@ -43,11 +51,16 @@ export interface Answer {
   body: object | string;
 }
 
+export type Interception = Answer | 'offline' | undefined;
+
+const NOT_IN_PACK: Answer = { status: 404, body: notInPack };
+
 /** Stands in for the Worker. Tests change its fields; `intercept` answers first when it returns something. */
 export class StubServer {
   manifest = makeManifest(2);
   saved: Record<string, string> = {};
-  intercept: (method: string, path: string) => Answer | 'offline' | undefined = () => undefined;
+  intercept: (method: string, path: string) => Interception | Promise<Interception> = () =>
+    undefined;
   readonly calls: { method: string; path: string; authorization: string | undefined }[] = [];
   readonly posts: string[][] = [];
   mostDownloadsAtOnce = 0;
@@ -78,7 +91,8 @@ export class StubServer {
     const method = request.method();
     const path = pathname.slice(API.length);
     this.calls.push({ method, path, authorization: request.headers().authorization });
-    const answer = this.intercept(method, path) ?? (await this.#answer(method, path, request));
+    const answer =
+      (await this.intercept(method, path)) ?? (await this.#answer(method, path, request));
     if (answer === 'offline') return route.abort('internetdisconnected');
     if (Buffer.isBuffer(answer)) return route.fulfill({ contentType: 'audio/mpeg', body: answer });
     const { status, body } = answer;
@@ -95,16 +109,23 @@ export class StubServer {
     if (path === 'saved' && method === 'GET') return { status: 200, body: { saved: this.saved } };
     if (path === 'saved') {
       const { sha256: hashes } = PostSavedRequestSchema.parse(request.postDataJSON());
+      if (!hashes.every((hash) => this.#has(hash))) return NOT_IN_PACK;
       this.posts.push(hashes);
       for (const hash of hashes) this.saved[hash] = '2026-12-26T02:11:09Z';
       return { status: 204, body: '' };
     }
+    const hash = path.replace('tracks/', '');
+    const bytes = songBytes.get(hash);
+    if (!bytes || !this.#has(hash)) return NOT_IN_PACK;
     this.#downloads += 1;
     this.mostDownloadsAtOnce = Math.max(this.mostDownloadsAtOnce, this.#downloads);
     await new Promise((resolve) => setTimeout(resolve, 30));
     this.#downloads -= 1;
-    const index = this.manifest.tracks.findIndex((track) => path === `tracks/${track.sha256}`);
-    return bytesOf(index + 1);
+    return bytes;
+  }
+
+  #has(hash: string): boolean {
+    return this.manifest.tracks.some((track) => track.sha256 === hash);
   }
 }
 
@@ -129,7 +150,7 @@ async function serveBuiltFile(route: Route, pathname: string): Promise<void> {
 interface PhoneStub {
   shares: { files: File[]; isInsideTap: boolean }[];
   /** What the next share sheets do. Empty: they complete. */
-  outcomes: ('cancel' | 'fail')[];
+  outcomes: ('cancel' | 'fail' | 'hang')[];
   waits: number[];
 }
 
@@ -159,6 +180,7 @@ function installPhoneStub(): void {
   navigator.share = async (data) => {
     window.phone.shares.push({ files: data?.files ?? [], isInsideTap });
     const outcome = window.phone.outcomes.shift();
+    if (outcome === 'hang') await new Promise(() => {});
     if (outcome === 'cancel') throw new DOMException('Share canceled', 'AbortError');
     if (outcome === 'fail') throw new DOMException('Not allowed', 'NotAllowedError');
   };

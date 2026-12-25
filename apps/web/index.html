@@ -15,7 +15,10 @@
 
       <section id="message">
         <h1 id="message-title" tabindex="-1">Opening your songs…</h1>
-        <p id="message-text"></p>
+        <p id="message-text" class="if-stuck">
+          Nothing happening? Open this link in Safari. If this is Safari already, update your iPhone in
+          Settings.
+        </p>
         <button type="button" id="message-retry" class="primary" hidden>Try again</button>
       </section>
 
@@ -58,6 +61,7 @@
           </p>
         </div>
         <button type="button" id="retry" hidden>Try the download again</button>
+        <button type="button" id="start-over" hidden>Nothing happening? Start over</button>
 
         <div id="record-problem" class="notice" role="alert" hidden>
           <p>

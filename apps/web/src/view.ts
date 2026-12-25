@@ -91,6 +91,7 @@ export function renderPack(delivery: Delivery, onSendAgain: (sha256: string) => 
   byId<HTMLButtonElement>('share').disabled = phase !== 'ready' || !batch.some((song) => song.file);
   byId('sending').hidden = isFinished;
   byId('retry').hidden = !(isFinished ? pending.length > 0 : phase === 'ready' && hasFailed);
+  byId('start-over').hidden = phase !== 'sharing';
   byId('record-problem').hidden = !delivery.recordFailed;
 
   const inBatch = new Map(batch.map((song) => [song.track.sha256, song.state]));
@@ -152,12 +153,10 @@ function songRow(
     button.textContent = 'Send again';
     button.setAttribute('aria-label', `Send again: ${track.title}, ${track.artist}`);
     button.addEventListener('click', () => onSendAgain(track.sha256));
-    row.append(
-      textElement('title', track.title),
-      textElement('artist', track.artist),
-      textElement('state', ''),
-      button,
-    );
+    const song = document.createElement('div');
+    song.className = 'song';
+    song.append(textElement('title', track.title), textElement('artist', track.artist));
+    row.append(song, textElement('state', ''), button);
     rows.set(track.sha256, row);
   }
   setText(row.querySelector<HTMLElement>('.state') as HTMLElement, state ?? '');

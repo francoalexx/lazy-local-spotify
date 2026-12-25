@@ -155,6 +155,26 @@ test.describe('downloads that fail', () => {
     expect(server.count('GET', server.track(1))).toBe(1);
   });
 
+  test('no failed track is asked for again before the others had a turn', async ({
+    page,
+    server,
+  }) => {
+    server.setSongs(6);
+    let isSixBroken = true;
+    server.intercept = (_, path) =>
+      path.startsWith('tracks/') && (isSixBroken || path !== server.track(6))
+        ? SERVER_FAULT
+        : undefined;
+    await openPack(page);
+    const retry = button(page, 'Try the download again');
+    await retry.tap(); // 6, 1, 2, 3, 4
+    await expect(status(page)).toHaveText(/^The download did not work/);
+    await expect(page.locator('#new-songs li').first()).toContainText('Song 6');
+    isSixBroken = false;
+    await retry.tap(); // 5, 6, 1, 2, 3
+    await expect(status(page)).toHaveText(/^1 song ready to save/);
+  });
+
   test('a batch that is broken as a whole goes to the end of the line', async ({
     page,
     server,
@@ -168,6 +188,79 @@ test.describe('downloads that fail', () => {
     await button(page, 'Try the download again').tap();
     await expect(status(page)).toHaveText(/^1 song ready to save\. 4 songs could not/);
     await expect(page.getByRole('listitem').first()).toContainText('Song 6');
+  });
+});
+
+test.describe('a page that is out of step', () => {
+  const comeBackFromHistory = (page: Page) =>
+    page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+
+  test('coming back from the history loads the list again', async ({ page, server }) => {
+    await openPack(page);
+    await expect(status(page)).toHaveText('2 songs ready to save.');
+    server.saved = { [server.hash(1)]: '2026-12-26T02:11:09Z' }; // by another visit
+    await comeBackFromHistory(page);
+    await expect(status(page)).toHaveText('1 song ready to save.');
+  });
+
+  test('but not before a share that worked is recorded', async ({ page, server }) => {
+    let isDown = true;
+    server.intercept = (method) => (isDown && method === 'POST' ? SERVER_FAULT : undefined);
+    await openPack(page);
+    await save(page).tap();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await comeBackFromHistory(page);
+    await expect.poll(() => server.count('POST', 'saved')).toBe(6);
+    await expect(page.getByRole('alert')).toBeVisible();
+    expect(server.count('GET', 'manifest')).toBe(1);
+
+    isDown = false;
+    await button(page, 'Record it now').tap();
+    await expect(status(page)).toHaveText(/^Nothing new/);
+    expect(server.count('GET', 'manifest')).toBe(2);
+  });
+
+  test('a share that never ends can be left', async ({ page, server }) => {
+    await openPack(page);
+    await expect(save(page)).toBeEnabled();
+    const startOver = button(page, 'Nothing happening? Start over');
+    await expect(startOver).toBeHidden();
+    await page.evaluate(() => window.phone.outcomes.push('hang'));
+    await save(page).tap();
+    await expect(save(page)).toBeDisabled();
+    await startOver.tap();
+    await expect(status(page)).toHaveText('2 songs ready to save.');
+    await expect(startOver).toBeHidden();
+    expect(server.posts).toEqual([]);
+  });
+
+  test('another link to the same pack, opened in the same tab, is used', async ({
+    page,
+    server,
+  }) => {
+    await openPack(page);
+    await expect(save(page)).toBeEnabled();
+    const otherToken = TOKEN.replace('q83', 'A83');
+    server.calls.length = 0;
+    await page.goto(PACK_URL.replace(TOKEN, otherToken));
+    await expect.poll(() => server.count('GET', server.track(2))).toBe(1);
+    for (const call of server.calls) expect(call.authorization).toBe(`Bearer ${otherToken}`);
+  });
+
+  test('a browser that cannot run the script gets a useful text', async ({ page, server }) => {
+    await page.route('**/*.js', (route) =>
+      route.fulfill({
+        contentType: 'text/javascript',
+        body: 'export {}; // stands for a parse error',
+      }),
+    );
+    await page.goto(PACK_URL);
+    const text = page.locator('#message-text');
+    await expect(text).toContainText('update your iPhone in Settings');
+    await expect(text).toBeVisible({ timeout: 6000 }); // it waits 4 seconds
+    expect(server.calls).toEqual([]);
   });
 });
 
@@ -197,16 +290,53 @@ test.describe('telling the server', () => {
   }) => {
     await openPack(page);
     await expect(save(page)).toBeEnabled();
-    const all = server.manifest.tracks;
-    server.manifest = { ...server.manifest, revision: 5, tracks: all.slice(0, 1) };
-    server.intercept = (method) =>
-      method === 'POST' && server.count('POST', 'saved') === 1
-        ? { status: 404, body: notInPack }
-        : undefined;
+    server.setSongs(1);
     await save(page).tap();
     await expect.poll(() => server.posts).toEqual([[server.hash(1)]]);
     await expect(status(page)).toHaveText(/^All done/);
     await expect(page.getByRole('alert')).toBeHidden();
+  });
+
+  test('a batch on its way stays as it is when the pack changes', async ({ page, server }) => {
+    server.setSongs(6);
+    const post = Promise.withResolvers<undefined>();
+    server.intercept = (method) => (method === 'POST' ? post.promise : undefined);
+    await openPack(page);
+    await save(page).tap();
+    await expect(status(page)).toHaveText('1 song ready to save.');
+    server.setSongs(7);
+    const gone = [server.hash(1), server.hash(6)];
+    const left = server.manifest.tracks.filter((track) => !gone.includes(track.sha256));
+    server.manifest = { ...server.manifest, tracks: left };
+    post.resolve(undefined);
+    await expect.poll(() => server.posts).toEqual([[2, 3, 4, 5].map((n) => server.hash(n))]);
+
+    // What the page lists is what it shares.
+    await expect(page.locator('#new-songs li')).toHaveText([/Song 6.*Ready/]);
+    await save(page).tap();
+    await expect(status(page)).toHaveText(/^All done/);
+    const [, second] = await sharesOf(page);
+    expect(second?.files.map((file) => file.hash)).toEqual([server.hash(6)]);
+
+    await page.reload();
+    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(page.locator('#new-songs li')).toHaveText([/Song 7/]);
+  });
+
+  test('a track that left the pack is skipped, and the ones after it still come', async ({
+    page,
+    server,
+  }) => {
+    server.setSongs(8);
+    await openPack(page);
+    await expect(save(page)).toBeEnabled();
+    const left = server.manifest.tracks.filter((track) => track.sha256 !== server.hash(6));
+    server.manifest = { ...server.manifest, tracks: left };
+    await save(page).tap();
+    await expect(status(page)).toHaveText('2 songs ready to save. 1 song could not be downloaded.');
+    await save(page).tap();
+    const [, second] = await sharesOf(page);
+    expect(second?.files.map((file) => file.hash)).toEqual([server.hash(7), server.hash(8)]);
   });
 
   test('a link that ends in the middle says so', async ({ page, server }) => {
@@ -236,6 +366,7 @@ test.describe('screens instead of the pack', () => {
       await openPack(page);
       await expect(heading(page)).toHaveText(title);
       await expect(heading(page)).toBeFocused();
+      await expect(page.locator('#message-text')).toBeVisible({ timeout: 1000 });
       await expect(button(page, 'Try again')).toBeVisible({ visible: canRetry });
       if (!canRetry) return;
       server.intercept = () => undefined;
@@ -249,6 +380,27 @@ test.describe('screens instead of the pack', () => {
       path === server.track(2) ? { status: 403, body: linkExpired } : undefined;
     await openPack(page);
     await expect(heading(page)).toHaveText('This link has expired');
+  });
+
+  test('after that, no other download starts', async ({ page, server }) => {
+    server.setSongs(5);
+    const others = Promise.withResolvers<undefined>();
+    server.intercept = (_, path) => {
+      if (path === server.track(1)) return { status: 403, body: linkExpired };
+      return path.startsWith('tracks/') ? others.promise : undefined;
+    };
+    await openPack(page);
+    await expect(heading(page)).toHaveText('This link has expired');
+    const finished = Promise.all(
+      [2, 3].map((n) =>
+        page.waitForResponse((response) => response.url().endsWith(server.hash(n))),
+      ),
+    );
+    others.resolve(undefined);
+    await finished;
+    await page.waitForTimeout(300); // time enough for a fourth request, if there were one
+    expect(server.calls.filter((call) => call.path.startsWith('tracks/'))).toHaveLength(3);
+    await expect(page.locator('#new-songs li', { hasText: 'Ready' })).toHaveCount(0);
   });
 
   test('an empty pack', async ({ page, server }) => {

@@ -30,9 +30,15 @@ function canShareFiles(): boolean {
 function start(link: ShareLink): void {
   let isGuideOpen = !isGuideSeen();
   let isRenderPlanned = false;
+  let isStale = false;
 
   const render = () => {
     isRenderPlanned = false;
+    // Not under an open share sheet, and not before a share that worked is recorded.
+    if (isStale && delivery.isRecorded() && delivery.phase !== 'sharing') {
+      location.reload();
+      return;
+    }
     renderPack(delivery, (sha256) => {
       delivery.sendAgain(sha256);
       byId('status').focus();
@@ -58,6 +64,8 @@ function start(link: ShareLink): void {
     void delivery.recordSaved();
     byId('status').focus();
   });
+  // Shown while the share sheet covers the page: only of use if iOS never says how the share ended.
+  onTap('start-over', () => void delivery.recordSaved().then(() => location.reload()));
   onTap('guide-open', () => {
     isGuideOpen = true;
     planRender();
@@ -68,8 +76,19 @@ function start(link: ShareLink): void {
     planRender();
   });
 
+  // Back from the browser's history, with the list as it was then.
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    isStale = true;
+    void delivery.recordSaved();
+  });
+
   void delivery.load();
 }
+
+// The page starts with a text for browsers that cannot run this script. This one can.
+byId('message-text').textContent = '';
+byId('message-text').classList.remove('if-stuck');
 
 // Another link to the same pack differs only after the #, which does not reload the page by itself.
 window.addEventListener('hashchange', () => location.reload());

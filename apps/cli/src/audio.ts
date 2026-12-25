@@ -69,10 +69,10 @@ export async function probe(tools: Tools, file: string): Promise<Probe> {
   return JSON.parse((await run(tools.ffprobe, args)).toString());
 }
 
-/** How many seconds of audio the source says it has. Not for MP3: there ffprobe may guess from the bitrate. */
+/** How long a FLAC says it is. Other formats are left out: a good M4A can have gaps, and an MP3's length is a guess. */
 export function statedSeconds({ streams }: Probe): number | undefined {
   const audio = streams.find((stream) => stream.codec_type === 'audio');
-  return audio?.codec_name === 'mp3' ? undefined : Number(audio?.duration) || undefined;
+  return audio?.codec_name === 'flac' ? Number(audio.duration) || undefined : undefined;
 }
 
 // -xerror: without it ffmpeg reports success for a damaged source and writes half a track. Some versions still do for

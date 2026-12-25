@@ -131,16 +131,24 @@ describe('sending again', () => {
     makeAudio(at('good.wav'), { tone: 800 });
     makeAudio(at('cut.flac'), { tone: 900, seconds: 3 });
     truncateSync(at('cut.flac'), Math.floor(statSync(at('cut.flac')).size / 2));
+    makeAudio(at('cut.wav'), { tone: 900, seconds: 3 });
+    truncateSync(at('cut.wav'), Math.floor(statSync(at('cut.wav')).size / 2));
     writeFileSync(at('text.mp3'), 'not audio');
     writeFileSync(at('disc 1', 'empty.m4a'), '');
     await expect(run()).rejects.toThrow(
-      /^3 failed.*\n\ncut\.flac: .*\n\ndisc 1\/empty\.m4a: .*\n\ntext\.mp3: /s,
+      /^4 failed.*\n\ncut\.flac: .*\n\ncut\.wav: .*\n\ndisc 1\/empty\.m4a: .*\n\ntext\.mp3: /s,
     );
     expect(snapshot(store())).toEqual(before);
 
-    for (const bad of ['cut.flac', 'text.mp3', 'disc 1/empty.m4a']) rmSync(at(bad));
+    for (const bad of ['cut.flac', 'cut.wav', 'text.mp3', 'disc 1/empty.m4a']) rmSync(at(bad));
     expect(await run()).toMatchObject({ converted: 0, changed: true });
   });
+});
+
+test('a good file with a gap in it is not taken for a cut-off one', async () => {
+  const gap = "aselect='not(between(t,1,3))'";
+  makeAudio(at('gap.m4a'), { seconds: 4, codec: ['-af', gap] });
+  expect((await run()).manifest.tracks).toHaveLength(1);
 });
 
 test('hidden files, links and other types are skipped', async () => {

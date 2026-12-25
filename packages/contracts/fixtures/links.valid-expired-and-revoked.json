@@ -16,6 +16,14 @@
       "createdAt": "2026-12-25T18:06:00.123Z",
       "expiresAt": "2027-01-25T00:00:00Z",
       "revokedAt": "2026-12-31T09:30:00Z"
+    },
+    {
+      "id": "lk_13",
+      "tokenSha256": "2e677d7ae339be88c0cf7ef9598eca9ea6ef0a8f81120a4476444d803a85d59f",
+      "label": "old phone",
+      "createdAt": "2026-11-01T10:00:00Z",
+      "expiresAt": "2026-12-01T00:00:00Z",
+      "revokedAt": null
     }
   ]
 }

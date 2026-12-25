@@ -12,8 +12,11 @@ export interface ShareLink {
 const ORIGIN = /^(?:https:\/\/[^\s/?#@\\]+|http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?)$/;
 const SHARE_LINK = /^([^/]+\/\/[^/]+)\/p\/([^/?#]+)#t=(.+)$/;
 
+// ORIGIN limits what may be there; z.url() then has the platform's URL parser refuse impossible hosts and ports.
+const isOrigin = (value: string): boolean => ORIGIN.test(value) && z.url().safeParse(value).success;
+
 const isShareLink = ({ origin, packId, token }: ShareLink): boolean =>
-  ORIGIN.test(origin) && isPackId(packId) && isLinkToken(token);
+  isOrigin(origin) && isPackId(packId) && isLinkToken(token);
 
 /** `<origin>/p/<packId>#t=<token>`. Throws if a part is malformed. The error never contains the token. */
 export function buildShareLink(link: ShareLink): string {

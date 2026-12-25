@@ -1,4 +1,5 @@
 import { LinkIdSchema, Sha256Schema, TimestampSchema } from './formats.ts';
+import { allDifferent } from './unique.ts';
 import { z } from './zod.ts';
 
 /** One entry of `links.json`. The token itself is never stored. */
@@ -20,9 +21,7 @@ export const LinksFileSchema = z.strictObject({
   schemaVersion: z.literal(1),
   links: z
     .array(LinkSchema)
-    .refine(
-      (links) => new Set(links.map((link) => link.id)).size === links.length,
-      'Two links share an id',
-    ),
+    .refine((links) => allDifferent(links.map((l) => l.id)), 'Two links share an id')
+    .refine((links) => allDifferent(links.map((l) => l.tokenSha256)), 'Two links share a token'),
 });
 export type LinksFile = z.infer<typeof LinksFileSchema>;

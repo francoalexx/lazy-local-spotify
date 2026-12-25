@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "links": [
+    {
+      "id": "lk_1",
+      "tokenSha256": "ea866a757e4c38babfa8127cbe9a409d3e1f93a00ff1488ff735fcf917afffd0",
+      "label": "sis",
+      "createdAt": "2026-12-25T18:05:00Z",
+      "expiresAt": null,
+      "revokedAt": null
+    },
+    {
+      "id": "lk_12",
+      "tokenSha256": "ea866a757e4c38babfa8127cbe9a409d3e1f93a00ff1488ff735fcf917afffd0",
+      "label": "car",
+      "createdAt": "2026-12-25T18:06:00.123Z",
+      "expiresAt": "2027-01-25T00:00:00Z",
+      "revokedAt": "2026-12-31T09:30:00Z"
+    }
+  ]
+}

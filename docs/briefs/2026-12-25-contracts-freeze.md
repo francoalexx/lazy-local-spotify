@@ -22,7 +22,7 @@ and no stored data exists yet, so nothing can break today. From here on, a chang
 - `src/`: `zod` schemas and inferred types for the three stored files, each API request and response body, and the
   error body; pure helpers for R2 keys, id and hash formats, and the share link; one constants module.
 - `fixtures/*.json`, valid and invalid, exported as `@lazylocal/contracts/fixtures/<name>.json`, and their tests.
-- `zod` in the catalog, and as this package's one dependency.
+- `zod` in the catalog, and as this package's one dependency. The `packages/contracts` row in `README.md` → Status.
 
 ## Out of scope
 
@@ -37,10 +37,12 @@ and no stored data exists yet, so nothing can break today. From here on, a chang
 - **Ids** follow the plan's examples: `pk_` + 8 of `0-9a-z`; `lk_` + a counter from 1.
 - **`tokenSha256`** is the hash of the token's 43 characters as sent, not of the 32 bytes they encode.
 - **Times** are UTC with a `Z`; fractions of a second are allowed, so `Date.toISOString()` is valid.
-- **In one manifest** no `sha256` appears twice (the API and the ledger identify a track by it), and no two filenames
-  are equal without regard to case (Audio pipeline → Filename).
-- **`filename`** must be safe to write anywhere: the plan's banned characters, NFC, no trailing dot or space, `.mp3`,
-  255 bytes at most. The 120-byte cap on the stem stays a CLI rule, because ` (2)` may come after it.
+- **In one manifest** no `sha256` appears twice (the API and the ledger identify a track by it), so the CLI merges
+  two sources that give the same MP3. No two filenames collide (Audio pipeline → Filename); `filenameCollisionKey`
+  is the one definition of that. In `links.json`, no two links share an id or a token hash.
+- **`filename`** is checked for the plan's banned characters, NFC, well-formed Unicode, no trailing dot or space,
+  `.mp3`, and 255 bytes at most. The 120-byte cap on the stem stays a CLI rule, because ` (2)` may come after it.
+  Names Windows reserves (`CON.mp3`) pass: files are stored by hash, and the name is only used on the iPhone.
 - **Share links** are `https`, except that `http` is accepted for `localhost`, `127.0.0.1` and `[::1]`, which
   `lazylocal serve` needs.
 - **`SHARE_BATCH_SIZE`** is 5 until Phase 0 decides: the smallest batch the plan tests.
@@ -50,10 +52,20 @@ and no stored data exists yet, so nothing can break today. From here on, a chang
 
 - [x] Every valid fixture parses, and every invalid one fails at the field its name says.
 - [x] `src/` uses no Node built-in: it typechecks with no Node or DOM types.
-- [x] The package loads in Node and the Workers runtime, and bundles for a browser.
+- [x] The package loads in Node and the Workers runtime, and bundles for a browser (the bundle, and parsing inside
+      workerd, were checked once with temporary files; no test repeats that until the apps use the schemas).
 - [x] `packageName` is still exported and no file in `apps/` changed.
 - [x] `pnpm check` passes
 
 ## Notes for the hand-off
 
-Reviews: filled in at the end of the task.
+Reviews: `ll-contract-guard`, 4 findings; `ll-scope-reviewer`, 4; cross-provider review by Codex, 9. Fixed, except:
+
+- **For the owner, no admin route reads a manifest.** The plan says a lost cache "can be rebuilt from the server", but
+  the only manifest `GET` needs a link token, which is shown once. Needed by Integration. It would reuse
+  `ManifestSchema`, so no schema waits for it.
+- **For the owner, the cache key is too small.** The plan keys the cache by `sourceSha256` + pipeline version, but the
+  output also depends on the filename (tag fallback) and on `cover.jpg` beside it. The manifest therefore does not
+  insist that `sourceSha256` is unique.
+- Not changed: a `__proto__` key in a ledger is dropped by `zod` instead of refused. It is harmless, and only the
+  Worker writes ledgers.

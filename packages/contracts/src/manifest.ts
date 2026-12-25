@@ -1,5 +1,6 @@
-import { FilenameSchema } from './filename.ts';
+import { FilenameSchema, filenameCollisionKey } from './filename.ts';
 import { PackIdSchema, Sha256Schema, TimestampSchema } from './formats.ts';
+import { allDifferent } from './unique.ts';
 import { z } from './zod.ts';
 
 export const Id3VersionSchema = z.enum(['2.3', '2.4']);
@@ -30,8 +31,6 @@ export const TrackSchema = z.strictObject({
 });
 export type Track = z.infer<typeof TrackSchema>;
 
-const allDifferent = (values: string[]): boolean => new Set(values).size === values.length;
-
 /** `packs/<packId>/manifest.json` */
 export const ManifestSchema = z.strictObject({
   schemaVersion: z.literal(1),
@@ -45,7 +44,7 @@ export const ManifestSchema = z.strictObject({
     .array(TrackSchema)
     .refine((tracks) => allDifferent(tracks.map((t) => t.sha256)), 'Two tracks share a sha256')
     .refine(
-      (tracks) => allDifferent(tracks.map((t) => t.filename.toLowerCase())),
+      (tracks) => allDifferent(tracks.map((t) => filenameCollisionKey(t.filename))),
       'Two filenames are equal without regard to case',
     ),
 });

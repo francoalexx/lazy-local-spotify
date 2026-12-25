@@ -3,6 +3,7 @@ import * as contracts from '../src/index.ts';
 import {
   blobKey,
   buildShareLink,
+  FilenameSchema,
   isLinkId,
   isLinkToken,
   isPackId,
@@ -55,6 +56,28 @@ test('R2 keys match the plan, and refuse a malformed part', () => {
   expect(() => savedKey(packId, '../links')).toThrow(TypeError);
 });
 
+test('filenames refuse every character the plan bans, and broken Unicode', () => {
+  expect(FilenameSchema.safeParse("Artist - It's (Live) [2] & more.mp3").success).toBe(true);
+  for (const char of [
+    '/',
+    '\\',
+    ':',
+    '*',
+    '?',
+    '"',
+    '<',
+    '>',
+    '|',
+    '\n',
+    '\u0000',
+    '\u007f',
+    '\ud800',
+  ])
+    expect(FilenameSchema.safeParse(`Artist - A${char}B.mp3`).success, JSON.stringify(char)).toBe(
+      false,
+    );
+});
+
 describe('share link', () => {
   test('matches the plan', () => {
     expect(buildShareLink({ origin: 'https://example.com', packId, token })).toBe(
@@ -78,6 +101,10 @@ describe('share link', () => {
     'http://localhost.example.com',
     'https://example.com/',
     'https://user@example.com',
+    'https://:443',
+    'https://example.com:99999',
+    'http://localhost:99999',
+    'https://<host>',
     'example.com',
     'javascript:alert(1)',
     '',

@@ -20,7 +20,7 @@ Only share files you have the right to share.
 | Sender command (`apps/cli`) | Skeleton only |
 | Server (`apps/worker`) | Skeleton only |
 | Recipient page (`apps/web`) | Skeleton only |
-| Shared schemas (`packages/contracts`) | Skeleton only |
+| Shared schemas (`packages/contracts`) | Schemas, fixtures and helpers |
 
 ## Working on it
 

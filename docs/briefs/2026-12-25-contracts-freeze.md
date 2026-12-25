@@ -60,7 +60,7 @@ and no stored data exists yet, so nothing can break today. From here on, a chang
 ## Notes for the hand-off
 
 Reviews: `ll-contract-guard`, 4 findings, then 1 more on the fixes; `ll-scope-reviewer`, 4; cross-provider review by
-Codex, 9. Fixed, except:
+Codex, 9. Fixed, except the points below. The two for the owner were settled in `2026-12-25-plan-contract-gaps`.
 
 - **For the owner, no admin route reads a manifest.** The plan says a lost cache "can be rebuilt from the server", but
   the only manifest `GET` needs a link token, which is shown once. Needed by Integration. It would reuse

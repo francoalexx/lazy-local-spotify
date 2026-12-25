@@ -1,0 +1,14 @@
+export interface ByteRange {
+  offset: number;
+  length: number;
+}
+
+export interface Storage {
+  readJson(key: string): Promise<{ value: unknown; version: string } | null>;
+  // No version overwrites, null creates, a string replaces only that version. False means retry.
+  writeJson(key: string, value: unknown, version?: string | null): Promise<boolean>;
+  size(key: string): Promise<number | null>;
+  readBlob(key: string, range?: ByteRange): Promise<ReadableStream<Uint8Array>>;
+  // False means the bytes did not match and nothing was written.
+  writeBlob(key: string, body: ReadableStream<Uint8Array>, sha256: string): Promise<boolean>;
+}

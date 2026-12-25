@@ -1,11 +1,21 @@
 import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
 
-// Tests run inside the Workers runtime (workerd) with local bindings. Nothing here reaches a Cloudflare account.
+const bindings = { ADMIN_KEY: 'test-only-admin-key' };
+
 export default defineConfig({
-  plugins: [
-    cloudflareTest({
-      wrangler: { configPath: './wrangler.jsonc' },
-    }),
-  ],
+  test: {
+    projects: [
+      { test: { name: 'node', include: ['test/local.test.ts'], env: bindings } },
+      {
+        plugins: [
+          cloudflareTest({
+            wrangler: { configPath: './wrangler.jsonc' },
+            miniflare: { bindings },
+          }),
+        ],
+        test: { name: 'workerd', include: ['test/r2.test.ts'] },
+      },
+    ],
+  },
 });

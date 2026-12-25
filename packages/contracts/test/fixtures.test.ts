@@ -52,6 +52,7 @@ const failsAt: Record<string, string> = {
   'manifest.invalid-duplicate-sha256': 'tracks',
   'manifest.invalid-duplicate-filename-case': 'tracks',
   'manifest.invalid-duplicate-filename-greek': 'tracks',
+  'manifest.invalid-duplicate-filename-sharp-s': 'tracks',
   'links.invalid-schema-version': 'schemaVersion',
   'links.invalid-id': 'links.0.id',
   'links.invalid-duplicate-id': 'links',

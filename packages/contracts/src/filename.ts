@@ -1,6 +1,7 @@
 import { z } from './zod.ts';
 
-const FORBIDDEN = /[/\\:*?"<>|\p{Cc}]/u;
+// The plan's banned characters, control characters, and halves of a surrogate pair (broken Unicode).
+const FORBIDDEN = /[/\\:*?"<>|\p{Cc}\p{Cs}]/u;
 const MAX_BYTES = 255;
 
 function utf8Length(value: string): number {
@@ -20,12 +21,11 @@ export const FilenameSchema = z
   .string()
   .regex(/[^. ]\.mp3$/, 'Expected a name ending in .mp3, with no dot or space before it')
   .refine((name) => !FORBIDDEN.test(name), 'Contains a character that is not allowed in a filename')
-  .refine((name) => name.isWellFormed(), 'Contains half of a surrogate pair')
   .refine((name) => name === name.normalize('NFC'), 'Expected Unicode NFC')
   .refine((name) => utf8Length(name) <= MAX_BYTES, `Longer than ${MAX_BYTES} bytes`);
 
 /**
  * Two filenames collide when their keys are equal. Use this to decide who gets ` (2)`: the manifest is checked with
- * it. Upper case, because lower case keeps the two forms of the Greek sigma apart.
+ * it. It takes both steps: lower case alone keeps σ and ς apart, and upper case alone keeps ß and ẞ apart.
  */
-export const filenameCollisionKey = (name: string): string => name.toUpperCase();
+export const filenameCollisionKey = (name: string): string => name.toLowerCase().toUpperCase();

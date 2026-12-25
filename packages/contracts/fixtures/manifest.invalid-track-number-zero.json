@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "packId": "pk_7f3k2m9x",
+  "title": "Road trip",
+  "revision": 4,
+  "generatedAt": "2026-12-25T18:04:11Z",
+  "pipeline": {
+    "version": 1,
+    "codec": "mp3",
+    "bitrateKbps": 320,
+    "id3": "2.3"
+  },
+  "tracks": [
+    {
+      "sha256": "28ff7bda35b27c05a41862de81ac980e527549917fc9b9de51c5c66a61890bd6",
+      "sourceSha256": "2e677d7ae339be88c0cf7ef9598eca9ea6ef0a8f81120a4476444d803a85d59f",
+      "filename": "Artist - Title.mp3",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "trackNumber": 0,
+      "durationMs": 215000,
+      "sizeBytes": 8612345,
+      "hasCoverArt": true
+    },
+    {
+      "sha256": "c02d74a0da220d43dc8b6aca68533b001508747a949e2b9eb907f6814710601e",
+      "sourceSha256": "74b96d618ae12ff9203d70f35dcd466685faabb6c39350dde94951a75a28daef",
+      "filename": "Artist - Title (2).mp3",
+      "title": "Title",
+      "artist": "Artist",
+      "album": null,
+      "trackNumber": null,
+      "durationMs": 187500,
+      "sizeBytes": 7500417,
+      "hasCoverArt": false
+    }
+  ]
+}

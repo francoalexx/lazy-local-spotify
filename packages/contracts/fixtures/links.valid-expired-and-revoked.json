@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "links": [
+    {
+      "id": "lk_1",
+      "tokenSha256": "ea866a757e4c38babfa8127cbe9a409d3e1f93a00ff1488ff735fcf917afffd0",
+      "label": "sis",
+      "createdAt": "2026-12-25T18:05:00Z",
+      "expiresAt": null,
+      "revokedAt": null
+    },
+    {
+      "id": "lk_12",
+      "tokenSha256": "c02d74a0da220d43dc8b6aca68533b001508747a949e2b9eb907f6814710601e",
+      "label": "car",
+      "createdAt": "2026-12-25T18:06:00.123Z",
+      "expiresAt": "2027-01-25T00:00:00Z",
+      "revokedAt": "2026-12-31T09:30:00Z"
+    },
+    {
+      "id": "lk_13",
+      "tokenSha256": "2e677d7ae339be88c0cf7ef9598eca9ea6ef0a8f81120a4476444d803a85d59f",
+      "label": "old phone",
+      "createdAt": "2026-11-01T10:00:00Z",
+      "expiresAt": "2026-12-01T00:00:00Z",
+      "revokedAt": null
+    }
+  ]
+}

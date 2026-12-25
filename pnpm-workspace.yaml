@@ -8,6 +8,7 @@ catalog:
   typescript: ^7.1.2
   vite: ^8.4.6
   vitest: ^5.1.2
+  zod: ^4.6.7
 
 # Dependencies allowed to run install scripts. Both only check their own platform binary.
 allowBuilds:

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "link_revoked",
+    "message": "This link was turned off."
+  }
+}

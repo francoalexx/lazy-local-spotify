@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "link_expired",
+    "message": "This link has expired."
+  }
+}

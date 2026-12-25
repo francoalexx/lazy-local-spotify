@@ -5,27 +5,30 @@ argument-hint: "[slug]"
 ---
 Land this session's task (`$ARGUMENTS`, or the current branch's slug) on `main`.
 
-This file holds the order and the judgment; the commands are in `AGENTS.md`. Use its end-of-task steps under "Running
-under T3 Code" → Worktree thread when this checkout is a T3 worktree thread, and those under "Git workflow (light)"
-otherwise. If this file and `AGENTS.md` ever disagree, `AGENTS.md` wins: follow it, and say so in the hand-off.
+This file holds the order and the judgment; the commands are in `AGENTS.md`: "Before you say you're done", and the
+end-of-task steps under "Git workflow (light)". In a T3 worktree thread, "Running under T3 Code" → Worktree thread
+replaces end step 4; anywhere else the plain step 4 applies. If this file and `AGENTS.md` ever disagree, `AGENTS.md`
+wins: follow it, and say so in the hand-off.
 
-1. **Refuse to start** if `git status` is not clean, or if the brief's "Done when" has an unticked box that is not
-   about CI or about the landing itself. Say which, and stop.
+1. **Refuse to start** if `git status` is not clean, or if a "Done when" box in the brief is unticked for anything
+   but what only the landing can show: CI, or the task being on `main`. Say which, and stop.
 2. **Reviews.** `ll-scope-reviewer` and the cross-provider review ran on the final diff, or each is named "not run"
-   with the reason. A change made after the last review is reviewed again, or listed in the brief's hand-off notes
-   as "not reviewed again". That includes what steps 3 to 5 change.
-3. **Reflect.** Run `ll-reflect` now, not after the push: its approved proposals are applied and committed on the
-   task branch, before the merge.
-4. **Markdown width.** Biome does not check Markdown. Read every line the diff adds to a `.md` file and wrap any that
-   is over 120 characters. Only a line that cannot be wrapped may stay: a table row or a frontmatter line.
-5. **Last commit.** Go through items 1 to 6 of "Before you say you're done". Then write the brief's hand-off notes
-   and tick its boxes about CI and the landing, in one commit. Those ticks are true only if this exact commit passes
-   CI and lands, so no commit follows it except the merge in step 6.
-6. **Land.** Follow the end-of-task steps of your variant, in order. In a worktree thread: fetch, merge
-   `origin/main`, install, `pnpm check`, commit, push the branch, CI on the branch, then the push to `main`.
-   - CI counts only for the exact commit that will land: compare the run's commit with `git rev-parse HEAD`, and
-     wait until the run has ended. A new commit means a new run. The plain variant has no run before its push: say so.
-   - Never force. Rejected as not a fast-forward: start again from the fetch. Any other rejection: stop and report.
+   with the reason. Whatever changes after the last review, up to the commit that lands, is reviewed again or listed
+   as "not reviewed again": in the brief's hand-off notes, or in the hand-off message if it came after step 5.
+3. **Reflect.** Run `ll-reflect` now, not after the push: its approved proposals are applied on the task branch,
+   before the merge.
+4. **Brief.** Go through items 1 to 6 of "Before you say you're done". Write the brief's hand-off notes, then tick
+   the boxes that step 1 let through. Those ticks are claims about this commit, true only once CI has passed on it
+   and it is on `main`: if a check or a run fails, untick them before the fix.
+5. **Markdown width**, last before the commit. Biome does not check Markdown. Read every line the diff adds to a
+   `.md` file, committed or not, and wrap any over 120 characters. Only a line that cannot be wrapped may stay: a
+   table row or a frontmatter line. Commit. A later commit that changes Markdown gets the same check.
+6. **Land.** Follow end step 4 of your variant, in order.
+   - CI counts only when the run has ended and its commit is the one about to land. A commit made since (a merge,
+     or what the install and the check left) needs a new run. The plain step 4 has no run before its push: leave a
+     CI box unticked there, and say so.
+   - Never force. Rejected as not a fast-forward: another task landed first, so start step 6 again. Any other
+     rejection: stop and report.
    - A check or a run that fails: stop, fix it on the task branch, and start again at step 2.
 7. **After the push.** Confirm that CI on `main` passed for that commit, finish with a clean `git status`, and end
    with the hand-off list from "Before you say you're done" item 8.

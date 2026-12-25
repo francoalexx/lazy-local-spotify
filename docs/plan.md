@@ -87,7 +87,7 @@ the phone).
 | Page | Plain TypeScript built with Vite, no framework | One screen |
 
 ```
-AGENTS.md  CLAUDE.md  CONTEXT.md  t3.json  README.md  LICENSE
+AGENTS.md  CLAUDE.md  CONTEXT.md  t3.json  README.md  LICENSE  .gitignore  .gitattributes
 package.json  pnpm-workspace.yaml  pnpm-lock.yaml  tsconfig.base.json  biome.json   (root tooling)
 .claude/{skills,agents,settings.json}   .agents/skills/   (generated pointers)
 packages/contracts/     schemas, fixtures/*.json

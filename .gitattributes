@@ -1,0 +1,22 @@
+# LF everywhere, on every OS. Without this, Git for Windows (core.autocrlf=true) checks files out with CRLF and
+# warns on every commit.
+* text=auto eol=lf
+
+# Audio is binary: never convert line endings in it, never diff it as text.
+*.mp3 binary
+*.m4a binary
+*.wav binary
+*.flac binary
+*.mp4 binary
+*.aac binary
+*.ogg binary
+*.opus binary
+
+# Cover art, screenshots and archives.
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.zip binary

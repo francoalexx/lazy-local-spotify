@@ -1,0 +1,19 @@
+{
+  "name": "@lazylocal/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Schemas and JSON fixtures shared by the CLI, the Worker and the page.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

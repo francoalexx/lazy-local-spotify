@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Skeleton only. The R2 bucket binding and static assets arrive in Phase 2 (docs/plan.md).
+  // Nothing here names an account, a bucket or a domain: those come from the deployer's own settings.
+  "name": "lazylocal",
+  "main": "./src/index.ts",
+  "compatibility_date": "2026-12-01"
+}

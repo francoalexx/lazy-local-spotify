@@ -1,0 +1,23 @@
+{
+  "name": "@lazylocal/worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Cloudflare Worker: API routes and storage backends.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "types": "wrangler types",
+    "typecheck": "wrangler types && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lazylocal/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "^4.177.0"
+  }
+}

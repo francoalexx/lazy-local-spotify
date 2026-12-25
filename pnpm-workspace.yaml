@@ -1,0 +1,15 @@
+packages:
+  - packages/*
+  - apps/*
+
+# One version of each shared tool for every package. Use "catalog:" in package.json.
+catalog:
+  "@types/node": ^24.19.5
+  typescript: ^7.1.2
+  vite: ^8.4.6
+  vitest: ^5.1.2
+
+# Dependencies allowed to run install scripts. Both only check their own platform binary.
+allowBuilds:
+  esbuild: true
+  workerd: true

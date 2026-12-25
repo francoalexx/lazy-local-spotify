@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": ["Read(**/.env)", "Read(**/.env.*)", "Read(**/.dev.vars)", "Read(**/.dev.vars.*)"],
+    "ask": [
+      "Bash(*wrangler deploy*)",
+      "Bash(*wrangler secret*)",
+      "Bash(*wrangler r2*)",
+      "PowerShell(*wrangler deploy*)",
+      "PowerShell(*wrangler secret*)",
+      "PowerShell(*wrangler r2*)"
+    ]
+  }
+}

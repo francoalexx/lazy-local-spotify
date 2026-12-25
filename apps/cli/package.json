@@ -1,0 +1,20 @@
+{
+  "name": "@lazylocal/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The sender's command: scan, convert, tag, hash, upload, share.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lazylocal/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

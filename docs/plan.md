@@ -83,7 +83,7 @@ the phone).
 | Monorepo | pnpm workspaces, Node 24 LTS, TypeScript, Vitest | One toolchain for all three parts |
 | Contracts | `zod` schemas plus JSON fixtures in a shared package | The CLI, the Worker and the page are all tested against the same fixtures |
 | CLI | Node built-ins; `ffmpeg` and `ffprobe` as subprocesses | ffmpeg writes the ID3 tags, so no tagging library is needed |
-| Server | Cloudflare Worker, R2 bucket binding, static assets; tests with `@cloudflare/vitest-pool-workers` | One deployable unit |
+| Server | Cloudflare Worker, R2 bucket binding, static assets; tests with `@cloudflare/vitest-plugin` (the new name of `@cloudflare/vitest-pool-workers`) | One deployable unit |
 | Page | Plain TypeScript built with Vite, no framework | One screen |
 
 ```

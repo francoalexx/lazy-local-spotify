@@ -1,8 +1,8 @@
-// Skeleton only. The routes and storage backends arrive in Phase 2 (docs/plan.md).
-export const packageName = '@lazylocal/worker';
+import { createHandler } from './api.ts';
+import { r2Storage } from './r2.ts';
 
 export default {
-  fetch(_request: Request, _env: Env, _ctx: ExecutionContext): Response {
-    return new Response('Not found', { status: 404 });
+  fetch(request: Request, env: Env) {
+    return createHandler(r2Storage(env.BUCKET), env.ADMIN_KEY)(request);
   },
 } satisfies ExportedHandler<Env>;

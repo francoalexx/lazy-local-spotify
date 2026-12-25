@@ -5,10 +5,14 @@
   "description": "The Cloudflare Worker: API routes and storage backends.",
   "license": "MIT",
   "type": "module",
+  "exports": {
+    ".": "./src/api.ts",
+    "./local": "./src/local.ts"
+  },
   "scripts": {
     "dev": "wrangler dev",
     "types": "wrangler types",
-    "typecheck": "wrangler types && tsc --noEmit",
+    "typecheck": "wrangler types && tsc --noEmit && tsc -p tsconfig.node.json",
     "test": "vitest run"
   },
   "dependencies": {

@@ -36,6 +36,12 @@ Entry format (an example with placeholders, not a real issue):
   FLAC whose result is more than a second shorter than the length it states; one that states none is not caught. Do not
   take ffmpeg's exit code as proof that a file is whole. → 2026-12-25-cli-local, 2026-12-25-wave-b-notes;
   `apps/cli/src/audio.ts` → `statedSeconds`.
+- **With `NODE_USE_ENV_PROXY=1` and `HTTP_PROXY` set, a request to `http://127.0.0.1` still goes to the proxy after
+  `http.setGlobalProxyFromEnv({})`.** → The call changes something only when its object names a proxy. A copy of
+  `process.env` is not enough either: on Windows it no longer finds `Http_Proxy` under `http_proxy`, as the real one
+  does. → **Fixed:** for a plain-http server the CLI names a proxy of its own that nothing listens on, with
+  `no_proxy: '*'`. A test for this counts the proxy's CONNECT requests too: `fetch` asks it for a tunnel.
+  → 2026-12-25-integration (tried on Node 24.24.0, Windows); `apps/cli/src/remote.ts` → the `Remote` constructor.
 
 ## Worker and R2
 
@@ -46,7 +52,10 @@ Entry format (an example with placeholders, not a real issue):
 - **`EPERM: operation not permitted, rename` in the local storage backend, on Windows.** → Windows refuses to rename a
   file over one that is open, even if it is only being read. → **Fixed:** the backend queues JSON reads and writes per
   file, within one process, and never replaces a blob that is there. New code that replaces a file someone may be
-  reading needs the same care. → 2026-12-25-worker-api (review finding); `apps/worker/src/local.ts` → `oneAtATime`.
+  reading needs the same care. Not fixed for the sender's config file: two `lazylocal` commands that replace it at
+  the same moment are not kept apart, and a review expects the same error there (not reproduced).
+  → 2026-12-25-worker-api (review finding), `apps/worker/src/local.ts` → `oneAtATime`; 2026-12-25-integration
+  (review finding), `apps/cli/src/config.ts` → `changeConfig`.
 
 ## Page and iPhone
 
@@ -66,3 +75,7 @@ Entry format (an example with placeholders, not a real issue):
   allowlist: it also removes the MCP tools and the Skill tool. → **Fixed:** the three builder role files have no
   `tools:` line and inherit everything. Give a role a `tools:` line only when it must be read-only.
   → 2026-12-25-setup (review finding); `.claude/agents/ll-*-builder.md`.
+- **A script that replaces exact text stops half-way, with some files already changed.** → `pnpm format` ran since
+  the text was read: Biome rewraps long calls and lists, so the text no longer matches. → Read the file again after
+  formatting, and after a script that stopped, look at `git status` before running it again.
+  → 2026-12-25-integration (three times in that task).

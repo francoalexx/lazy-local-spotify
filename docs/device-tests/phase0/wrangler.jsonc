@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../apps/worker/node_modules/wrangler/config-schema.json",
+  // Throwaway page for the Phase 0 iPhone tests. Static files only: no script, no bucket, no secret.
+  // Nothing here names an account or a domain: Wrangler uses the account of whoever is logged in.
+  "name": "lazylocal-phase0",
+  "compatibility_date": "2026-12-01",
+  // Only public/ is uploaded, so this file and the .mjs scripts beside it are never served.
+  "assets": { "directory": "./public" },
+  "workers_dev": true,
+  "preview_urls": false
+}

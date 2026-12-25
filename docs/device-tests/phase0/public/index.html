@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Lazy Local: Phase 0 tests</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Phase 0 tests</h1>
+      <p>
+        Follow the checklist. Every test takes two taps: <strong>Prepare</strong> downloads the files,
+        then <strong>Share</strong> at the bottom opens the share sheet.
+      </p>
+      <p id="banner" class="banner" role="alert" hidden></p>
+
+      <section>
+        <h2>This phone</h2>
+        <dl id="environment"></dl>
+      </section>
+
+      <section>
+        <h2>Tests 1, 2 and 3: batches</h2>
+        <fieldset>
+          <legend>Size of each file</legend>
+          <label><input type="radio" name="size" value="small" checked /> Small</label>
+          <label><input type="radio" name="size" value="large" /> Realistic, 3.5 minutes</label>
+        </fieldset>
+        <div id="batches" class="grid"></div>
+        <p class="hint">
+          Batches reuse the same names. Delete the last batch from the Spotify folder before saving the next.
+        </p>
+      </section>
+
+      <section>
+        <h2>Test 4: same filename twice</h2>
+        <p>Two different files with one filename. Save A, then save B in the same folder.</p>
+        <div id="same" class="grid"></div>
+      </section>
+
+      <section>
+        <h2>Test 5: tags and cover art</h2>
+        <p>Four files. Spotify should show these titles with these covers.</p>
+        <ul id="covers" class="covers"></ul>
+        <div id="tags" class="grid"></div>
+      </section>
+
+      <section>
+        <h2>Test 7: zip fallback</h2>
+        <p><a id="zip" class="button" href="media/lazy-local-test.zip" download>Download the zip</a></p>
+      </section>
+
+      <section>
+        <h2>Log</h2>
+        <p>Kept on this phone, also if the page reloads. Copy it into the checklist.</p>
+        <textarea id="log" readonly rows="12" aria-label="Test log"></textarea>
+        <div class="grid">
+          <button type="button" id="copy">Copy log</button>
+          <button type="button" id="clear">Clear log</button>
+        </div>
+        <p id="copy-result" role="status"></p>
+      </section>
+    </main>
+
+    <aside aria-label="Current batch">
+      <p id="status" role="status">Nothing prepared yet.</p>
+      <progress id="progress" max="1" value="0" aria-label="Download progress"></progress>
+      <button type="button" id="share" disabled>Share</button>
+    </aside>
+  </body>
+</html>

@@ -1,0 +1,153 @@
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#0b57d0, #a8c7fa);
+  --on-accent: light-dark(#ffffff, #062e6f);
+  --line: light-dark(#747775, #8e918f);
+  font:
+    1rem / 1.5 system-ui,
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: Canvas;
+  color: CanvasText;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 14rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.banner {
+  padding: 0.75rem;
+  border: 2px solid light-dark(#b3261e, #f2b8b5);
+  border-radius: 0.5rem;
+}
+
+.hint {
+  font-size: 0.875rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+button,
+.button {
+  display: block;
+  min-height: 3rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: Canvas;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+#share {
+  width: 100%;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+button:disabled,
+#share:disabled {
+  border-color: var(--line);
+  background: Canvas;
+  color: GrayText;
+}
+
+fieldset {
+  margin: 0 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+fieldset label {
+  display: block;
+  padding: 0.625rem 0;
+}
+
+dl {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.covers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.covers img {
+  display: block;
+  width: 100%;
+  max-width: 9rem;
+  height: auto;
+}
+
+textarea {
+  width: 100%;
+  margin-bottom: 0.5rem;
+  font:
+    0.75rem / 1.4 ui-monospace,
+    monospace;
+}
+
+aside {
+  position: fixed;
+  inset: auto 0 0;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: Canvas;
+}
+
+aside > * {
+  max-width: 38rem;
+  margin-inline: auto;
+}
+
+aside p {
+  margin-block: 0;
+  overflow-wrap: anywhere;
+}
+
+progress {
+  display: block;
+  width: 100%;
+  margin-block: 0.5rem;
+}

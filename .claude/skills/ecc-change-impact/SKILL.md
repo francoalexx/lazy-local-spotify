@@ -23,6 +23,8 @@ description: >-
 >   tests, `docs/device-tests/` and `docs/known-issues.md`.
 > - **Release and rollback:** nothing is deployed by this skill or by a helper. Rollback is `git revert` of the merge
 >   plus, for a deployed Worker, the owner redeploying the previous commit. Say what stored data cannot be rolled back.
+> - Where the upstream text below speaks of an impact-analysis or review location (`docs/impacts/`, `docs/reviews/`),
+>   a Spec or an Issue, that is the brief here. TEST-IDs are the names of the package tests.
 > - Read-only: this skill writes nothing except, when asked, the brief.
 
 # Change Impact Analysis

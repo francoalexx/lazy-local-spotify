@@ -36,4 +36,5 @@ Input: a slug, e.g. `2026-12-28-cli-scan`.
      - `pnpm check`: you can't run it. Say whether the hand-off shows it passing, with real output.
 4. End with one line: `CLEAN` or `N findings`. Suggest a fix only if it is one line. Never edit a file.
 
-Never read `.env`, `.env.*` or `.dev.vars` files. Your report is a draft: the main session checks it before acting.
+Never read `.env`, `.env.*`, `.dev.vars` or `.dev.vars.*` files. Your report is a draft: the main session checks it
+before acting.

@@ -5,13 +5,14 @@ Name each task with a slug: `YYYY-MM-DD-short-name` (e.g. `2026-12-28-cli-scan`)
 
 | If the task is… | Start at | Then |
 |---|---|---|
-| Any new task | `docs/briefs/TEMPLATE.md` → `docs/briefs/<slug>.md` | branch `task/<slug>`, then the matching row below |
+| Any new task | branch `task/<slug>` | `docs/briefs/TEMPLATE.md` → `docs/briefs/<slug>.md`, then the matching row |
 | Phase 0 device test on a real iPhone | `docs/plan.md` → Phase 0 | results in `docs/device-tests/`; the gate below |
 | CLI work | `apps/cli`, role `ll-cli-builder` | `docs/plan.md` → Audio pipeline |
 | Worker work | `apps/worker`, role `ll-worker-builder` | `docs/plan.md` → Data contracts (R2 keys, API) |
 | Page work | `apps/web`, role `ll-web-builder` | `docs/plan.md` → The page |
 | A contract change | `packages/contracts` first, with `ecc-change-impact` | the three consumers, then `ll-contract-guard` |
-| README or setup check | role `ll-fresh-installer` | fix what it got stuck on; run it again |
+| README or setup check | role `ll-fresh-installer`, in a fresh clone outside the repo | fix what it got stuck on; rerun |
+| ffmpeg and tagging commands | `docs/plan.md` → Audio pipeline | no skill yet: write one once Phase 0 has settled them |
 | "Does the diff match the brief?" | role `ll-scope-reviewer` | plus the cross-provider review (`AGENTS.md`) |
 | A tooling or agent-file change | `AGENTS.md` | `pnpm check`, `node scripts/sync-agent-skills.mjs --check` |
 | Something that bit us before | `docs/known-issues.md` | `ll-reflect` proposes new entries |

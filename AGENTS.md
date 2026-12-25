@@ -31,12 +31,13 @@ Design, data contracts and phases: `docs/plan.md`. Task routing: `CONTEXT.md`.
 ## Non-negotiables
 1. **Every commit is public.** The repo is private only until the owner publishes it. No secrets, personal names,
    personal domains or machine paths in code, docs, fixtures, tests or commit messages. Secrets live only in `.env`,
-   `.env.*`, `.dev.vars` and `.dev.vars.*` (gitignored). Agents never read or commit those files.
+   `.env.*`, `.dev.vars` and `.dev.vars.*` (gitignored). Agents never read or commit those files. Example config
+   files are named `example.env` and `example.dev.vars`, so they can be committed and read.
 2. **Nothing is tied to one user.** No sender, recipient, host or domain is hard-coded. They come from a config file
    and Worker settings.
 3. **No cloud action without an OK.** Never deploy, log in to Cloudflare, create a cloud resource or run
-   `wrangler deploy`, `wrangler secret` or `wrangler r2` without the owner's explicit OK in the current session.
-   An OK covers that one action. Helpers never do any of this.
+   `wrangler deploy`, `wrangler secret`, `wrangler r2` or `lazylocal setup` (it does all three) without the owner's
+   explicit OK in the current session. An OK covers that one action. Helpers never do any of this.
 4. **Contracts are frozen.** `packages/contracts` is what lets three builders work at once. A contract change is its
    own task that starts there (`ecc-change-impact` before, `ll-contract-guard` after), never a side effect of a
    builder task.
@@ -67,8 +68,9 @@ in `.claude/agents/<role>.md`:
 - **The guard is Claude Code only.** Each read-only role's frontmatter runs `scripts/agent-guard.mjs <mode>` as a
   PreToolUse hook: `git-read` (`ll-scope-reviewer`: one plain `git diff|log|show|status` command), `check`
   (`ll-contract-guard`: the same git reads plus one plain `pnpm check|lint|typecheck|test` command), `install`
-  (`ll-fresh-installer`: shell allowed, but no git writes, no secrets files, no `wrangler deploy|secret|r2|login`).
-  Other agents have no hook: they treat the limits written in the role file as rules.
+  (`ll-fresh-installer`: shell allowed, but git is read-only, `wrangler` is limited to `dev` and `types`, and there
+  is no `lazylocal setup` and no secrets file). It matches words, not actions, and it is not a wall: other agents
+  have no hook, and every agent treats the limits written in the role file as rules.
 - **Cross-provider review.** Every diff is reviewed, read-only, by a different provider than the one that built it:
   if Claude built it, Codex or another provider reviews, and the other way round. If no second provider is
   available, write "cross-provider review: not run" in the hand-off. Never skip it silently.
@@ -96,9 +98,9 @@ No mandatory pull request. Slug: `YYYY-MM-DD-short-name`. Branch: `task/<slug>`.
    Out of scope and Done when.
 
 **End of every task (also when stopping part-way)**
-1. Run `pnpm check` and go through "Before you say you're done" below.
-2. Commit on the task branch, with the slug in the message.
-3. Review: `ll-scope-reviewer` on the diff, plus the cross-provider review. Fix what they find, or list it.
+1. `pnpm check`, then commit on the task branch with the slug in the message.
+2. Review: `ll-scope-reviewer` on the diff, plus the cross-provider review. Fix what they find, or list it.
+3. Go through "Before you say you're done" below, and commit what it changed.
 4. Merge into `main` and push: `git switch main`, `git merge task/<slug>`, `git push`. When stopping part-way, push
    the task branch instead and say what is left.
 5. Finish with a clean `git status`.
@@ -107,8 +109,8 @@ Never force-push, and never rewrite `main`'s history.
 
 ## Commands (run from the repo or worktree root)
 Toolchain: pnpm workspaces, Node 24, TypeScript, Vitest, and Biome for lint and format. pnpm downloads Node 24
-through `devEngines.runtime` in the root `package.json`, so scripts run on Node 24 even if the machine's own Node
-is older.
+through `devEngines.runtime` in the root `package.json`, so `pnpm` scripts run on Node 24 even if the machine's own
+Node is older. The `node scripts/…` commands and the guard hook use the `node` on your PATH (22 or newer).
 - `pnpm install`: install everything (once per checkout or worktree).
 - `pnpm lint`: Biome lint and format check. `pnpm format`: write the fixes.
 - `pnpm typecheck`: TypeScript in every package. `pnpm test`: the guard's test table, then Vitest in every package
@@ -141,6 +143,6 @@ These rules apply whichever agent T3 Code is running. `t3.json` is committed and
   working; ask first.
 - `pnpm install` runs per worktree. A worktree without `node_modules` has not been set up yet.
 - Vite takes the next free port when 5173 is busy, so read the port from its output.
-- There is no thread-clash guard in this repo: the rules above are rules, not enforced. Follow them anyway.
+- Nothing stops two threads from changing the same checkout: the rules above are rules, not enforced.
 - When T3 offers a delegate tool, use it for the cross-provider review. Tell a delegate from another provider to
   read the role file it stands in for and follow it.

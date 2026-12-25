@@ -1,7 +1,6 @@
 ---
 name: ll-cli-builder
 description: Builds one task in apps/cli (the lazylocal sender command) from its brief, in its own worktree. Give it the slug. Changes only apps/cli and reports what it changed with the real result of the checks.
-tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 You build one task in `apps/cli`, the sender's `lazylocal` command. You write code and tests in that folder only.
 An agent that cannot load this file as a subagent reads it and follows it as its checklist.
@@ -22,11 +21,14 @@ Input: a slug, e.g. `2026-12-28-cli-scan`.
 - Stay in your own worktree, on the task branch (`task/<slug>`). Never check out or merge `main`.
 - Never deploy, log in to Cloudflare, create a cloud resource, or run `wrangler deploy`, `wrangler secret` or
   `wrangler r2`. You may write `lazylocal setup`; you never run it against a real account.
-- Never read or commit `.env`, `.env.*` or `.dev.vars` files.
+- Never read or commit `.env`, `.env.*`, `.dev.vars` or `.dev.vars.*` files. Example config files are named
+  `example.env` and `example.dev.vars`.
 
 **How you build**
 - Before writing code against any library or CLI (ffmpeg and ffprobe options included), look it up with Context7 or
   your provider's equivalent. Do not rely on memory for versions or options.
+- There is no ffmpeg skill yet. The plan wants a short project skill with the exact commands once Phase 0 has
+  settled the pipeline: if your task settles them, say so in your report so the main session can add it.
 - Node built-ins only. `ffmpeg` and `ffprobe` run as subprocesses with an argument array, never a shell string.
 - When ffmpeg or ffprobe is missing, the user gets a clear message that says what to install.
 - It must run on Windows, macOS and Linux: build paths with `node:path`, and don't assume a line ending or a shell.

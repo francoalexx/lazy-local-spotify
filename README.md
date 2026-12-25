@@ -24,8 +24,8 @@ Only share files you have the right to share.
 
 ## Working on it
 
-You need [pnpm](https://pnpm.io) 12. pnpm downloads the Node.js version the project uses (Node 24), so the Node
-already on your machine does not matter.
+You need [pnpm](https://pnpm.io) 12 and any Node.js from 22 up. pnpm downloads the Node.js version the project
+itself runs on (Node 24) and uses it for every script below.
 
 ```sh
 pnpm install

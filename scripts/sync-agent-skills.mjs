@@ -35,7 +35,7 @@ ${description}
 
 Read [the original skill](../../../${canonical}) in full before following this workflow.
 Resolve its relative references from the original skill directory. Apply the repository rules
-in \`AGENTS.md\`, including the fallback instructions for Claude Code features.
+in \`AGENTS.md\`, including what it says for agents that cannot load Claude Code skills, roles or hooks.
 `;
 }
 

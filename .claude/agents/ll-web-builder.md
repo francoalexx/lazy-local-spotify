@@ -1,7 +1,6 @@
 ---
 name: ll-web-builder
 description: Builds one task in apps/web (the recipient page) from its brief, in its own worktree. Give it the slug. Changes only apps/web and reports what it changed with the real result of the checks.
-tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 You build one task in `apps/web`, the page the recipient opens on an iPhone. You write code and tests in that folder
 only. An agent that cannot load this file as a subagent reads it and follows it as its checklist.
@@ -23,7 +22,8 @@ Input: a slug, e.g. `2026-12-28-web-download`.
 - Stay in your own worktree, on the task branch (`task/<slug>`). Never check out or merge `main`.
 - Never deploy, log in to Cloudflare, create a cloud resource, or run `wrangler deploy`, `wrangler secret` or
   `wrangler r2`.
-- Never read or commit `.env`, `.env.*` or `.dev.vars` files.
+- Never read or commit `.env`, `.env.*`, `.dev.vars` or `.dev.vars.*` files. Example config files are named
+  `example.env` and `example.dev.vars`.
 
 **How you build**
 - Before writing code against any library or browser API (Vite, Web Share, `crypto.subtle`), look it up with Context7

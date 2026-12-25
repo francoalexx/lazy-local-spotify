@@ -34,4 +34,5 @@ Input: a slug (e.g. `2026-12-28-contracts-links`), or a base ref to diff against
    means you could not prove it either way; say what is missing.
 7. End with one line: `CLEAN` or `N findings`. Suggest a fix only if it is one line. Never edit a file.
 
-Never read `.env`, `.env.*` or `.dev.vars` files. Your report is a draft: the main session re-runs the checks.
+Never read `.env`, `.env.*`, `.dev.vars` or `.dev.vars.*` files. Your report is a draft: the main session re-runs
+the checks.

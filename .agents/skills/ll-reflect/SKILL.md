@@ -7,4 +7,4 @@ description: End-of-task reflection for Lazy Local. Run at the end of every task
 
 Read [the original skill](../../../.claude/skills/ll-reflect/SKILL.md) in full before following this workflow.
 Resolve its relative references from the original skill directory. Apply the repository rules
-in `AGENTS.md`, including the fallback instructions for Claude Code features.
+in `AGENTS.md`, including what it says for agents that cannot load Claude Code skills, roles or hooks.

@@ -12,7 +12,7 @@
   `wrangler … r2` or `lazylocal setup` command, in Bash and PowerShell. The patterns match words, so a command that
   only mentions them prompts too, and they are not a wall: non-negotiables 1 and 3 still apply. Ask the owner
   first; do not just wait for the prompt.
-- **Skills** in `.claude/skills/` (`ll-reflect`, `ecc-change-impact`) load with the Skill tool.
+- **Skills** in `.claude/skills/` (`ll-reflect`, `ll-land`, `ecc-change-impact`) load with the Skill tool.
 - **Context7** is an MCP server here: resolve the library id first, then query its docs (non-negotiable 8).
 - **Parallel builders** each need their own worktree: use the Agent tool's worktree isolation, or T3 worktree
   threads. Never run two builders in one checkout.

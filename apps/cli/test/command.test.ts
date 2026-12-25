@@ -5,6 +5,8 @@ import { describe, expect, test } from 'vitest';
 import { makeAudio } from './media.ts';
 import { at, config, folder, home } from './sandbox.ts';
 
+const pack = { id: 'pk_00000000', title: 'A', folder: 'a' };
+
 describe('the command', () => {
   const main = fileURLToPath(new URL('../src/main.ts', import.meta.url));
   const lazylocal = (...args: string[]) =>
@@ -31,6 +33,8 @@ describe('the command', () => {
     [{ ffprobe: 'no-such-ffprobe' }, /"no-such-ffprobe" was not found\. Install FFmpeg/],
     [{ fmpeg: 'typo' }, /Cannot use the config file .*unknown setting: fmpeg/],
     [{ packs: [{ id: '../x' }] }, /"packs" must be a list/],
+    [{ packs: [pack, { ...pack, folder: 'b' }] }, /two packs have the id pk_00000000/],
+    [{ packs: [pack, { ...pack, id: 'pk_00000001', folder: 'a/' }] }, /two packs have the folder/],
   ])('fails with a clear message: %j', (settings, message) => {
     makeAudio(at('a.wav'));
     mkdirSync(home);

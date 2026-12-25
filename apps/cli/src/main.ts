@@ -8,6 +8,7 @@ const HELP = `Usage: lazylocal send <folder> [--config <file>]
 
 Turns the audio files in <folder> (.mp3, .m4a, .wav, .flac, .mp4) into tagged MP3s and a manifest in a local
 folder store. Your files are only read, never changed. Run it again after adding or removing files.
+Names that start with a dot and symbolic links are skipped.
 
 Options:
   --config <file>  the config file (default: ${DEFAULT_CONFIG_FILE})

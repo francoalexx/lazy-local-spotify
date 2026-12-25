@@ -1,4 +1,4 @@
-import { cpSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { BITRATE_KBPS, COVER_ART_MAX_PX, ID3_VERSION } from '@lazylocal/contracts';
 import { describe, expect, test } from 'vitest';
 import { audioPackets, ffprobe, makeAudio, readMp3 } from './media.ts';
@@ -93,6 +93,21 @@ describe('cover art', () => {
     makeAudio(at('a.wav'));
     cpSync(wide, at('folder.jpg'));
     cpSync(small, at('Cover.JPG'));
+    expect(await picture()).toEqual([100, 60]);
+  });
+
+  test('a folder called cover.jpg does not hide folder.jpg', async () => {
+    makeAudio(at('a.wav'));
+    mkdirSync(at('cover.jpg'));
+    cpSync(small, at('folder.jpg'));
+    expect(await picture()).toEqual([100, 60]);
+  });
+
+  // Windows lets only some users make a link to a file.
+  test.skipIf(process.platform === 'win32')('a link is not followed', async () => {
+    makeAudio(at('a.wav'));
+    symlinkSync(wide, at('cover.jpg'));
+    cpSync(small, at('folder.jpg'));
     expect(await picture()).toEqual([100, 60]);
   });
 

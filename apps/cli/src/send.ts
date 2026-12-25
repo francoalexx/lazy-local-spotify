@@ -17,6 +17,7 @@ import { convert, findCover, type Probe, probe, requireTools } from './audio.ts'
 import {
   cachedMp3,
   cacheKey,
+  cameFrom,
   type Finished,
   hasHash,
   type Inputs,
@@ -24,11 +25,11 @@ import {
   remember,
   restore,
 } from './cache.ts';
-import { loadConfig, newPack, saveConfig } from './config.ts';
+import { addPack, findPack, loadConfig, newPack } from './config.ts';
 import { nameTracks } from './filenames.ts';
 import { isMissing, mapLimit, messageOf, sha256File, writeAtomic } from './files.ts';
 import { scan } from './scan.ts';
-import { chooseTags, type Tags } from './tags.ts';
+import { chooseTags } from './tags.ts';
 
 // Half the cores and never more than four, so the computer stays usable.
 const CONCURRENCY = Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2)));
@@ -64,32 +65,12 @@ interface Source extends Inputs {
   info: Probe;
 }
 
-/** Equal for a source and a track in the manifest when the track can have come from that source. */
-const matchKey = (sourceSha256: string, tags: Tags, hasCoverArt: boolean): string =>
-  JSON.stringify([
-    sourceSha256,
-    tags.title,
-    tags.artist,
-    tags.album,
-    tags.trackNumber,
-    hasCoverArt,
-  ]);
-
 async function readManifest(file: string): Promise<Manifest | undefined> {
   try {
     return ManifestSchema.parse(JSON.parse(await readFile(file, 'utf8')));
   } catch (error) {
     if (isMissing(error)) return undefined;
     throw new Error(`Cannot read the pack's manifest ${file}: ${messageOf(error)}`);
-  }
-}
-
-async function hasSize(file: string, size: number): Promise<boolean> {
-  try {
-    return (await stat(file)).size === size;
-  } catch (error) {
-    if (isMissing(error)) return false;
-    throw error;
   }
 }
 
@@ -118,7 +99,7 @@ export async function send(
     throw new Error(`No .mp3, .m4a, .wav, .flac or .mp4 file in ${folder}. Nothing was changed.`);
   }
 
-  const known = config.packs.find((pack) => path.relative(pack.folder, folder) === '');
+  const known = findPack(config, folder);
   const pack = known ?? newPack(folder);
   const manifestFile = path.join(store, manifestKey(pack.id));
   const previous = await readManifest(manifestFile);
@@ -154,20 +135,15 @@ export async function send(
   const inManifest = previous?.pipeline.version === PIPELINE_VERSION ? previous.tracks : [];
   /** The track in the manifest that came from this source, if there can be no doubt about it. */
   function findStored(source: Source): Track | undefined {
-    const wanted = matchKey(source.sourceSha256, source.tags, source.cover !== undefined);
-    const [track, ...others] = inManifest.filter(
-      (candidate) => matchKey(candidate.sourceSha256, candidate, candidate.hasCoverArt) === wanted,
-    );
-    const rivals = [...sources.values()].filter(
-      ({ sourceSha256, tags, cover }) =>
-        matchKey(sourceSha256, tags, cover !== undefined) === wanted,
-    );
-    return others.length === 0 && rivals.length === 1 ? track : undefined;
+    const [track, ...others] = inManifest.filter((candidate) => cameFrom(candidate, source));
+    if (!track || others.length > 0) return undefined;
+    const rivals = [...sources.values()].filter((other) => cameFrom(track, other));
+    return rivals.length === 1 ? track : undefined;
   }
 
   let converted = 0;
   async function finish(key: string, source: Source, file: string): Promise<Finished> {
-    const cached = await recall(cache, key);
+    const cached = await recall(cache, key, source);
     if (cached) return cached;
     const stored = findStored(source);
     const restored =
@@ -189,6 +165,15 @@ export async function send(
         sizeBytes: (await stat(output)).size,
         hasCoverArt: cover !== undefined,
       };
+      // The cache must not tie the old hash to what ffmpeg read.
+      if ((await sha256File(path.join(folder, file))) !== sourceSha256) {
+        throw new Error('It changed during the send. Send again');
+      }
+      if (cover && 'file' in cover && (await sha256File(cover.file)) !== cover.sha256) {
+        throw new Error(
+          `${path.basename(cover.file)} beside it changed during the send. Send again`,
+        );
+      }
       const mp3 = cachedMp3(cache, finished.sha256);
       // Another source may have given the same MP3 already.
       if (!(await hasHash(mp3, finished.sha256))) await rename(output, mp3);
@@ -211,14 +196,6 @@ export async function send(
   }
   const finished = results.filter((result) => result !== undefined);
 
-  // The id is saved first: a run that stops after this line is picked up by the next one.
-  if (!known) await saveConfig(configFile, { ...config, packs: [...config.packs, pack] });
-  for (const { sha256, sizeBytes } of finished) {
-    const blob = path.join(store, blobKey(sha256));
-    if (await hasSize(blob, sizeBytes)) continue;
-    await writeAtomic(blob, (temporary) => copyFile(cachedMp3(cache, sha256), temporary));
-  }
-
   const tracks = nameTracks(finished, previous?.tracks ?? []);
   const sameTracks = isDeepStrictEqual(tracks, previous?.tracks);
   const manifest = ManifestSchema.parse({
@@ -235,6 +212,15 @@ export async function send(
     },
     tracks,
   } satisfies Manifest);
+
+  // Writing starts here, with a manifest that is known to be good. The id is saved first: a run that stops after this line is picked up by the next one.
+  if (!known) await addPack(configFile, pack);
+  for (const { sha256 } of finished) {
+    const blob = path.join(store, blobKey(sha256));
+    if (await hasHash(blob, sha256)) continue;
+    await writeAtomic(blob, (temporary) => copyFile(cachedMp3(cache, sha256), temporary));
+  }
+
   if (previous && isDeepStrictEqual({ ...manifest, generatedAt: previous.generatedAt }, previous)) {
     return { manifest: previous, manifestFile, converted, changed: false };
   }

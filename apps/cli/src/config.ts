@@ -27,6 +27,9 @@ const DEFAULTS: Config = { store: 'store', ffmpeg: 'ffmpeg', ffprobe: 'ffprobe',
 
 const isText = (value: unknown): boolean => typeof value === 'string' && value !== '';
 
+// path.relative knows that Windows ignores case. An id is compared as it is: it is always lower case.
+const isSame = (a: string, b: string): boolean => path.relative(a, b) === '';
+
 function check(config: Config): void {
   const unknown = Object.keys(config).filter((key) => !(key in DEFAULTS));
   if (unknown.length > 0) throw new Error(`unknown setting: ${unknown.join(', ')}`);
@@ -37,6 +40,11 @@ function check(config: Config): void {
     isPackId(String(pack?.id)) && isText(pack?.title) && isText(pack?.folder);
   if (!Array.isArray(config.packs) || !config.packs.every(isPack)) {
     throw new Error('"packs" must be a list of { "id": "pk_…", "title", "folder" }');
+  }
+  for (const key of ['id', 'folder'] as const) {
+    const values = config.packs.map((pack) => pack[key]);
+    const repeated = values.find((a, index) => values.findIndex((b) => isSame(a, b)) !== index);
+    if (repeated) throw new Error(`two packs have the ${key} ${repeated}`);
   }
 }
 
@@ -52,8 +60,18 @@ export async function loadConfig(file: string): Promise<Config> {
   }
 }
 
-export const saveConfig = (file: string, config: Config): Promise<void> =>
-  writeAtomic(file, (temporary) => writeFile(temporary, `${JSON.stringify(config, null, 2)}\n`));
+export const findPack = (config: Config, folder: string): Pack | undefined =>
+  config.packs.find((pack) => isSame(pack.folder, folder));
+
+/** Adds the pack to the file as it is now: another send, or the user, may have changed it during this one. */
+export async function addPack(file: string, pack: Pack): Promise<void> {
+  const config = await loadConfig(file);
+  if (findPack(config, pack.folder)) {
+    throw new Error(`Another send has just registered ${pack.folder}. Send again`);
+  }
+  const text = JSON.stringify({ ...config, packs: [...config.packs, pack] }, null, 2);
+  await writeAtomic(file, (temporary) => writeFile(temporary, `${text}\n`));
+}
 
 export function newPack(folder: string): Pack {
   const random = Array.from({ length: 8 }, () => randomInt(36).toString(36)).join('');

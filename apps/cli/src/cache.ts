@@ -28,6 +28,15 @@ export function cacheKey({ sourceSha256, tags, cover }: Inputs): string {
   return createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 }
 
+/** Whether a finished track can have come from these inputs. It cannot tell one cover file from another. */
+export const cameFrom = (track: Finished, { sourceSha256, tags, cover }: Inputs): boolean =>
+  track.sourceSha256 === sourceSha256 &&
+  track.title === tags.title &&
+  track.artist === tags.artist &&
+  track.album === tags.album &&
+  track.trackNumber === tags.trackNumber &&
+  track.hasCoverArt === (cover !== undefined);
+
 export const cachedMp3 = (cache: string, sha256: string): string =>
   path.join(cache, `${sha256}.mp3`);
 
@@ -49,7 +58,11 @@ export const remember = (cache: string, key: string, finished: Finished): Promis
   );
 
 /** `undefined` when there is no entry, or a damaged one. */
-export async function recall(cache: string, key: string): Promise<Finished | undefined> {
+export async function recall(
+  cache: string,
+  key: string,
+  inputs: Inputs,
+): Promise<Finished | undefined> {
   let text: string;
   try {
     text = await readFile(recordFile(cache, key), 'utf8');
@@ -64,7 +77,8 @@ export async function recall(cache: string, key: string): Promise<Finished | und
     return undefined;
   }
   const { data } = FinishedSchema.safeParse(record);
-  return data && (await hasHash(cachedMp3(cache, data.sha256), data.sha256)) ? data : undefined;
+  if (!data || !cameFrom(data, inputs)) return undefined;
+  return (await hasHash(cachedMp3(cache, data.sha256), data.sha256)) ? data : undefined;
 }
 
 /**

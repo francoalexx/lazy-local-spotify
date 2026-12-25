@@ -1,8 +1,31 @@
-import { cpSync, renameSync, rmSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { makeAudio } from './media.ts';
-import { at, home, run, small, snapshot, store, wide } from './sandbox.ts';
+import { at, blob, home, run, small, snapshot, store, wide } from './sandbox.ts';
+
+test('a blob with the right size and the wrong bytes is replaced', async () => {
+  makeAudio(at('a.wav'));
+  const file = blob((await run()).manifest.tracks[0]);
+  const right = readFileSync(file);
+  writeFileSync(file, Buffer.alloc(right.length));
+  expect(await run()).toMatchObject({ converted: 0, changed: false });
+  expect(readFileSync(file).equals(right)).toBe(true);
+});
+
+test('a cache record that belongs to another source is not used', async () => {
+  makeAudio(at('a.wav'), { tone: 300 });
+  makeAudio(at('b.wav'), { tone: 500 });
+  const { manifest } = await run();
+  const cache = path.join(home, 'cache');
+  const [one = '', two = ''] = readdirSync(cache)
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => path.join(cache, name));
+  const text = readFileSync(one);
+  cpSync(two, one);
+  writeFileSync(two, text);
+  expect(await run()).toMatchObject({ converted: 2, changed: false, manifest });
+});
 
 describe('what makes a new MP3', () => {
   const hashes = (sent: Awaited<ReturnType<typeof run>>) =>

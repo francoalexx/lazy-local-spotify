@@ -29,6 +29,8 @@ describe('tags', () => {
       'Cafe\u0301.mp3',
       { title: 'Caf\u00e9', artist: 'Unknown Artist' },
     ],
+    [{}, 'sub/   .wav', { title: 'Untitled', artist: 'Unknown Artist' }],
+    [{ title: 'e\u0001\u0301' }, 'a.wav', { title: '\u00e9', artist: 'Unknown Artist' }],
   ])('%j and the file %s', (tags, file, expected) => {
     expect(chooseTags(tags, file)).toEqual({ ...none, ...expected });
   });
@@ -51,6 +53,8 @@ describe('filenames', () => {
     ['A', 'one  /  two', 'A - one two.mp3'],
     ['A', 'Wait. . .', 'A - Wait.mp3'],
     ['?', '?', '-.mp3'],
+    ['A', 'e/\u0301', 'A - \u00e9.mp3'],
+    ['.'.repeat(121), 'B', 'Untitled.mp3'],
   ])('%j and %j', (artist, title, expected) => {
     expect(names([track(artist, title)])).toEqual([expected]);
     expect(FilenameSchema.parse(expected)).toBe(expected);

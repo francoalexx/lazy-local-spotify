@@ -15,11 +15,12 @@ function cutToBytes(text: string, maxBytes: number): string {
 
 function stem(artist: string, title: string, maxBytes: number): string {
   const text = `${artist} - ${title}`
-    .normalize('NFC')
     .replace(/[/\\:*?"<>|\p{Cc}\p{Cs}]/gu, '')
+    .normalize('NFC') // after the line above, which can bring a letter and its accent together
     .replace(/\s+/g, ' ')
     .trim();
-  return cutToBytes(text, maxBytes).replace(/[. ]+$/, '');
+  // Nothing is left of a name that starts with 120 dots.
+  return cutToBytes(text, maxBytes).replace(/[. ]+$/, '') || 'Untitled';
 }
 
 /**

@@ -9,9 +9,9 @@ export interface Tags {
 
 const clean = (text = ''): string =>
   text
-    .normalize('NFC')
     .replace(/\s+/g, ' ')
     .replace(/\p{Cc}/gu, '')
+    .normalize('NFC')
     .trim();
 
 /** The plan's order, field by field: the source's tag, then `Artist - Title.ext`, then the fallback. */
@@ -27,7 +27,7 @@ export function chooseTags(sourceTags: Record<string, string>, file: string): Ta
   // "3" or "3/12"
   const trackNumber = Number(/^\d{1,9}(?!\d)/.exec(tag('track'))?.[0] ?? 0);
   return {
-    title: tag('title') || nameTitle || name,
+    title: tag('title') || nameTitle || name || 'Untitled',
     artist: tag('artist') || nameArtist || 'Unknown Artist',
     album: tag('album') || null,
     trackNumber: trackNumber || null,

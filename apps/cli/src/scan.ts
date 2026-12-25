@@ -8,6 +8,7 @@ export async function scan(folder: string): Promise<string[]> {
   const found: string[] = [];
   async function visit(relative: string): Promise<void> {
     for (const entry of await readdir(path.join(folder, relative), { withFileTypes: true })) {
+      // Hidden means a name that starts with a dot. Node cannot see the Windows attribute.
       if (entry.name.startsWith('.')) continue;
       const file = path.posix.join(relative, entry.name);
       // A symbolic link is neither a directory nor a file here, so it is skipped.

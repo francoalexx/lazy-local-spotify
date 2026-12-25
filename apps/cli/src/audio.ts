@@ -98,7 +98,9 @@ export async function findCover(source: string, info: Probe): Promise<Cover | un
   if (embedded) return { stream: embedded.index };
 
   const folder = path.dirname(source);
-  const names = await readdir(folder);
+  // Regular files only: no folder, and no link to a picture somewhere else.
+  const entries = await readdir(folder, { withFileTypes: true });
+  const names = entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
   for (const wanted of ['cover.jpg', 'folder.jpg', 'front.jpg']) {
     const name = names.find((candidate) => candidate.toLowerCase() === wanted);
     if (!name) continue;

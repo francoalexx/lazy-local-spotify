@@ -62,6 +62,29 @@ const CASES = [
   ],
   ['code in a line of text does not open a block', `${F}js${F} is code\n${wide}`, ['2 wide']],
   ['a tilde fence may have backticks after it', `~~~ \`a\`\n${wide}\n~~~\n${wide}`, ['4 wide']],
+  [
+    'a quoted block ends where the quote ends',
+    `> ${F}\n${wide}\n> ${F}\n> code\n> ${F}`,
+    ['2 wide'],
+  ],
+  ['a quoted block ends at an empty line', `> ${F}\n\n${wide}`, ['3 wide']],
+  ['a block in a list item ends where the item ends', `- ${F}\n  code\n${wide}`, ['3 wide']],
+  ['an empty line does not end a block in a list item', `- ${F}\n\n  ${wide}\n  ${F}`, []],
+  [
+    'a block in a nested list works',
+    `- a\n  - b\n    ${F}\n    ${wide}\n    ${F}\n${wide}`,
+    ['6 wide'],
+  ],
+  [
+    'a quoted fence does not close a block that is not quoted',
+    `${F}\n> ${F}\n${wide}\n${F}\n${wide}`,
+    ['5 wide'],
+  ],
+  [
+    'a stray carriage return does not stop the check',
+    `a\rb\n${F}\n${wide}\rb\n${F}\n${wide}`,
+    ['5 wide'],
+  ],
   ['a block that is never closed is reported', `text\n${F}\n${wide}`, ['2 open']],
 ];
 
@@ -109,10 +132,12 @@ describe('the command', () => {
     assert.match(stdout, /^1 Markdown files are wrapped at 120 columns\./);
   });
 
-  test('with no file named, it checks the repo, which passes', () => {
+  test('with no file named, it checks the repo, which passes', (t) => {
     const { status, stdout, stderr } = run([]);
     assert.equal(status, 0, stderr);
-    assert.match(stdout, /^\d+ Markdown files are wrapped at 120 columns\./);
+    // A downloaded archive has no git to list the files, and `pnpm check` still has to pass there.
+    if (stdout.startsWith('Skipped:')) return t.skip('not a git checkout');
+    assert.match(stdout, /^[1-9]\d* Markdown files are wrapped at 120 columns\./);
   });
 
   test('the copied skill has wide lines, and only naming it checks it', () => {

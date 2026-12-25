@@ -6,8 +6,9 @@
 // This is not a Markdown parser. What it takes those three to be:
 // - a table row starts with a pipe, so write tables with their outer pipes;
 // - frontmatter starts with `---` on the first line and ends at the next `---` line;
-// - a code block opens with three or more backticks or tildes, alone or after quote marks or one list marker, and
-//   closes with a fence of the same kind that is at least as long. An indented code block is not one.
+// - a code block opens with three or more backticks or tildes, alone or after quote marks or one list marker. It
+//   closes with a fence of the same kind that is at least as long, or where what it sits in ends: at a line with
+//   fewer quote marks, or with less indentation than the block has. An indented code block is not one.
 // A code block that is never closed is reported, because nothing after it would be checked.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -21,11 +22,11 @@ const KEPT_AS_COPIED = ['.claude/skills/ecc-change-impact/SKILL.md'];
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-const QUOTE_MARKS = String.raw`(?:\s*>)*\s*`;
-const LIST_MARKER = String.raw`(?:(?:[-*+]|\d+[.)])\s+)?`;
-const OPENING_FENCE = new RegExp(`^${QUOTE_MARKS}${LIST_MARKER}(\`{3,}|~{3,})(.*)$`);
-const CLOSING_FENCE = new RegExp(`^${QUOTE_MARKS}(\`{3,}|~{3,})\\s*$`);
-const TABLE_ROW = new RegExp(`^${QUOTE_MARKS}\\|`);
+// A line in three parts: its quote marks, its indentation, and the rest.
+// The `s` flag: a stray carriage return in a line is part of the line.
+const PARTS = /^((?:[ \t]*>[ ]?)*)([ \t]*)(.*)$/s;
+const LIST_MARKER = /^(?:[-*+]|\d+[.)])[ \t]+/;
+const FENCE = /^(`{3,}|~{3,})(.*)$/s;
 
 /** What is wrong in one Markdown text, as `{ line, problem }`. */
 function problemsIn(text) {
@@ -40,19 +41,37 @@ function problemsIn(text) {
   lines.forEach((line, index) => {
     if (index <= frontmatterEnd) return;
 
+    const [, quoteMarks, indentation, rest] = line.match(PARTS);
+    const depth = quoteMarks.split('>').length - 1;
+    const indent = indentation.length;
+
     if (fence) {
-      const marker = line.match(CLOSING_FENCE)?.[1];
-      if (marker && marker[0] === fence.marker[0] && marker.length >= fence.marker.length)
-        fence = null;
-      return;
+      const inside = depth >= fence.depth && (rest === '' || indent >= fence.indent);
+      if (inside) {
+        const closing = rest.match(FENCE);
+        if (
+          closing &&
+          depth === fence.depth &&
+          closing[1][0] === fence.marker[0] &&
+          closing[1].length >= fence.marker.length &&
+          !closing[2].trim()
+        ) {
+          fence = null;
+        }
+        return;
+      }
+      // The quote or the list item that held the block has ended, and the block with it.
+      fence = null;
     }
-    const opening = line.match(OPENING_FENCE);
+
+    const listMarker = rest.match(LIST_MARKER)?.[0] ?? '';
+    const opening = rest.slice(listMarker.length).match(FENCE);
     // After a backtick fence, a backtick means that the line is text with code in it, not a fence.
     if (opening && !(opening[1][0] === '`' && opening[2].includes('`'))) {
-      fence = { marker: opening[1], line: index + 1 };
+      fence = { marker: opening[1], line: index + 1, depth, indent: indent + listMarker.length };
       return;
     }
-    if (TABLE_ROW.test(line)) return;
+    if (rest.startsWith('|')) return;
 
     const width = [...line].length;
     if (width > LIMIT) {

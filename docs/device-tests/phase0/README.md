@@ -24,7 +24,7 @@ from an HTTPS address.
 
 ## 3. Deploy it (the owner's OK is needed first)
 
-Deployed on 2026-12-25 with the owner's OK. These commands log in to Cloudflare and put the page on the public internet.
+Deployed on 2026-12-25 with the owner's OK, and deleted the same day (step 4). These commands log in to Cloudflare and put the page on the public internet.
 
 ```
 pnpm --filter @lazylocal/worker exec wrangler login
@@ -38,6 +38,8 @@ pnpm --filter @lazylocal/worker exec wrangler deploy --config ../../docs/device-
 - Do not commit the address: it contains the name of your Cloudflare subdomain.
 
 ## 4. Delete it after the tests
+
+Done on 2026-12-25: the address answers 404, and the generated files are gone from the computer that made them.
 
 ```
 pnpm --filter @lazylocal/worker exec wrangler delete --config ../../docs/device-tests/phase0/wrangler.jsonc

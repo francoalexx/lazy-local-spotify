@@ -27,8 +27,9 @@ Input: a slug, e.g. `2026-12-28-cli-scan`.
 **How you build**
 - Before writing code against any library or CLI (ffmpeg and ffprobe options included), look it up with Context7 or
   your provider's equivalent. Do not rely on memory for versions or options.
-- There is no ffmpeg skill yet. The plan wants a short project skill with the exact commands once Phase 0 has
-  settled the pipeline: if your task settles them, say so in your report so the main session can add it.
+- There is no ffmpeg skill yet. The plan wants a short project skill with the exact commands, and Phase 0 has
+  confirmed the tags and the art size: if your task settles the commands, say so in your report so the main session
+  can add it.
 - Node built-ins only. `ffmpeg` and `ffprobe` run as subprocesses with an argument array, never a shell string.
 - When ffmpeg or ffprobe is missing, the user gets a clear message that says what to install.
 - It must run on Windows, macOS and Linux: build paths with `node:path`, and don't assume a line ending or a shell.

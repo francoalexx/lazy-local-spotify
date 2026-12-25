@@ -205,7 +205,7 @@ batch in the plan and the size the page already uses.
 
 - [x] The log is copied below.
 - [ ] The test files are deleted from the Spotify folder and from Recently Deleted.
-- [ ] The deployed page is deleted ([`phase0/README.md`](phase0/README.md), step 4).
+- [x] The deployed page is deleted ([`phase0/README.md`](phase0/README.md), step 4).
 
 ## Log
 

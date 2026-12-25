@@ -35,6 +35,7 @@ test.describe('saving', () => {
 
     await expect(heading(page)).toHaveText('Road trip');
     await expect.poll(() => downloads().length).toBe(3);
+    await expect(page.locator('#new-songs li', { hasText: 'Downloading' })).toHaveCount(3);
     held.resolve(undefined);
     await expect(status(page)).toHaveText('5 songs ready to save. 2 more after this.');
     expect(downloads()).toHaveLength(5);
@@ -55,10 +56,10 @@ test.describe('saving', () => {
       { isInsideTap: true, files: [1, 2, 3, 4, 5].map(song) },
       { isInsideTap: true, files: [6, 7].map(song) },
     ]);
-    expect(server.posts).toEqual([
-      [1, 2, 3, 4, 5].map((n) => server.hash(n)),
-      [6, 7].map((n) => server.hash(n)),
-    ]);
+    // The page says "All done" while the last post may still be on its way.
+    await expect
+      .poll(() => server.posts)
+      .toEqual([[1, 2, 3, 4, 5].map((n) => server.hash(n)), [6, 7].map((n) => server.hash(n))]);
 
     await page.reload();
     await expect(heading(page)).toHaveText('Road trip'); // the guide does not come back

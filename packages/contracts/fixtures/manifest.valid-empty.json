@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "packId": "pk_7f3k2m9x",
+  "title": "Road trip",
+  "revision": 1,
+  "generatedAt": "2026-12-25T18:04:11.250Z",
+  "pipeline": {
+    "version": 1,
+    "codec": "mp3",
+    "bitrateKbps": 320,
+    "id3": "2.3"
+  },
+  "tracks": []
+}

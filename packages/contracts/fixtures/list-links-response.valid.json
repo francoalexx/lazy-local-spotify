@@ -1,0 +1,18 @@
+{
+  "links": [
+    {
+      "id": "lk_1",
+      "label": "sis",
+      "createdAt": "2026-12-25T18:05:00Z",
+      "expiresAt": null,
+      "revokedAt": null
+    },
+    {
+      "id": "lk_12",
+      "label": "car",
+      "createdAt": "2026-12-25T18:06:00.123Z",
+      "expiresAt": "2027-01-25T00:00:00Z",
+      "revokedAt": "2026-12-31T09:30:00Z"
+    }
+  ]
+}

@@ -322,7 +322,7 @@ export function routeTests(makeStore: () => Storage, adminKey: string) {
     await Promise.all(reads);
     expect(new Set(made.map((link) => link.id)).size).toBe(20);
     expect(await list()).toHaveLength(21);
-  });
+  }, 20_000); // writers that collide wait up to 3 s before each new try
 
   test('saving again writes nothing', async () => {
     await publish();

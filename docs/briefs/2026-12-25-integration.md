@@ -47,6 +47,9 @@ No contract changes, and nothing is deployed.
 - **Links inside the built page's folder.** `lazylocal serve` reads the files of `apps/web/dist` as they are, also a
   file link that points elsewhere. The build puts none there, and only `/p/<id>` and `/assets/*` are served.
 - **A manifest damaged on the server.** `lazylocal send` stops on it and says so. It does not replace it.
+- **What the sender types is not hidden.** A share link given as an argument is refused, but `pnpm lazylocal` first
+  repeats the command line it was given, as pnpm does for every script (`pnpm --silent` does not), and the shell
+  keeps it in its history. A token typed alone, without the rest of its link, is taken as a label like any text.
 - **Node older than 24.14, run without pnpm.** A plain-http server is refused with a message: only from 24.14 can
   the proxy be switched off. pnpm runs the locked 24.24.0, so the documented way is not affected.
 
@@ -61,6 +64,9 @@ No contract changes, and nothing is deployed.
 - **Codex re-check of those fixes:** 3 findings, fixed. The proxy was still used on Windows when its variable was
   written in another case; a share link in `--label` was stored and listed; a link answer that broke off after a
   200 gave no hint. The other fixes were confirmed.
+- **Second Codex re-check:** those three confirmed. 2 more points: pnpm's echo of the command line and a token typed
+  alone (both under "Left on purpose"), and a label such as `mix#t=30` was refused: the guard now matches the shape
+  of a share link. That last change was not reviewed again.
 - **Each new test fails without its fix:** checked by taking the fix out, one at a time, and putting it back.
 - **The first two proxy fixes did not hold.** `http.setGlobalProxyFromEnv({})` leaves a proxy from the environment
   in place, also with only `no_proxy` in it: the setting counts only when it names a proxy. A copy of the

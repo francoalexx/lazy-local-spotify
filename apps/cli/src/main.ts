@@ -46,6 +46,9 @@ Exit codes: 0 done, 1 failed, 2 wrong usage.
 
 class UsageError extends Error {}
 
+/** A share link, alone or inside other text: `<server>/p/<pack id>#t=<token>`. */
+const SHARE_LINK = /\/p\/[^/#\s]+#t=/;
+
 function wholeNumber(
   text: string | undefined,
   name: string,
@@ -63,7 +66,7 @@ function wholeNumber(
 async function run(): Promise<void> {
   // Before anything reads the arguments: the part after # is the recipient's secret. It is not repeated in a message,
   // sent anywhere or kept in a label.
-  if (process.argv.slice(2).some((argument) => argument.includes('#t='))) {
+  if (process.argv.slice(2).some((argument) => SHARE_LINK.test(argument))) {
     throw new UsageError(
       'That is a share link. Give the folder you sent or the pack id (pk_…), and keep the link out of a label',
     );

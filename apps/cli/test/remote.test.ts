@@ -186,6 +186,8 @@ describe('the command, with a server', () => {
       expect(refused.stdout + refused.stderr).not.toContain(token);
     }
     expect(readFileSync(onServer(linksKey(packId)), 'utf8')).toBe(kept);
+    // A label that only looks a little like one is a label.
+    expect((await lazylocal('link', folder, '--label', 'mix#t=30')).stdout).toMatch(/^lk_4, /);
   });
 
   test('a proxy from the environment does not get the admin key', async () => {

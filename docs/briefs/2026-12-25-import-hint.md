@@ -17,7 +17,10 @@
 
 ## Done when
 
-- [ ] The hint shows in the opened list, and the page's accessibility tests (light and dark) pass with it there.
-- [ ] `pnpm check` passes
+- [x] The hint shows in the opened list, and the page's accessibility tests (light and dark) pass with it there.
+- [x] `pnpm check` passes
 
 ## Notes for the hand-off
+
+- `ll-scope-reviewer`: no findings. Cross-provider review by Codex: no findings.
+- Not seen on a real iPhone. The steps come from what the owner did in Phase 0.

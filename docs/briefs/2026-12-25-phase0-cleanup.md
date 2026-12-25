@@ -26,8 +26,13 @@
 
 ## Done when
 
-- [ ] The diff of `packages/contracts` holds comment lines only, and `ll-contract-guard` agrees.
-- [ ] The page's address no longer serves it.
-- [ ] `pnpm check` passes
+- [x] The diff of `packages/contracts` holds comment lines only, and `ll-contract-guard` agrees.
+- [x] The page's address no longer serves it.
+- [x] `pnpm check` passes
 
 ## Notes for the hand-off
+
+- `ll-contract-guard`, `ll-scope-reviewer` and the cross-provider review by Codex: no findings.
+- Seen along the way, not fixed here: the page test "first visit: the guide, then two batches, then nothing new"
+  expects three downloads at once, but the stub holds each for only 30 ms (`apps/web/test/stub.ts`). It failed once on
+  a busy machine and then passed 16 times in a row on its own.

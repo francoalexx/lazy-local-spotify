@@ -103,12 +103,12 @@ No mandatory pull request. Slug: `YYYY-MM-DD-short-name`. Branch: `task/<slug>`.
 2. Review: `ll-scope-reviewer` on the diff, plus the cross-provider review. Fix what they find, or list it.
 3. Go through "Before you say you're done" below, and commit what it changed.
 4. Land on `main`, from the task branch: `git fetch origin`, `git merge origin/main`, `pnpm install`, `pnpm check`,
-   commit whatever that left uncommitted, `git push -u origin HEAD` (when stopping part-way: stop here, and say what
-   is left), run CI on the branch (`gh workflow run ci.yml --ref task/<slug>`), and once that run passes for the
-   commit you are about to land, `git push origin HEAD:main`. Rejected as not a fast-forward: another task landed
-   first, so repeat from the fetch. Any other rejection: stop and report. After the push, `git switch main` and
-   `git pull --ff-only`. A `pnpm-lock.yaml` conflict in the merge: `pnpm install` rebuilds it from both sides; read
-   its diff, then `git add` it.
+   commit whatever that left uncommitted, `git push -u origin HEAD` (when stopping part-way: push even if the check
+   fails, stop here, and say what is left), run CI on the branch (`gh workflow run ci.yml --ref task/<slug>`), and
+   once that run passes for the commit you are about to land, `git push origin HEAD:main`. Rejected as not a
+   fast-forward: another task landed first, so repeat from the fetch. Any other rejection: stop and report. A
+   `pnpm-lock.yaml` conflict in the merge: `pnpm install` rebuilds it from both sides; read its diff, then
+   `git add` it. Last, when `main` has the commit: `git switch main` and `git pull --ff-only`.
 5. Finish with a clean `git status`.
 
 A finished task lands with the `ll-land` skill: it holds the order and the checks for steps 2 to 5. Never
@@ -155,8 +155,8 @@ These rules apply whichever agent T3 Code is running. `t3.json` is committed and
   `pnpm dev`, Lint = `pnpm lint`, Test = `pnpm test`.
 - **Worktree thread:** the thread's branch stands in for `task/<slug>`. Never check out `main` there (it is checked out
   in the main checkout), and give reviewers `origin/main` as the base. Instead of start step 2: `git fetch origin`,
-  `git merge --ff-only origin/main`. End step 4 is the same, with the thread's branch as the CI ref, up to the push
-  to `main`, and stops there: the main checkout catches up with `git pull --ff-only`.
+  `git merge --ff-only origin/main`. End step 4 is the same, with the thread's branch as the CI ref, except for
+  its last sentence: there is no `git switch main` here, and the main checkout catches up with `git pull --ff-only`.
 - **Local thread:** all local threads share one checkout. Do not switch branches while another thread may be
   working; ask first. Nothing enforces this: it is a rule, not a guard.
 - `pnpm install` runs per worktree. Vite takes the next free port when 5173 is busy: read the port from its output.

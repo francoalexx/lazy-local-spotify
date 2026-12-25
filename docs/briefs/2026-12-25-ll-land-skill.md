@@ -28,10 +28,32 @@
 - [x] `.claude/skills/ll-land/SKILL.md` exists and is under about 40 lines.
 - [x] `AGENTS.md`, `CLAUDE.md` and `CONTEXT.md` name it, and `node scripts/sync-agent-skills.mjs --check` passes.
 - [ ] `pnpm check` passes, and CI passes on the branch for the commit that lands.
-- [ ] `ll-scope-reviewer` and a cross-provider review (Codex, through T3's delegate tool, told to read the brief and
+- [x] `ll-scope-reviewer` and a cross-provider review (Codex, through T3's delegate tool, told to read the brief and
   to review read-only) have run, and their findings are fixed or listed.
 - [ ] The task is landed on `main` by following the new skill, and `ll-reflect` ran before the merge.
 
 ## Notes for the hand-off
 
-(Filled in while landing.)
+- **Reviews, first round** (on the first commit). `ll-scope-reviewer`: 4 findings. Cross-provider review by Codex:
+  5 findings. They overlap, and all are taken up in the skill:
+  - It listed the landing sequence and added a git command of its own (both). The list and the command are gone:
+    step 6 points to end step 4 and keeps only the judgment.
+  - "No commit follows the last one except the merge" went against the worktree steps, which commit what the install
+    and the check leave (both). Gone: a commit made after the run needs a new run.
+  - It read "Running under T3 Code" → Worktree thread as a full set of end-of-task steps (`ll-scope-reviewer`). It
+    now says that this replaces end step 4.
+  - A box such as "`pnpm check` passes, and CI passes" could let unfinished work through step 1 (Codex). A box may
+    now stay open only for what only the landing can show.
+  - The width check came before the Markdown that `ll-reflect` and the hand-off notes add (Codex). It is now the
+    last thing before the commit.
+  - The "reviewed again, or listed" rule ended before the landing steps (Codex). It now runs up to the commit that
+    lands.
+  - The boxes about CI and the landing are ticked before either has happened (both). Codex: leave them unticked and
+    report in the hand-off. `ll-scope-reviewer`: untick them when a check or a run fails. Taken: the second, with
+    the tick named for what it is, a claim about that commit. The brief is part of the commit that lands, so such a
+    box is ticked before the fact or never.
+- **Reviews, second round** (on the second commit). Codex checked the fixes again: five of the six points fixed, one
+  partly. The plain variant was told to leave a box about CI unticked only in step 6, after step 4 had ticked it.
+  That sentence moved to step 4.
+- **Not reviewed again:** that move, and what the landing itself adds to this brief and to the docs.
+  `ll-scope-reviewer` ran on the first commit only.

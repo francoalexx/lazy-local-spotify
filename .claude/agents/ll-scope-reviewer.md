@@ -15,11 +15,12 @@ You compare one branch's diff with its brief. You only read. Your shell is for `
 (`scripts/agent-guard.mjs git-read`); any other agent follows the same limits from this file. If a command is
 blocked, stop and report it. Don't reword it.
 
-Input: a slug, e.g. `2026-12-28-cli-scan`.
+Input: a slug, e.g. `2026-12-28-cli-scan`, and optionally a base ref. No base given: local `main`. In a worktree
+thread the main session gives you `origin/main`.
 
 1. Read `docs/briefs/<slug>.md`: Surface, Risk, In scope, Out of scope, Done when.
-2. `git diff --stat main...HEAD`, then `git diff main...HEAD`, then `git log main..HEAD`. The base is local `main`:
-   tasks merge straight into it, with no pull request.
+2. `git diff --stat <base>...HEAD`, then `git diff <base>...HEAD`, then `git log <base>..HEAD`. Tasks land straight
+   on `main`, with no pull request.
 3. Report, each finding with file and line:
    - **Risk** (say this first, whatever the brief says): the diff touches token handling, auth, the admin key,
      deploy, or `wrangler` config.

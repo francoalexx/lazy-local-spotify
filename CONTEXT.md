@@ -35,7 +35,10 @@ Name each task with a slug: `YYYY-MM-DD-short-name` (e.g. `2026-12-28-cli-scan`)
 
 ## Gates
 - Contracts are frozen before the three builders start (Phases 1 to 3).
-- Phase 0 picks the share-sheet batch size, or the zip fallback, before the page is built. If its tag and cover-art
-  test says so, the pipeline rules in the plan are updated first.
+- Phase 0 picks the share-sheet batch size, or the zip fallback. The page and the CLI may be built meanwhile
+  (owner's call, 2026-12-25), so the batch size, the ID3 version and the art size are each one constant. If Phase 0
+  picks the zip fallback or changes the tags, the plan is updated first and the affected code is reworked.
+- Integration (`lazylocal serve`, the page served by the Worker, the CLI's upload and link commands, the end-to-end
+  run) starts only when Phases 1 to 3 are merged.
 - Phase 4 starts only after the points under "Before Phase 4 starts" in the plan are settled.
 - Any deploy, Cloudflare login or cloud resource needs the owner's explicit OK in that session.

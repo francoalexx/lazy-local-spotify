@@ -137,8 +137,12 @@ Node is older. The `node scripts/…` commands and the guard hook use the `node`
 These rules apply whichever agent T3 Code is running. `t3.json` is committed and holds relative commands only.
 - **Project scripts:** Setup Worktree = `pnpm install` (runs by itself when T3 creates a worktree), Dev =
   `pnpm dev`, Lint = `pnpm lint`, Test = `pnpm test`.
-- **Worktree thread:** stay on the thread's branch. Never check out `main` there: it is checked out in the main
-  checkout. Skip the workflow's `git switch main` steps; the merge into `main` happens from the main checkout.
+- **Worktree thread:** stay on the thread's branch (it stands in for `task/<slug>`). Never check out `main` there:
+  it is checked out in the main checkout. Skip the workflow's `git switch main` steps. Start from `origin/main`
+  (`git fetch origin`) and give reviewers `origin/main` as the base. To land the work: `git fetch origin`,
+  `git merge origin/main`, `pnpm install`, `pnpm check`, then `git push origin HEAD:main`. Never force it: if the
+  push is rejected, another thread landed first, so repeat from the fetch. Fix a `pnpm-lock.yaml` conflict by
+  taking either side and running `pnpm install`. The main checkout catches up with `git pull --ff-only`.
 - **Local thread:** all local threads share one checkout. Do not switch branches while another thread may be
   working; ask first.
 - `pnpm install` runs per worktree. A worktree without `node_modules` has not been set up yet.

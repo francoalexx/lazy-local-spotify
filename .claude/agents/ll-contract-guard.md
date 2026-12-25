@@ -16,7 +16,8 @@ Your shell is for one plain command at a time: `git diff`, `git log`, `git show`
 writes (`--write`, `--fix`, `-u`, `--update`). In Claude Code a hook enforces this (`scripts/agent-guard.mjs check`);
 any other agent follows the same limits from this file. If a command is blocked, stop and report it. Don't reword it.
 
-Input: a slug (e.g. `2026-12-28-contracts-links`), or a base ref to diff against. The base is local `main`.
+Input: a slug (e.g. `2026-12-28-contracts-links`) and optionally a base ref to diff against. No base given: local
+`main`. In a worktree thread the main session gives you `origin/main`; use it wherever the steps say `main`.
 
 1. Read `docs/briefs/<slug>.md` if there is one, and `docs/plan.md` → Data contracts.
 2. `git diff --stat main...HEAD`, then `git diff main...HEAD -- packages/contracts`.

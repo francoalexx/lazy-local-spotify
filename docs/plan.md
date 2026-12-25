@@ -304,9 +304,12 @@ Gate: choose the batch size, or switch to the zip fallback. Update the pipeline 
 
 ### Phase 1: CLI, local only
 
-`lazylocal send` scans, converts, tags, hashes and writes the manifest to a local folder store. `lazylocal serve`
-runs the API from that folder. Tests generate tiny fixtures for every input format and assert codec, bitrate, ID3
-version and art with ffprobe; a second run must change nothing.
+`lazylocal send` scans, converts, tags, hashes and writes the blobs and the manifest to a local folder store, laid
+out with the same keys as the bucket. Tests generate tiny fixtures for every input format and assert codec, bitrate,
+ID3 version and art with ffprobe; a second run must change nothing.
+
+`lazylocal serve` is not part of this phase (decided 2026-12-25): it runs the Worker's API, which is Phase 2 code
+in another package. It is built in Integration, below.
 
 ### Phase 2: Worker and R2
 
@@ -317,6 +320,18 @@ revoke, expiry, hash mismatch on upload, and Range requests.
 
 Everything under "The page", tested at phone size with the share call stubbed, then on a real iPhone with a scripted
 checklist.
+
+### Integration: one local flow
+
+Starts when Phases 1 to 3 are merged. It is the one step that touches more than one package, so the main session
+does it, not a single builder.
+
+- `lazylocal serve` runs the Worker's API in Node against the local folder store.
+- The Worker serves the built page as its static assets, and `GET /p/:packId` returns it.
+- The CLI's remote side: `lazylocal send` uploads what is new through the admin API, and the link commands create,
+  list and revoke links. No earlier phase covers these; they are tested against `lazylocal serve`.
+- One automated end-to-end run with no Cloudflare account: send a folder, serve it, open the page at phone size
+  with the share call stubbed, and check the saved ledger.
 
 ### Phase 4: general-use packaging and hardening
 

@@ -22,9 +22,9 @@
 
 ## Done when
 
-- [ ] Every result in the checklist comes from the log or the owner's answers; the rest says "not noted" or "not run".
-- [ ] The plan, `CONTEXT.md` and the constants name the same batch size, ID3 version and art size.
-- [ ] `pnpm check` passes
+- [x] Every result in the checklist comes from the log or the owner's answers; the rest says "not noted" or "not run".
+- [x] The plan, `CONTEXT.md` and the constants name the same batch size, ID3 version and art size.
+- [x] `pnpm check` passes
 
 ## Notes for the hand-off
 

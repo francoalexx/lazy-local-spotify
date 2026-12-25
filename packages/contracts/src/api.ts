@@ -7,7 +7,7 @@ import { z } from './zod.ts';
 
 // Every JSON body in docs/plan.md, API. A route that is not named here has no JSON body.
 
-/** `GET /api/v1/packs/:packId/manifest` */
+/** `GET /api/v1/packs/:packId/manifest`, and the same path under `/api/v1/admin`. */
 export const GetManifestResponseSchema = ManifestSchema;
 export type GetManifestResponse = z.infer<typeof GetManifestResponseSchema>;
 
@@ -49,7 +49,7 @@ export const ErrorCodeSchema = z.enum([
 ]);
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
 
-/** The body of every error. Decide on `code`; `message` is for people. */
+/** The body of every error but the plan's two bare 404s for the sender. Decide on `code`; `message` is for people. */
 export const ErrorResponseSchema = z.strictObject({
   error: z.strictObject({ code: ErrorCodeSchema, message: z.string().min(1) }),
 });

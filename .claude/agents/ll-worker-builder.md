@@ -31,8 +31,9 @@ Input: a slug, e.g. `2026-12-28-worker-links`.
   tests.
 - Tests run in the Workers runtime with local R2, never against a real account. They use the fixtures in
   `packages/contracts` and cover auth, revoke, expiry, a hash mismatch on upload, and Range requests.
-- An unknown pack and a wrong token both return `401 invalid_token`. `link_revoked` and `link_expired` are returned
-  only when the token matches a known link.
+- For a recipient, an unknown pack and a wrong token both return `401 invalid_token`. `link_revoked` and `link_expired`
+  are returned only when the token matches a known link. On the admin routes, check the admin key before anything else:
+  only the right key may learn, through a `404`, that a pack or blob does not exist.
 - Only token hashes are stored. Tokens and the admin key never appear in logs, errors or URLs.
 - The plan lists R2's checksum check on `put` as unverified. Confirm it against current Cloudflare docs before
   relying on it; if it does not hold, say so and stop on that point.

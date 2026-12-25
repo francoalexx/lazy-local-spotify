@@ -168,19 +168,24 @@ describe('the command, with a server', () => {
     expect(missing).toMatchObject({ status: 1, stdout: '' });
     expect(missing.stderr).toMatch(/^The pack has no link lk_9/);
 
-    // A share link in place of the folder or the id is refused without repeating its secret.
+    // A share link in place of the folder or the id, or in a label, is refused without repeating its secret.
     const link = sent.stdout.trim().split('\n').pop() ?? '';
-    const token = parseShareLink(link)?.token ?? 'no token';
+    const { token = 'no token', packId = '' } = parseShareLink(link) ?? {};
+    const kept = readFileSync(onServer(linksKey(packId)), 'utf8');
     for (const args of [
       ['links', link],
       ['revoke', folder, link],
       ['send', link],
+      ['link', folder, '--label', link],
+      ['link', folder, `--label=${link}`],
+      ['links', folder, `--${link}`],
     ]) {
       const refused = await lazylocal(...args);
-      expect(refused.status, args[0]).toBe(2);
+      expect(refused.status, args.join(' ').replace(token, '…')).toBe(2);
       expect(refused.stderr).toMatch(/^That is a share link/);
       expect(refused.stdout + refused.stderr).not.toContain(token);
     }
+    expect(readFileSync(onServer(linksKey(packId)), 'utf8')).toBe(kept);
   });
 
   test('a proxy from the environment does not get the admin key', async () => {
@@ -198,11 +203,18 @@ describe('the command, with a server', () => {
     });
     await new Promise<void>((resolve) => proxy.listen(0, '127.0.0.1', resolve));
     const { port } = proxy.address() as AddressInfo;
-    const env: NodeJS.ProcessEnv = { ...process.env, HTTP_PROXY: `http://127.0.0.1:${port}` };
-    for (const name of ['http_proxy', 'NO_PROXY', 'no_proxy', 'NODE_USE_ENV_PROXY'])
-      delete env[name];
-    // With Node's own proxy support switched on, and with only the variable set.
-    for (const more of [{ NODE_USE_ENV_PROXY: '1' }, {}]) {
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    for (const name of Object.keys(env)) {
+      if (/^(https?_proxy|no_proxy|node_use_env_proxy)$/i.test(name)) delete env[name];
+    }
+    const address = `http://127.0.0.1:${port}`;
+    // With Node's own proxy support switched on, with only the variable set, and with the variable in another case,
+    // which is the same variable on Windows.
+    for (const more of [
+      { NODE_USE_ENV_PROXY: '1', HTTP_PROXY: address },
+      { HTTP_PROXY: address },
+      { NODE_USE_ENV_PROXY: '1', Http_Proxy: address },
+    ]) {
       const listed = await lazylocal.with({ ...env, ...more })('links', folder);
       expect(listed).toMatchObject({ status: 0, stderr: '' });
       expect(listed.stdout).toMatch(/^lk_1 /);
@@ -381,6 +393,20 @@ describe('a server with a problem', () => {
     );
     expect(once.seen).toHaveLength(1);
     await once.close();
+
+    // The link is made, and the answer with its address breaks off half-way.
+    const cut = createServer((_, response) => {
+      response.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': 500 });
+      response.write('{"id":"lk_1","url":"http://127.0.0.1/p/pk_00000000#t=', () =>
+        response.destroy(),
+      );
+    });
+    await new Promise<void>((resolve) => cut.listen(0, '127.0.0.1', resolve));
+    const broken = new Remote(`http://127.0.0.1:${(cut.address() as AddressInfo).port}`, 'the-key');
+    await expect(broken.createLink('pk_00000000', link)).rejects.toThrow(
+      /made a link, but its answer broke off, so the link's address is lost\. `lazylocal links` shows it/,
+    );
+    await new Promise((resolve) => cut.close(resolve));
 
     // A refusal is certain: no link was made, so nothing points to `lazylocal links`.
     const refusing = await failing([401]);

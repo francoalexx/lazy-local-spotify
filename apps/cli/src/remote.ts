@@ -28,12 +28,14 @@ export class Remote {
   constructor(origin: string, adminKey: string, waits = RETRY_WAITS_MS) {
     this.origin = origin;
     // Plain http is this computer only. A proxy from the environment would get the admin key as plain text, so this
-    // process, which talks to nothing else, uses none. An empty setting changes nothing: every host has to be let past.
+    // process, which talks to nothing else, uses none.
     if (origin.startsWith('http:')) {
       // Without it, the proxy could not be switched off: better no request than that one.
       if (!http.setGlobalProxyFromEnv)
         throw new Error('A plain http server needs Node 24.14 or newer');
-      http.setGlobalProxyFromEnv({ ...process.env, no_proxy: '*', NO_PROXY: '*' });
+      // The setting counts only if it names a proxy, and the environment's own name for one can be in any case on
+      // Windows. So it names one that nothing listens on, and lets every host past it.
+      http.setGlobalProxyFromEnv({ http_proxy: 'http://127.0.0.1:9', no_proxy: '*' });
     }
     this.#adminKey = adminKey;
     this.#waits = waits;
@@ -79,7 +81,14 @@ export class Remote {
       },
     );
     if (response.status === 404) throw this.#noPack(packId);
-    return CreateLinkResponseSchema.parse(await response.json());
+    try {
+      return CreateLinkResponseSchema.parse(await response.json());
+    } catch (cause) {
+      // The address is only in this answer, and the server keeps no copy of it.
+      const lost = `${this.origin} made a link, but its answer broke off, so the link's address is lost`;
+      const hint = '`lazylocal links` shows it: revoke it and make a new one';
+      throw new Error(`${lost}. ${hint}`, { cause });
+    }
   }
 
   /** False when the pack has no such link. */

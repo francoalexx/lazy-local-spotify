@@ -58,10 +58,15 @@ No contract changes, and nothing is deployed.
   the hint after a failed link request, uploads that went on after a failure, a broken socket on a read fault,
   `/index.html` and other paths, both test gaps. Already fixed by then: the config error text. Listed above: the
   config lock and the Windows mode.
+- **Codex re-check of those fixes:** 3 findings, fixed. The proxy was still used on Windows when its variable was
+  written in another case; a share link in `--label` was stored and listed; a link answer that broke off after a
+  200 gave no hint. The other fixes were confirmed.
 - **Each new test fails without its fix:** checked by taking the fix out, one at a time, and putting it back.
-- **The first proxy fix did nothing.** `http.setGlobalProxyFromEnv({})` leaves a proxy from the environment in
-  place, also with only `no_proxy` in it. What works, for `fetch` and for `http`, with `127.0.0.1`, `localhost` and
-  `[::1]`: the environment's own values plus `no_proxy: '*'`. Tried by hand on Node 24.24.0, and now a test.
+- **The first two proxy fixes did not hold.** `http.setGlobalProxyFromEnv({})` leaves a proxy from the environment
+  in place, also with only `no_proxy` in it: the setting counts only when it names a proxy. A copy of the
+  environment plus `no_proxy: '*'` works, except on Windows when the variable is spelled `Http_Proxy`. What holds,
+  for `fetch` and for `http`, with `127.0.0.1`, `localhost` and `[::1]`: a proxy address of its own that nothing
+  listens on, plus `no_proxy: '*'`. Tried by hand on Node 24.24.0, and now a test with three environments.
 - **Context7 lookups:** Workers static assets and `env.ASSETS.fetch`, the vitest pool and assets, wrangler's
   `createTestHarness`, Node streams, `http` and its proxy support, Playwright as a library.
 - **For the owner, not decided here:** the config file now holds `server` and `adminKey`; the first send to a server

@@ -61,6 +61,13 @@ function wholeNumber(
 }
 
 async function run(): Promise<void> {
+  // Before anything reads the arguments: the part after # is the recipient's secret. It is not repeated in a message,
+  // sent anywhere or kept in a label.
+  if (process.argv.slice(2).some((argument) => argument.includes('#t='))) {
+    throw new UsageError(
+      'That is a share link. Give the folder you sent or the pack id (pk_…), and keep the link out of a label',
+    );
+  }
   let parsed: ReturnType<typeof readArguments>;
   try {
     parsed = readArguments();
@@ -73,10 +80,6 @@ async function run(): Promise<void> {
     return;
   }
   const [command, ...rest] = positionals;
-  // Not repeated in the message, and sent nowhere: the part after # is the recipient's secret.
-  if (positionals.some((argument) => argument.includes('#t='))) {
-    throw new UsageError('That is a share link. Give the folder you sent, or the pack id (pk_…)');
-  }
   const take = (count: number, usage: string): string[] => {
     if (rest.length !== count) throw new UsageError(`Usage: lazylocal ${usage}`);
     return rest;

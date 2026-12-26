@@ -289,19 +289,17 @@ button:disabled {
 /* Set-up guide */
 
 .steps {
+  display: grid;
+  gap: 1.1rem;
   margin: 1.1rem 0 0;
   counter-reset: step;
 }
 
 .steps li {
   position: relative;
-  padding: 1.1rem 0 1.1rem calc(var(--icon) + 14px);
+  padding: 1.1rem 0 0 calc(var(--icon) + 14px);
   border-top: 1px solid var(--line);
   counter-increment: step;
-}
-
-.steps li:last-child {
-  padding-bottom: 0;
 }
 
 .steps li::before {

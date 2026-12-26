@@ -6,8 +6,12 @@ const query = new URLSearchParams(location.search);
 document.documentElement.dataset.hue = query.get('hue') ?? 'violet';
 
 // Every situation starts the same way, whatever was opened before it.
-if (query.has('first')) localStorage.removeItem('lazylocal-guide-seen');
-else localStorage.setItem('lazylocal-guide-seen', '1');
+try {
+  if (query.has('first')) localStorage.removeItem('lazylocal-guide-seen');
+  else localStorage.setItem('lazylocal-guide-seen', '1');
+} catch {
+  // Storage is blocked: the guide shows every time.
+}
 
 /** The preview's songs start with the hash that the page expects, so nothing has to be worked out. */
 const digest = async (_algorithm: string, data: ArrayBuffer): Promise<ArrayBuffer> => {
@@ -16,7 +20,7 @@ const digest = async (_algorithm: string, data: ArrayBuffer): Promise<ArrayBuffe
 };
 Object.defineProperty(crypto, 'subtle', { value: { digest } });
 
-Object.defineProperty(navigator, 'canShare', { value: () => true });
+Object.defineProperty(navigator, 'canShare', { value: () => !query.has('cannot-share') });
 Object.defineProperty(navigator, 'share', { value: askHowItEnded });
 
 /** Stands where the share sheet would be. Like the real one, it leaves the top of the page in sight. */

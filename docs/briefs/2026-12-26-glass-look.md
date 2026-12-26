@@ -38,4 +38,10 @@ The design, its values and the steps: `docs/glass-look.md`. This brief is its st
 
 ## Notes for the hand-off
 
-(Reviews run or not run: `ll-scope-reviewer`, cross-provider review. What still needs an iPhone.)
+- Reviews: `ll-scope-reviewer` clean. Cross-provider review by Codex: seven findings, no change in behaviour among them,
+  all fixed but one part. The preview does not refuse other methods and has no policy on its own list page: it holds
+  only made-up data.
+- Values that differ from the plan: `docs/glass-look.md` → What turned out different.
+- The pictures come from Edge, because WebKit on Windows does not draw the blur (`docs/known-issues.md`).
+- Not seen on an iPhone yet: `docs/glass-look.md` → What only an iPhone can show.
+- The owner decides next: keep it, change it or drop it (stage 2). Not on `main` until then.

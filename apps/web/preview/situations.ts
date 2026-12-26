@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { type Manifest, ManifestSchema, type Track } from '@lazylocal/contracts';
+import { type ErrorCode, type Manifest, ManifestSchema, type Track } from '@lazylocal/contracts';
 
 /** One state of the page to look at. Everything in it is invented. */
 export interface Situation {
@@ -12,10 +12,12 @@ export interface Situation {
   saved: number;
   /** The first visit starts with "Get Spotify ready". */
   isFirstVisit?: boolean;
-  fails?: 'one song' | 'recording' | 'connection' | 'link';
+  fails?: 'one song' | 'recording' | 'connection' | 'sharing' | 'half a link' | ErrorCode;
 }
 
 export const HUES = ['violet', 'orange', 'teal'] as const;
+
+const NO_SONGS = { songs: 0, saved: 0 };
 
 export const SITUATIONS: Situation[] = [
   { packId: 'pk_firstone', name: 'First visit', songs: 12, saved: 0, isFirstVisit: true },
@@ -46,13 +48,13 @@ export const SITUATIONS: Situation[] = [
     saved: 0,
     fails: 'connection',
   },
-  {
-    packId: 'pk_turnoff1',
-    name: 'A link that was turned off',
-    songs: 1,
-    saved: 0,
-    fails: 'link',
-  },
+  { packId: 'pk_turnoff1', name: 'A link that was turned off', ...NO_SONGS, fails: 'link_revoked' },
+  { packId: 'pk_expired1', name: 'A link that has expired', ...NO_SONGS, fails: 'link_expired' },
+  { packId: 'pk_wrongone', name: 'A link that is wrong', ...NO_SONGS, fails: 'invalid_token' },
+  { packId: 'pk_halflink', name: 'Half a link', ...NO_SONGS, fails: 'half a link' },
+  { packId: 'pk_nosongs1', name: 'No songs yet', ...NO_SONGS },
+  { packId: 'pk_noshares', name: 'Not opened in Safari', ...NO_SONGS, fails: 'sharing' },
+  { packId: 'pk_nothelps', name: 'Something went wrong', ...NO_SONGS, fails: 'bad_request' },
 ];
 
 const FIRST = ['Paper', 'Slow', 'Harbour', 'Neon', 'Second', 'Copper', 'Winter', 'Loose', 'Velvet'];

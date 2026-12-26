@@ -160,12 +160,12 @@ and is not part of the built page.
 
 ## What turned out different (stage 1, 2026-12-26)
 
-The values above are the plan. `style.css` has these instead, all checked by `contrast.test.ts` for the three colours:
+The values above are the plan. `style.css` has these instead. `contrast.test.ts` checks the colours:
 
 - **The light sits behind the panels, not in the corners.** With the pools in the corners, the main panel lay over the
   black middle of the screen and looked like a grey box. They are now at `top: -18vmax` and `bottom: -24vmax`, and fall
   off in four steps instead of two.
-- **Thinner glass.** `--glass` is at 0.45. Violet text on it is at 4.55:1, so it cannot go lower.
+- **Thinner glass.** `--glass` is at 0.45. Violet text on it is at 4.5:1, so it cannot go lower.
 - **Rings**, white at 3.5 %, around the second pool. They are sharp on the background and gone behind a panel, which is
   what shows that the panel is frosted. They fade out before they reach the title.
 - `--pool` is 78 % (planned: 80 %), because the violet focus ring on the bare background needs 3:1 (it has 3.02:1).

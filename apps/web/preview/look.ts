@@ -4,9 +4,10 @@ import { createSocket } from 'node:dgram';
 import { readdir, readFile } from 'node:fs/promises';
 import { createServer, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
-import type { ErrorResponse, Track } from '@lazylocal/contracts';
+import { type ErrorCode, ErrorCodeSchema, type Track } from '@lazylocal/contracts';
 import { build } from 'vite';
 import { HUES, manifestOf, SITUATIONS, type Situation } from './situations.ts';
 
@@ -62,8 +63,12 @@ async function readBuild(): Promise<Map<string, Buffer>> {
   return new Map(await Promise.all(entries));
 }
 
-const linkTo = ({ packId, isFirstVisit }: Situation, hue: string): string =>
-  `/p/${packId}?hue=${hue}${isFirstVisit ? '&first' : ''}#t=${TOKEN}`;
+function linkTo({ packId, isFirstVisit, fails }: Situation, hue: string): string {
+  const first = isFirstVisit ? '&first' : '';
+  const sharing = fails === 'sharing' ? '&cannot-share' : '';
+  const token = fails === 'half a link' ? '' : TOKEN;
+  return `/p/${packId}?hue=${hue}${first}${sharing}#t=${token}`;
+}
 
 function listPage(): string {
   const items = SITUATIONS.map((situation) => {
@@ -93,7 +98,7 @@ function sendJson(response: ServerResponse, status: number, body: object): void 
   response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
 }
 
-function refuse(response: ServerResponse, status: number, code: ErrorResponse['error']['code']) {
+function refuse(response: ServerResponse, status: number, code: ErrorCode) {
   sendJson(response, status, { error: { code, message: 'From the preview' } });
 }
 
@@ -122,7 +127,8 @@ async function answerApi(
     response.destroy();
     return;
   }
-  if (fails === 'link') return refuse(response, 403, 'link_revoked');
+  const { data: code } = ErrorCodeSchema.safeParse(fails);
+  if (code) return refuse(response, 400, code);
   const manifest = manifestOf(situation);
   const { tracks } = manifest;
   if (what === 'manifest') return sendJson(response, 200, manifest);
@@ -159,10 +165,18 @@ function ownAddress(): Promise<string | null> {
 await buildPage();
 const files = await readBuild();
 const page = files.get('/index.html') as Buffer;
+files.delete('/index.html'); // like the Worker, only at a link's address
 
 const server = createServer((request, response) => {
-  const { pathname } = new URL(request.url ?? '/', 'http://preview.example');
+  const url = URL.parse(request.url ?? '', 'http://preview.example');
+  if (!url) {
+    response.writeHead(400).end();
+    return;
+  }
+  const { pathname } = url;
   response.setHeader('Cache-Control', 'no-store');
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('Referrer-Policy', 'no-referrer');
   if (pathname === '/') {
     response.writeHead(200, { 'Content-Type': TYPES['.html'] }).end(listPage());
     return;
@@ -195,6 +209,15 @@ server.on('listening', async () => {
   console.log(`\nOn this computer:            http://localhost:${open}/`);
   if (address) console.log(`On a phone, the same Wi-Fi:  http://${address}:${open}/`);
   else console.log('This computer is not on a network, so a phone cannot open the preview.');
+  // With a VPN, a cable or a virtual machine, the first one may not be the Wi-Fi.
+  for (const [name, addresses = []] of Object.entries(networkInterfaces())) {
+    for (const { address: other, family, internal } of addresses) {
+      // 169.254 is what an adapter without a network gives itself.
+      const isUsable = family === 'IPv4' && !internal && !other.startsWith('169.254.');
+      if (!isUsable || other === address) continue;
+      console.log(`  If that does not open:     http://${other}:${open}/ (${name})`);
+    }
+  }
   console.log('\nIf Windows asks whether to allow it, choose private networks. Ctrl+C stops it.');
 });
 server.listen(port);

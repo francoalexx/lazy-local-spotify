@@ -28,8 +28,9 @@ interface Answer {
   exit?: number;
   stdout?: string;
   stderr?: string;
-  /** Removes a file, as a build empties its folder. */
+  /** Removes a link, or copies a folder into dist, as a build does. */
   removes?: string;
+  copies?: string;
   /** Written to Wrangler's output file. */
   entry?: object;
   /** Ends itself with a signal, waits for one, or takes a second. */
@@ -53,7 +54,7 @@ const fs = require('node:fs'), path = require('node:path');
 const args = process.argv.slice(2);
 const at = args.indexOf('--secrets-file');
 const secrets = at < 0 ? undefined : fs.readFileSync(args[at + 1], 'utf8');
-const names = ['WRANGLER_LOG_SANITIZE', 'WRANGLER_WRITE_LOGS', 'CLAUDECODE'];
+const names = ['WRANGLER_LOG', 'WRANGLER_LOG_SANITIZE', 'WRANGLER_WRITE_LOGS', 'CLAUDECODE'];
 const env = Object.fromEntries(names.map((name) => [name, process.env[name]]));
 const hasKey = Object.values(process.env).some((value) => value.includes(${JSON.stringify(KEY)}));
 const call = { args, env, hasKey, cwd: process.cwd(), secrets };
@@ -63,6 +64,7 @@ const output = process.env.WRANGLER_OUTPUT_FILE_PATH;
 if (args[0] !== 'build') fs.appendFileSync(output, '{"type":"wrangler-session"}\\n');
 if (answer.entry) fs.appendFileSync(output, JSON.stringify(answer.entry) + '\\n');
 if (answer.removes) fs.rmSync(answer.removes, { recursive: true });
+if (answer.copies) fs.cpSync(answer.copies, 'dist/copy', { recursive: true });
 process.stdout.write(answer.stdout ?? '');
 process.stderr.write(answer.stderr ?? '');
 process.exitCode = answer.exit ?? 0;
@@ -239,6 +241,7 @@ describe('the admin key', () => {
     configure({ adminKey: KEY });
     vi.stubEnv('CLAUDECODE', '1');
     vi.stubEnv('WRANGLER_LOG_SANITIZE', 'false');
+    vi.stubEnv('WRANGLER_LOG', 'none');
     vi.stubEnv('WRANGLER_WRITE_LOGS', 'true');
     const leak = `body: ${JSON.stringify({ ADMIN_KEY: KEY })}, plain: ${KEY}`;
     play({ deploy: failed(leak, undefined, leak) });
@@ -251,6 +254,7 @@ describe('the admin key', () => {
     }
     for (const call of calls().filter(({ args }) => args[0] !== 'build')) {
       expect(call.env).toEqual({
+        WRANGLER_LOG: 'log',
         WRANGLER_LOG_SANITIZE: 'true',
         WRANGLER_WRITE_LOGS: 'false',
       });
@@ -281,6 +285,7 @@ describe('the admin key', () => {
       WRANGLER_OUTPUT_FILE_PATH: 'out',
       WRANGLER_WRITE_LOGS: 'false',
       WRANGLER_LOG_SANITIZE: 'true',
+      WRANGLER_LOG: 'log',
     });
   });
 
@@ -403,17 +408,32 @@ describe('a failure says what to do, keeps "server" and leaves no secrets file',
     symlinkSync(tools.vite.folder, link, 'junction');
     const outward = path.join(tools.vite.folder, 'outward');
     symlinkSync(path.join(bench, 'worker'), outward, 'junction');
-    const refused = async (folder: string) => {
+    for (const folder of [tools.vite.folder, link, outward]) {
       const set = setup(path.join(folder, 'config.json'), () => {}, tools);
       await expect(set).rejects.toThrow('must be outside');
-    };
-    for (const folder of [tools.vite.folder, link, outward]) await refused(folder);
+    }
     expect(calls()).toEqual([]);
-    // This one leads out again, until the build removes the last part. The key would then be written in its place.
-    play({ build: { removes: outward } });
-    await refused(path.join(link, 'outward'));
+  });
+
+  test('a build that brings the config file among the public files', async () => {
+    configure({ adminKey: KEY });
+    play({ build: { copies: home } });
+    expect(await failure()).toMatch(/admin key is in .*copy.config\.json.*Nothing was deployed/);
     expect(steps().at(-1)).toBe('build');
-    expect(readdirSync(tools.vite.folder)).toEqual([]);
+    expect(readdirSync(home)).toEqual(['config.json']);
+  });
+
+  test('a build that removes a link on the way to the config file', async () => {
+    const [link, dist] = [path.join(bench, 'link'), path.join(tools.vite.folder, 'dist')];
+    mkdirSync(dist);
+    symlinkSync(dist, link, 'junction');
+    symlinkSync(path.join(bench, 'worker'), path.join(dist, 'outward'), 'junction');
+    play({ build: { removes: path.join(dist, 'outward') } });
+    // The new config file is made in dist now.
+    const set = setup(path.join(link, 'outward', 'config.json'), () => {}, tools);
+    await expect(set).rejects.toThrow('Your admin key is in');
+    expect(steps().at(-1)).toBe('build');
+    expect(readdirSync(path.join(bench, 'worker'))).toEqual([]);
   });
 
   test.each([

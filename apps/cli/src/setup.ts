@@ -1,7 +1,7 @@
-import { mkdir, readdir, rm } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { loadConfig, requireAdminKey, setServer } from './config.ts';
-import { isInside, realTarget } from './files.ts';
+import { isInside, isMissing, realTarget } from './files.ts';
 import { findVite, findWrangler, type Program, run, Wrangler } from './wrangler.ts';
 
 /** The programs that setup starts. The tests give stand-ins. */
@@ -28,7 +28,7 @@ export async function setup(
   for (const signal of SIGNALS) process.on(signal, onSignal);
   let scratch: string | undefined;
   try {
-    scratch = await claimScratch(path.dirname(file));
+    scratch = await claimScratch(await realTarget(path.dirname(file)));
     await deploy(file, log, tools, scratch, stop.signal);
   } finally {
     if (scratch) await rm(scratch, { recursive: true, force: true });
@@ -65,12 +65,12 @@ async function deploy(
     const said = `${built.stdout}\n${built.stderr}`.trim();
     throw new Error(`The page could not be built:\n\n${said}`);
   }
-  // Again: the build can have removed a link on the way to the file, and then the file would be made in there.
-  await requireOutside(tools.vite.folder, file);
 
   // Saved before the deploy: a run that stops after it must not lose the key.
   const { adminKey, isNew } = await requireAdminKey(file);
   if (isNew) log(`Made an admin key and saved it in ${file}. Keep that file to yourself.`);
+
+  await requirePrivate(adminKey, path.join(tools.vite.folder, 'dist'));
 
   log('Deploying the Worker "lazylocal" and its storage. This can take a minute…');
   const server = await wrangler.deploy(adminKey);
@@ -94,6 +94,28 @@ async function requireOutside(page: string, file: string): Promise<void> {
   const real = await realTarget(page);
   if (places.some((place) => isInside(page, place) || isInside(real, place))) {
     throw new Error(`The config file ${file} must be outside ${page}`);
+  }
+}
+
+/**
+ * The last look before the deploy: is the key in a file that would become public? A link in the page's folder can
+ * bring the config file there, whatever its path says: the build copies what a link leads to, and removes links.
+ */
+async function requirePrivate(adminKey: string, built: string): Promise<void> {
+  const files = await readdir(built, { recursive: true, withFileTypes: true }).catch((error) => {
+    if (isMissing(error)) return []; // Wrangler says so itself
+    throw error;
+  });
+  const written = JSON.stringify(adminKey).slice(1, -1);
+  for (const entry of files.filter((entry) => entry.isFile())) {
+    const file = path.join(entry.parentPath, entry.name);
+    const text = await readFile(file, 'utf8');
+    if (text.includes(adminKey) || text.includes(written)) {
+      throw new Error(
+        `Your admin key is in ${file}, and a deploy would make that file public. Nothing was deployed. ` +
+          "The page's folder has a link to your config file or its folder: remove that link",
+      );
+    }
   }
 }
 

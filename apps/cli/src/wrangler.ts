@@ -120,6 +120,7 @@ export function wranglerEnv(from: NodeJS.ProcessEnv, output: string): NodeJS.Pro
     // No log files, and no request contents in the output, whatever the environment says: the admin key is in one.
     WRANGLER_WRITE_LOGS: 'false',
     WRANGLER_LOG_SANITIZE: 'true',
+    WRANGLER_LOG: 'log', // a quieter one leaves out what `requireLogin` looks for
   };
   const passed = Object.entries(from).filter(([name]) => {
     const upper = name.toUpperCase(); // Windows ignores case
@@ -248,7 +249,14 @@ const isWorkersDev = (target: string): boolean =>
 /** Says what to do about a failure, when that is known. Otherwise it repeats Wrangler's text, without the key. */
 function explain(error: unknown, attempt: string, secret?: string): Error {
   if (!(error instanceof WranglerError)) return error as Error;
-  const { code, message } = error;
+  const { code } = error;
+  let { message } = error;
+  if (secret) {
+    // As it is, and as JSON writes it.
+    for (const form of [secret, JSON.stringify(secret).slice(1, -1)]) {
+      message = message.replaceAll(form, '[admin key]');
+    }
+  }
   if (code === NOT_ENABLED || /enable R2/i.test(message)) {
     return new Error(
       'Storage (R2) is not enabled in your Cloudflare account. Open https://dash.cloudflare.com, then ' +
@@ -277,12 +285,5 @@ function explain(error: unknown, attempt: string, secret?: string): Error {
         `${LOGIN}\n\nIf you use an API token instead, it must be allowed to edit Workers and R2`,
     );
   }
-  let text = message;
-  if (secret) {
-    // As it is, and as JSON writes it.
-    for (const form of [secret, JSON.stringify(secret).slice(1, -1)]) {
-      text = text.replaceAll(form, '[admin key]');
-    }
-  }
-  return new Error(`Wrangler could not ${attempt}. It said:\n\n${text}`);
+  return new Error(`Wrangler could not ${attempt}. It said:\n\n${message}`);
 }

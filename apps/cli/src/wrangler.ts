@@ -1,7 +1,7 @@
 // Everything `lazylocal setup` knows about Wrangler, Cloudflare's command line tool: how to start it, its options, its
 // output and its errors. Read in the source of 4.177.0. A move to another tool should only need this file.
 import { spawn } from 'node:child_process';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,12 +16,13 @@ export interface Program {
 export const LOGIN = 'pnpm --filter @lazylocal/worker exec wrangler login';
 const NOT_ENABLED = 10042;
 const NO_SUCH_WORKER = [10007, 10090];
+const REFUSED = [9106, 10000];
 
 /**
  * The file to start a package with. Started with Node itself: on Windows, Node does not start the `.cmd` file of an
  * installed command without a shell. `owner` is a file of the workspace package that depends on it.
  */
-function findProgram(name: string, owner: string, folder: string): Program {
+export function findProgram(name: string, owner: string, folder: string): Program {
   const require = createRequire(owner);
   let file: string;
   try {
@@ -48,49 +49,50 @@ export function findVite(): Program {
 interface Ended {
   isGood: boolean;
   stdout: string;
-  /** Both outputs, for a person to read. */
-  text: string;
+  stderr: string;
 }
 
-/** Runs a program to its end, without a terminal: it can ask nothing. `stop` ends it early. */
+/**
+ * Runs a program to its end, without a terminal: it can ask nothing. Once `stop` is aborted, it is not started, or
+ * ended early, and its result does not count: this throws the reason of `stop`.
+ */
 export async function run(
   { script, folder }: Program,
   args: string[],
   env: NodeJS.ProcessEnv,
-  stop?: AbortSignal,
+  stop: AbortSignal,
 ): Promise<Ended> {
+  stop.throwIfAborted();
   return new Promise((resolve, reject) => {
+    // No `windowsHide`: it would give the program a console of its own, where Ctrl+C does not reach it.
     const child = spawn(process.execPath, [script, ...args], {
       cwd: folder,
       env,
       stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
     });
     // Wrangler's launcher passes SIGTERM on to its own child process, but not SIGHUP. On Windows a kill would end only
     // the launcher; there, the console tells every process itself.
     const end = () => {
       if (process.platform !== 'win32') child.kill('SIGTERM');
     };
-    stop?.addEventListener('abort', end);
-    if (stop?.aborted) end();
+    stop.addEventListener('abort', end);
     let stdout = '';
-    let text = '';
+    let stderr = '';
     child.stdout.setEncoding('utf8').on('data', (part) => {
       stdout += part;
-      text += part;
     });
     child.stderr.setEncoding('utf8').on('data', (part) => {
-      text += part;
+      stderr += part;
     });
-    child.on('error', (cause) =>
-      reject(new Error(`Cannot start ${script}: ${cause.message}`, { cause })),
-    );
+    child.on('error', ({ message }) => {
+      const advice = 'Run `pnpm install` in the folder you cloned, then try again';
+      reject(new Error(`Cannot start ${script} (${message}). ${advice}`));
+    });
     child.on('close', (code) => {
-      stop?.removeEventListener('abort', end);
-      const [plain = '', all = ''] = [stdout, text].map((part) =>
-        stripVTControlCharacters(part).trim(),
-      );
-      resolve({ isGood: code === 0, stdout: plain, text: all });
+      stop.removeEventListener('abort', end);
+      if (stop.aborted) return reject(stop.reason);
+      const plain = (text: string) => stripVTControlCharacters(text).trim();
+      resolve({ isGood: code === 0, stdout: plain(stdout), stderr: plain(stderr) });
     });
   });
 }
@@ -101,7 +103,8 @@ const PASSED_ON = new Set([
   ...['APPDATA', 'LOCALAPPDATA', 'PROGRAMDATA', 'TEMP', 'TMP', 'TMPDIR', 'LANG'],
   ...['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'NODE_USE_ENV_PROXY'],
   ...['NODE_EXTRA_CA_CERTS', 'SSL_CERT_FILE', 'SSL_CERT_DIR'],
-  'DBUS_SESSION_BUS_ADDRESS', // the keyring, where the login can be
+  ...['CF_API_TOKEN', 'CF_API_KEY', 'CF_EMAIL', 'CF_ACCOUNT_ID'], // older names that still work
+  ...['DBUS_SESSION_BUS_ADDRESS', 'NPM_CONFIG_PREFIX'], // to find the keyring, where the login can be
 ]);
 const PASSED_ON_PREFIXES = ['CLOUDFLARE_', 'WRANGLER_', 'XDG_', 'LC_'];
 /** These would deploy another Worker than the one in the config file. */
@@ -146,31 +149,34 @@ function toEntry(line: string): Entry[] {
 /** Why Wrangler stopped. */
 class WranglerError extends Error {
   readonly code: number | undefined;
+  readonly stdout: string;
 
-  constructor(text: string, code: number | undefined) {
+  constructor(text: string, code: number | undefined, stdout: string) {
     super(text);
     this.code = code;
+    this.stdout = stdout;
   }
 }
 
 export class Wrangler {
   readonly #program: Program;
   readonly #scratch: string;
+  readonly #stop: AbortSignal;
 
-  /** `scratch` is a folder of its own for the files that Wrangler reads and writes. `close` removes it. */
-  constructor(program: Program, scratch: string) {
+  /**
+   * `scratch` is a private folder for the files that Wrangler reads and writes. The admin key is in one of them, so
+   * the caller removes it, however this ends.
+   */
+  constructor(program: Program, scratch: string, stop: AbortSignal) {
     this.#program = program;
     this.#scratch = scratch;
-  }
-
-  async close(): Promise<void> {
-    await rm(this.#scratch, { recursive: true, force: true });
+    this.#stop = stop;
   }
 
   async requireLogin(): Promise<void> {
     // What it prints on success has the user's e-mail address in it, so it goes nowhere.
     await this.#call(['whoami', '--json']).catch((error) => {
-      if (/"loggedIn":\s*false/.test(error.message)) {
+      if (error instanceof WranglerError && /"loggedIn":\s*false/.test(error.stdout)) {
         throw new Error(
           `You are not logged in to Cloudflare. Log in with this command, then run setup again:\n\n  ${LOGIN}`,
         );
@@ -200,54 +206,38 @@ export class Wrangler {
   /** Creates or updates the Worker and its bucket. Gives the Worker's address, `https://<host>`. */
   async deploy(adminKey: string): Promise<string> {
     const secrets = path.join(this.#scratch, 'secrets.json');
-    const stop = new AbortController();
-    const onSignal = () => stop.abort();
-    // While the key is in that file, a signal must not end this process before the file is gone.
-    for (const signal of SIGNALS) process.on(signal, onSignal);
-    try {
-      await this.#prepare();
-      // JSON, because the other format it takes replaces $NAME. It cannot be written in place of something else.
-      const text = JSON.stringify({ ADMIN_KEY: adminKey });
-      await writeFile(secrets, text, { mode: 0o600, flag: 'wx' });
-      const entries = await this.#call(['deploy', '--secrets-file', secrets], stop.signal);
-      const targets = entries.find((entry) => entry.type === 'deploy')?.targets ?? [];
-      const address = targets.find(isWorkersDev);
-      if (!address) throw new Error('Wrangler deployed, but gave no workers.dev address');
-      return new URL(address).origin;
-    } catch (error) {
-      if (stop.signal.aborted) {
-        throw new Error('Stopped. Part of it may be deployed: run setup again to finish');
-      }
+    // JSON, because the other format it takes replaces $NAME. It cannot be written in place of something else.
+    await writeFile(secrets, JSON.stringify({ ADMIN_KEY: adminKey }), { mode: 0o600, flag: 'wx' });
+    const entries = await this.#call(['deploy', '--secrets-file', secrets]).catch((error) => {
       throw explain(error, 'deploy', adminKey);
-    } finally {
-      await this.close();
-      for (const signal of SIGNALS) process.off(signal, onSignal);
-    }
+    });
+    const targets = entries.find((entry) => entry.type === 'deploy')?.targets ?? [];
+    const address = targets.find(isWorkersDev);
+    if (!address) throw new Error('Wrangler deployed, but gave no workers.dev address');
+    return new URL(address).origin;
   }
 
-  /** An empty folder that only the user can open. One that a killed run left, with its key, goes. */
-  async #prepare(): Promise<void> {
-    await this.close();
-    await mkdir(this.#scratch, { recursive: true, mode: 0o700 });
-  }
-
-  async #call(args: string[], stop?: AbortSignal): Promise<Entry[]> {
-    if (!stop) await this.#prepare();
+  async #call(args: string[]): Promise<Entry[]> {
     const output = path.join(this.#scratch, 'output.jsonl');
+    await rm(output, { force: true });
     const config = path.join(this.#program.folder, 'wrangler.jsonc');
+    // Without --env-file it reads .env files itself, and what `wranglerEnv` keeps out could come back in. The file
+    // must exist: Node takes this option for its own, also behind the name of the script.
+    const empty = path.join(this.#scratch, 'empty.env');
+    await writeFile(empty, '');
+    const fixed = ['--config', config, '--env-file', empty];
     const env = wranglerEnv(process.env, output);
-    const ended = await run(this.#program, [...args, '--config', config], env, stop);
+    const ended = await run(this.#program, [...args, ...fixed], env, this.#stop);
     const lines = (await readFile(output, 'utf8').catch(() => '')).split('\n').filter(Boolean);
     const entries = lines.flatMap(toEntry);
     if (ended.isGood) return entries;
     const failure = entries.find((entry) => entry.type === 'command-failed');
-    // Its message is often only "a request failed", and what it printed has the reason.
-    const text = [failure?.message, ended.text].filter(Boolean).join('\n\n');
-    throw new WranglerError(text || 'It ended without saying why', failure?.code);
+    // Its message is often only "a request failed", and what it printed has the reason. Not its normal output: after a
+    // refused login that has the user's e-mail address and accounts.
+    const text = [failure?.message, ended.stderr].filter(Boolean).join('\n\n');
+    throw new WranglerError(text || 'It ended without saying why', failure?.code, ended.stdout);
   }
 }
-
-const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
 /** A target can also be a route or a domain of the user's own, with or without https:// in front. */
 const isWorkersDev = (target: string): boolean =>
@@ -279,6 +269,12 @@ function explain(error: unknown, attempt: string, secret?: string): Error {
     return new Error(
       'Your login has several Cloudflare accounts. Put the id of the one to use in the environment variable ' +
         `CLOUDFLARE_ACCOUNT_ID, then run setup again:\n\n  ${[...accounts].join('\n  ')}`,
+    );
+  }
+  if (REFUSED.includes(code ?? 0)) {
+    return new Error(
+      `Cloudflare did not let Wrangler ${attempt}. Log in again with this command, then run setup again:\n\n  ` +
+        `${LOGIN}\n\nIf you use an API token instead, it must be allowed to edit Workers and R2`,
     );
   }
   let text = message;

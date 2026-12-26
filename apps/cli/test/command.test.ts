@@ -16,6 +16,7 @@ describe('the command', () => {
     const help = lazylocal('--help');
     expect(help).toMatchObject({ status: 0, stderr: '' });
     expect(help.stdout).toContain('lazylocal send <folder>');
+    expect(help.stdout).toContain('lazylocal setup ');
     const wrongs = [
       ...[
         [],

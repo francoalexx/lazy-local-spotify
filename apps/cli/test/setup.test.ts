@@ -10,9 +10,10 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { inspect } from 'node:util';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { setup, type Tools } from '../src/setup.ts';
-import { findVite, findWrangler, wranglerEnv } from '../src/wrangler.ts';
+import { findProgram, findVite, findWrangler, wranglerEnv } from '../src/wrangler.ts';
 import { config, home } from './sandbox.ts';
 
 // Nothing here starts Wrangler or builds the page: small scripts stand in for both. They note what they were given,
@@ -27,18 +28,23 @@ interface Answer {
   exit?: number;
   stdout?: string;
   stderr?: string;
+  /** Removes a file, as a build empties its folder. */
+  removes?: string;
   /** Written to Wrangler's output file. */
   entry?: object;
-  /** Ends itself with a signal, or waits for one. */
-  end?: 'killed' | 'waits';
+  /** Ends itself with a signal, waits for one, or takes a second. */
+  end?: 'killed' | 'waits' | 'lingers';
 }
 type Scenario = Record<'whoami' | 'r2' | 'deployments' | 'deploy' | 'build', Answer>;
 
 interface Call {
   args: string[];
+  /** Only a few variables: the others can be the developer's own secrets. */
   env: Record<string, string>;
+  /** Whether KEY is anywhere in the environment. */
+  hasKey: boolean;
   cwd: string;
-  /** What the secrets file held, and the files beside it. */
+  /** What the secrets file held. */
   secrets?: string;
 }
 
@@ -47,12 +53,16 @@ const fs = require('node:fs'), path = require('node:path');
 const args = process.argv.slice(2);
 const at = args.indexOf('--secrets-file');
 const secrets = at < 0 ? undefined : fs.readFileSync(args[at + 1], 'utf8');
-const call = { args, env: process.env, cwd: process.cwd(), secrets };
+const names = ['WRANGLER_LOG_SANITIZE', 'WRANGLER_WRITE_LOGS', 'CLAUDECODE'];
+const env = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+const hasKey = Object.values(process.env).some((value) => value.includes(${JSON.stringify(KEY)}));
+const call = { args, env, hasKey, cwd: process.cwd(), secrets };
 fs.appendFileSync(path.join(__dirname, 'calls.jsonl'), JSON.stringify(call) + '\\n');
 const answer = JSON.parse(fs.readFileSync(path.join(__dirname, 'scenario.json'), 'utf8'))[args[0]];
 const output = process.env.WRANGLER_OUTPUT_FILE_PATH;
 if (args[0] !== 'build') fs.appendFileSync(output, '{"type":"wrangler-session"}\\n');
 if (answer.entry) fs.appendFileSync(output, JSON.stringify(answer.entry) + '\\n');
+if (answer.removes) fs.rmSync(answer.removes, { recursive: true });
 process.stdout.write(answer.stdout ?? '');
 process.stderr.write(answer.stderr ?? '');
 process.exitCode = answer.exit ?? 0;
@@ -61,6 +71,7 @@ if (answer.end === 'killed') {
   process.kill(process.pid, 'SIGKILL');
 }
 if (answer.end === 'waits') setTimeout(() => {}, 60_000);
+if (answer.end === 'lingers') setTimeout(() => {}, 1_000);
 `;
 
 const failed = (message: string, code?: number, stderr = ''): Answer => ({
@@ -122,20 +133,25 @@ const failure = async (): Promise<string> => {
     (error: Error) => error,
   );
   expect(error).toBeInstanceOf(Error);
+  expect(inspect(error, { depth: null })).not.toContain(KEY);
   return error?.message ?? '';
 };
+const scratch = () => path.join(home, `.lazylocal-setup-${process.pid}.tmp`);
+/** What every command line for Wrangler ends with. */
+const fixed = () => [
+  ...['--config', path.join(tools.wrangler.folder, 'wrangler.jsonc')],
+  ...['--env-file', path.join(scratch(), 'empty.env')],
+];
 
 describe('a first run', () => {
   test('asks before it changes anything, deploys, and fills the config file', async () => {
     await run();
-    const wranglerConfig = ['--config', path.join(tools.wrangler.folder, 'wrangler.jsonc')];
-    const secretsFile = calls()[4]?.args[2] as string;
     expect(calls().map((call) => call.args)).toEqual([
-      ['whoami', '--json', ...wranglerConfig],
-      ['r2', 'bucket', 'list', ...wranglerConfig],
-      ['deployments', 'list', '--json', ...wranglerConfig],
+      ['whoami', '--json', ...fixed()],
+      ['r2', 'bucket', 'list', ...fixed()],
+      ['deployments', 'list', '--json', ...fixed()],
       ['build'],
-      ['deploy', '--secrets-file', secretsFile, ...wranglerConfig],
+      ['deploy', '--secrets-file', path.join(scratch(), 'secrets.json'), ...fixed()],
     ]);
     expect(settings()).toMatchObject({ server: SERVER, packs: [] });
     expect(settings().adminKey).toMatch(/^[\w-]{43}$/);
@@ -143,6 +159,7 @@ describe('a first run', () => {
     expect(readdirSync(home)).toEqual(['config.json']);
     expect(lines.join('\n')).toContain(`Your server is ${SERVER}`);
     expect(lines.join('\n')).not.toContain('kim@example.com');
+    expect(lines.join('\n')).not.toContain(settings().adminKey);
   });
 
   test('the page is built in its own folder, Wrangler runs in the Worker folder', async () => {
@@ -175,6 +192,7 @@ describe('another run', () => {
       packs: [pack],
     });
     expect(statSync(config).mtimeMs).toBe(before);
+    expect(lines.join('\n')).not.toContain(KEY);
   });
 
   test('after `lazylocal serve`: its key is used, and its address is replaced', async () => {
@@ -194,32 +212,45 @@ describe('another run', () => {
     expect(settings()).toMatchObject({ adminKey, server: SERVER });
   });
 
-  test('removes a secrets file that a killed run left', async () => {
+  test('removes the files that a killed run left, and nothing else', async () => {
     configure({ adminKey: KEY });
-    const left = path.join(home, '.lazylocal-setup.tmp');
-    mkdirSync(left);
-    writeFileSync(path.join(left, 'secrets.json'), 'old');
-    play({ whoami: failed('{"loggedIn":false}') });
+    const killed = path.join(home, '.lazylocal-setup-999999999.tmp'); // no system has so many processes
+    const others = ['.lazylocal-setup-mine.tmp', '.lazylocal-setup.tmp'];
+    for (const folder of [killed, scratch(), ...others.map((name) => path.join(home, name))]) {
+      mkdirSync(folder);
+      writeFileSync(path.join(folder, 'secrets.json'), 'old');
+    }
+    play({ whoami: { exit: 1 } });
     await failure();
-    expect(readdirSync(home)).toEqual(['config.json']);
+    expect(readdirSync(home).sort()).toEqual([...others, 'config.json'].sort());
+  });
+
+  test('stops when another one is still busy, and leaves its files alone', async () => {
+    const other = path.join(home, `.lazylocal-setup-${process.ppid}.tmp`);
+    mkdirSync(other, { recursive: true });
+    expect(await failure()).toContain(`Another setup is running (process ${process.ppid})`);
+    expect(calls()).toEqual([]);
+    expect(readdirSync(home)).toEqual([path.basename(other)]);
   });
 });
 
 describe('the admin key', () => {
   test('is in no argument, no environment variable and no line, also when Wrangler repeats it', async () => {
     configure({ adminKey: KEY });
+    vi.stubEnv('CLAUDECODE', '1');
     vi.stubEnv('WRANGLER_LOG_SANITIZE', 'false');
     vi.stubEnv('WRANGLER_WRITE_LOGS', 'true');
     const leak = `body: ${JSON.stringify({ ADMIN_KEY: KEY })}, plain: ${KEY}`;
     play({ deploy: failed(leak, undefined, leak) });
     const message = await failure();
     expect(message).toContain('body: {"ADMIN_KEY":"[admin key]"}, plain: [admin key]');
-    for (const { args, env } of calls()) {
+    expect(calls()).toHaveLength(4);
+    for (const { args, hasKey } of calls()) {
       expect(args.join('\n')).not.toContain(KEY);
-      expect(Object.values(env).join('\n')).not.toContain(KEY);
+      expect(hasKey).toBe(false);
     }
     for (const call of calls().filter(({ args }) => args[0] !== 'build')) {
-      expect(call.env).toMatchObject({
+      expect(call.env).toEqual({
         WRANGLER_LOG_SANITIZE: 'true',
         WRANGLER_WRITE_LOGS: 'false',
       });
@@ -237,6 +268,7 @@ describe('the admin key', () => {
         WRANGLER_CI_OVERRIDE_NAME: 'other',
         Wrangler_Write_Logs: 'true',
         CLOUDFLARE_ACCOUNT_ID: 'abc',
+        CF_API_TOKEN: 'def',
         https_proxy: 'http://proxy',
       },
       'out',
@@ -244,6 +276,7 @@ describe('the admin key', () => {
     expect(env).toEqual({
       Path: '/bin',
       CLOUDFLARE_ACCOUNT_ID: 'abc',
+      CF_API_TOKEN: 'def',
       https_proxy: 'http://proxy',
       WRANGLER_OUTPUT_FILE_PATH: 'out',
       WRANGLER_WRITE_LOGS: 'false',
@@ -270,7 +303,7 @@ describe('a failure says what to do, keeps "server" and leaves no secrets file',
   const cases: [name: string, changes: Partial<Scenario>, message: RegExp, last: string][] = [
     [
       'not logged in',
-      { whoami: failed('{"loggedIn":false}') },
+      { whoami: { exit: 1, stdout: '{\n  "loggedIn": false\n}' } },
       /not logged in.*exec wrangler login/s,
       'whoami',
     ],
@@ -293,6 +326,18 @@ describe('a failure says what to do, keeps "server" and leaves no secrets file',
       'deploy',
     ],
     [
+      'the login is refused: without the account details that Wrangler prints then',
+      { r2: { ...failed('Authentication error', 10000), stdout: 'the email kim@example.com' } },
+      /^((?!kim@).)*did not let Wrangler look at the storage.*wrangler login((?!kim@).)*$/s,
+      'r2',
+    ],
+    [
+      'any other failure: without what Wrangler prints as its result',
+      { r2: { ...failed('Broken'), stdout: 'the email kim@example.com' } },
+      /It said:\n\nBroken$/,
+      'r2',
+    ],
+    [
       'the page cannot be built',
       { build: { exit: 1, stderr: 'no such module' } },
       /page could not be built:\n\nno such module/,
@@ -307,7 +352,7 @@ describe('a failure says what to do, keeps "server" and leaves no secrets file',
     [
       'Wrangler says nothing',
       { deploy: { exit: 1 } },
-      /could not deploy.*without saying why/s,
+      /could not deploy.*without saying why$/s,
       'deploy',
     ],
     ['Wrangler is killed', { deploy: { end: 'killed' } }, /could not deploy/, 'deploy'],
@@ -332,22 +377,71 @@ describe('a failure says what to do, keeps "server" and leaves no secrets file',
   });
 
   test('looking for the Worker fails for another reason', async () => {
-    play({ deployments: failed('Not allowed', 10000) });
-    expect(await failure()).toMatch(/could not look for the Worker.*Not allowed/s);
+    play({ deployments: failed('Too busy', 10001) });
+    expect(await failure()).toMatch(/could not look for the Worker.*Too busy/s);
+    expect(existsSync(config)).toBe(false);
+  });
+
+  test('the other code for a Worker that is not there', async () => {
+    play({ deployments: failed('No such Worker', 10090) });
+    await run();
+    expect(steps().at(-1)).toBe('deploy');
+  });
+
+  test('Wrangler or Vite is not installed, or does not start', async () => {
+    const owner = path.resolve(import.meta.dirname, '../package.json');
+    expect(() => findProgram('no-such-program', owner, bench)).toThrow(
+      'no-such-program is not installed. Run `pnpm install`',
+    );
+    tools.wrangler.folder = path.join(bench, 'gone');
+    expect(await failure()).toMatch(/^Cannot start .*Run `pnpm install`/);
     expect(existsSync(config)).toBe(false);
   });
 
   test('a config file in the page folder, also behind a link', async () => {
     const link = path.join(bench, 'link');
     symlinkSync(tools.vite.folder, link, 'junction');
-    for (const folder of [tools.vite.folder, link]) {
-      const file = path.join(folder, 'dist', 'config.json');
-      await expect(setup(file, () => {}, tools)).rejects.toThrow('must be outside');
-    }
+    const outward = path.join(tools.vite.folder, 'outward');
+    symlinkSync(path.join(bench, 'worker'), outward, 'junction');
+    const refused = async (folder: string) => {
+      const set = setup(path.join(folder, 'config.json'), () => {}, tools);
+      await expect(set).rejects.toThrow('must be outside');
+    };
+    for (const folder of [tools.vite.folder, link, outward]) await refused(folder);
     expect(calls()).toEqual([]);
+    // This one leads out again, until the build removes the last part. The key would then be written in its place.
+    play({ build: { removes: outward } });
+    await refused(path.join(link, 'outward'));
+    expect(steps().at(-1)).toBe('build');
+    expect(readdirSync(tools.vite.folder)).toEqual([]);
   });
 
-  // On Windows a signal sent by a program ends the receiver at once, so there is nothing to clean up with.
+  test.each([
+    ['Checking', []],
+    ['Building', ['whoami', 'r2']],
+    ['Deploying', ['whoami', 'r2', 'build']],
+  ])('Ctrl+C between two steps, at "%s": the next one does not start', async (at, done) => {
+    configure({ adminKey: KEY });
+    const listeners = process.listenerCount('SIGINT');
+    const log = (line: string) => line.startsWith(at) && process.emit('SIGINT');
+    await expect(setup(config, log, tools)).rejects.toThrow('Stopped. Run setup again');
+    expect(steps()).toEqual(done);
+    expect(readdirSync(home)).toEqual(['config.json']);
+    expect(process.listenerCount('SIGINT')).toBe(listeners);
+  });
+
+  test('Ctrl+C while Wrangler deploys: a good result does not count any more', async () => {
+    configure({ adminKey: KEY });
+    play({ deploy: { entry: DEPLOYED, end: 'lingers' } });
+    const ended = failure();
+    await expect.poll(() => steps().at(-1), { timeout: 20_000 }).toBe('deploy');
+    process.emit('SIGINT');
+    expect(await ended).toMatch(/^Stopped/);
+    expect(settings()).toEqual({ adminKey: KEY });
+    expect(readdirSync(home)).toEqual(['config.json']);
+  });
+
+  // On Windows a program cannot send these: the receiver would just end.
   test.skipIf(process.platform === 'win32').each(['SIGINT', 'SIGTERM', 'SIGHUP'] as const)(
     '%s to lazylocal itself',
     async (signal) => {
@@ -364,7 +458,7 @@ describe('a failure says what to do, keeps "server" and leaves no secrets file',
       });
       const ended = new Promise((resolve) => child.on('close', resolve));
       await expect.poll(() => steps().at(-1), { timeout: 20_000 }).toBe('deploy');
-      expect(readdirSync(home)).toContain('.lazylocal-setup.tmp');
+      expect(readdirSync(home)).toContain(`.lazylocal-setup-${child.pid}.tmp`);
       child.kill(signal);
       await ended;
       expect(said).toMatch(/^Stopped/);

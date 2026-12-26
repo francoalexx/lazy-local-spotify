@@ -248,6 +248,8 @@ happened.
 - If `navigator.canShare({ files })` is false (an in-app browser, an old iOS), the page says to open the link in
   Safari.
 - One-time onboarding checklist, as described under "How it works".
+- The look: teal northern lights behind dark glass, whatever the phone is set to. Values, reasons and the preview with
+  made-up songs: `docs/glass-look.md`.
 
 ## General-use requirements
 
@@ -425,8 +427,9 @@ app stays out of scope. Built the same day, as described under "The page" (brief
 then tried by the owner on an iPhone with six songs, in two batches: it worked as intended. Nobody who had never saved
 there before has tried it yet.
 
-**Being tried, not decided (2026-12-26):** a dark glass look for the page, on a branch of its own. The words and the
-behaviour stay the same. Plan: `docs/glass-look.md`. Until the owner chooses it, the current look stays.
+**A new look, the owner's choice (2026-12-26):** dark glass in teal, in place of the first look, a cassette's paper
+insert. The words and the behaviour stayed the same. Built as an experiment and chosen after looking at it (brief
+`2026-12-26-glass-look`). It has not been tested on a deployed page yet.
 
 ## Risks
 
@@ -458,6 +461,8 @@ behaviour stay the same. Plan: `docs/glass-look.md`. Until the owner chooses it,
 - What the save screen shows someone who has never saved there. The page says to tap the arrow at the top left when On
   My iPhone is not in sight. The owner saw that arrow lead from the Spotify folder to On My iPhone; that it also leads
   there from iCloud Drive is what other people report, not something seen here.
+- The glass look on an iPhone: smooth scrolling, Safari's bars, and reading it in bright light
+  (`docs/device-tests/page-checklist.md` → The glass look).
 - Whether Spotify scans subfolders (assume it does not; save flat).
 - `lazylocal setup` on a real account, when something is wrong: the error texts and codes it looks for. Only the one for
   "there is no such Worker" (10007) was seen. Also not seen: an account without R2 or without a `workers.dev` name.

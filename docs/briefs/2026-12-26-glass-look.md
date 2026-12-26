@@ -16,25 +16,27 @@ The design, its values and the steps: `docs/glass-look.md`. This brief is its st
 - `apps/web/preview/` (new), the `look` script in `apps/web/package.json`, and what `tsconfig.json` needs for it.
 - `docs/known-issues.md` and `docs/glass-look.md`, for what turns out different (the main session edits these, not
   a builder).
+- Added by the owner after looking (stage 2): teal only, northern lights in place of the rings, landing on `main`, and
+  bringing the docs in line: `docs/plan.md`, `docs/device-tests/page-checklist.md`, `docs/glass-look.md`, `AGENTS.md`.
 
 ## Out of scope
 
 - Any change to the words on the page, the order of the steps, or what the page does.
 - `main.ts`, `delivery.ts`, `api.ts`, `test/page.test.ts`, the other packages, new dependencies.
-- Landing on `main`, and updating a server. The owner looks first.
+- Updating a server. (Landing on `main` too, until the owner had looked.)
 - A light version, animation, and a switch for the look in the page itself.
 
 ## Done when
 
-- [ ] Every screen has the glass look, in violet, orange and teal, also on a phone set to light
-- [ ] `contrast.test.ts` passes for the three colours, for the glass and for the solid surfaces
-- [ ] `test/page.test.ts` passes without a change
-- [ ] The accessibility, large text and small iPhone tests in `look.test.ts` pass, with no limit loosened
-- [ ] `pnpm --filter @lazylocal/web look` opens every situation on this computer, and prints the address for a phone
-- [ ] Nothing of the preview is in `apps/web/dist` after a build
-- [ ] The owner has "before" and "after" pictures side by side, and the three colours side by side (not committed)
-- [ ] `pnpm check` passes
-- [ ] The branch is pushed and CI passed on it. It is **not** on `main`
+- [x] Every screen has the glass look, in violet, orange and teal, also on a phone set to light
+- [x] `contrast.test.ts` passes for the three colours, for the glass and for the solid surfaces
+- [x] `test/page.test.ts` passes without a change
+- [x] The accessibility, large text and small iPhone tests in `look.test.ts` pass, with no limit loosened
+- [x] `pnpm --filter @lazylocal/web look` opens every situation on this computer, and prints the address for a phone
+- [x] Nothing of the preview is in `apps/web/dist` after a build
+- [x] The owner has "before" and "after" pictures side by side, and the three colours side by side (not committed)
+- [x] `pnpm check` passes
+- [x] The branch is pushed and CI passed on it. It is **not** on `main` before the owner says so
 
 ## Notes for the hand-off
 
@@ -45,7 +47,9 @@ The design, its values and the steps: `docs/glass-look.md`. This brief is its st
   only made-up data.
 - Second round (teal, the northern lights): `ll-scope-reviewer` had four small findings in docs and the preview, Codex
   had three in tests and docs. All fixed.
-- Values that differ from the plan: `docs/glass-look.md` → What turned out different.
+- Values that differ from the plan: `docs/glass-look.md`, which now describes what was built.
 - The pictures come from Edge, because WebKit on Windows does not draw the blur (`docs/known-issues.md`).
 - Not seen on an iPhone yet: `docs/glass-look.md` → What only an iPhone can show.
-- Not on `main` until the owner says so. Stage 2 in `docs/glass-look.md` says what landing still needs.
+- The owner said on 2026-12-26: put it on `main`, and keep the preview.
+- Third round (the docs for landing): reviews still running.
+- Left for the owner: tests 28 to 32 on an iPhone, and an OK before the live page is updated.

@@ -75,7 +75,7 @@ are not on the phone.
 |---|---|---|---|
 | 18 | Link A: turn on VoiceOver and save one batch | Every step is read out, and the focus does not get lost | |
 | 19 | Link A: set the largest text size | Everything can be read, nothing is cut off | |
-| 20 | Link A: switch between light and dark | Both can be read | |
+| 20 | Link A: switch the phone between light and dark | The page stays dark and can be read in both | |
 | 21 | If there is one: open the link on iOS 14 or older | After about 4 seconds, a text says to update the iPhone | |
 
 ## Finding the Spotify folder
@@ -91,6 +91,19 @@ six songs, so two batches.
 | 25 | Save the first batch | For the next batch the button comes first, and the steps are behind "It does not say Spotify?" | yes, and the steps open |
 | 26 | Close Safari fully, open the link again, tap Save to Spotify > Save to Files | Note which folder opens. Save the batch there if it is Spotify | the Spotify folder; saved there |
 | 27 | A day later, or after saving something else to another folder, the same with new songs | Note which folder opens | |
+
+## The glass look
+
+The page got this look on 2026-12-26, after the tests above, so a deployed page needs `lazylocal setup` again first.
+Tests 28 to 31 also work with the preview, over Wi-Fi: `pnpm --filter @lazylocal/web look`. Test 32 needs the real page.
+
+| # | Do this | Expected | What happened |
+|---|---|---|---|
+| 28 | Scroll a long list up and down (preview: A long list) | It scrolls smoothly, and what is behind the panels is blurred | |
+| 29 | Scroll until Safari's bars get smaller, and back | The bars match the page, and the light has no hard edge there | |
+| 30 | Look at the light behind the panels | Soft bands, with no steps in the colour | |
+| 31 | Read the page outdoors or in bright light, and at the lowest brightness | Everything can be read, and it still looks like glass | |
+| 32 | Tap Save to Spotify, and look at the page behind the share sheet | The line at the top can still be read | |
 
 ## Afterwards
 

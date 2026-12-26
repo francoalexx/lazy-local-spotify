@@ -18,6 +18,7 @@ Design, data contracts and phases: `docs/plan.md`. Task routing: `CONTEXT.md`.
 - `apps/cli/` (`@lazylocal/cli`): the sender's `lazylocal` command (scan, probe, transcode, tag, hash, upload, links).
 - `apps/worker/` (`@lazylocal/worker`): the API routes and the storage backends (R2, local folder).
 - `apps/web/` (`@lazylocal/web`): the recipient page.
+- `docs/glass-look.md`: how the page looks and why, and the preview (`apps/web/preview/`).
 - `docs/briefs/`: one brief per task, copied from `docs/briefs/TEMPLATE.md`.
 - `docs/device-tests/`: results of tests on a real iPhone. `docs/known-issues.md`: things that bit us before.
 - `.claude/agents/`: one role file per subagent. `.claude/skills/<name>/SKILL.md`: the project skills.
@@ -129,6 +130,8 @@ newer).
   Vitest (the Worker's run inside the Workers runtime and in Node, locally), and Playwright for the page. The Worker's
   and the CLI's tests build the page first, so do not run them while the page's tests are running.
 - `pnpm check`: lint + typecheck + test. `pnpm dev`: the page's Vite dev server.
+- `pnpm --filter @lazylocal/web look`: every screen of the page with made-up songs, for this computer and a phone on the
+  same Wi-Fi. It builds once: restart it after a change.
 - `pnpm lazylocal <command>`: the sender's command, from source. `pnpm lazylocal serve` runs the API and the built
   page on this computer, with no Cloudflare account (README → Try the whole flow on one computer).
 - One package: `pnpm --filter @lazylocal/cli test` (same for `@lazylocal/contracts`, `@lazylocal/worker` and

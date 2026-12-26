@@ -36,8 +36,8 @@ link?"). No token, request, contract, Worker or CLI change, and the page's secur
 
 - The owner checked the arrow on their iPhone on 2026-12-26: sharing a photo from Photos opened the Spotify folder, and
   the arrow at the top left led to On My iPhone.
-- With more than five songs the status line wraps on a 375 px iPhone, and the lower edge of the button is then just off
-  the screen; its label is not.
+- With more than five songs the status line wraps on a 375 px iPhone. The button still fit on the screen in a
+  screenshot of the built page; the test covers a one-line status only.
 - `pnpm check` was run as its parts, side by side after one build of the page; CI runs it as it is.
 - `ll-scope-reviewer`: two findings, both fixed (a checklist row that was not part of this task; the later layout was
   not tested at the largest text size). Cross-provider review by Codex: nothing blocking, three gaps in the tests, all

@@ -424,12 +424,13 @@ their own link. Results: `docs/device-tests/page-checklist.md`. None of its edge
 complaint was having to find the Spotify folder in the save screen. A page cannot choose it (Platform facts, point 1),
 but the owner saw Files reopen at the Spotify folder at the next save. An Apple Shortcut was not chosen, and a native
 app stays out of scope. Built the same day, as described under "The page" (brief `2026-12-26-page-folder-help`), and
-then tried by the owner on an iPhone with six songs, in two batches: it worked as intended. Nobody who had never saved
-there before has tried it yet.
+then tried by the owner on an iPhone with six songs, in two batches: it worked as intended. Later that day someone
+who had never used it followed the page and saved the songs with no problem.
 
 **A new look, the owner's choice (2026-12-26):** dark glass in teal, in place of the first look, a cassette's paper
 insert. The words and the behaviour stayed the same. Built as an experiment and chosen after looking at it (brief
-`2026-12-26-glass-look`). It has not been tested on a deployed page yet.
+`2026-12-26-glass-look`). It is on the owner's server since the same day. The owner says that it all works on an iPhone,
+and the person who was new to it liked the design.
 
 ## Risks
 
@@ -458,11 +459,10 @@ insert. The words and the behaviour stayed the same. Built as an experiment and 
 - How long Files keeps reopening at the Spotify folder. Seen by the owner on 2026-12-26: at the next save from the
   page (iOS 26.3), when sharing a photo from the Photos app, and after closing Safari completely (version not noted
   for these two). Not tried: a day later, or after saving something else to another folder.
-- What the save screen shows someone who has never saved there. The page says to tap the arrow at the top left when On
-  My iPhone is not in sight. The owner saw that arrow lead from the Spotify folder to On My iPhone; that it also leads
-  there from iCloud Drive is what other people report, not something seen here.
-- The glass look on an iPhone: smooth scrolling, Safari's bars, and reading it in bright light
-  (`docs/device-tests/page-checklist.md` → The glass look).
+- What the save screen shows someone who has never saved there. A person new to it got through on 2026-12-26, but what
+  their screen showed first was not noted. The page says to tap the arrow at the top left when On My iPhone is not in
+  sight. The owner saw that arrow lead from the Spotify folder to On My iPhone; that it also leads there from iCloud
+  Drive is what other people report, not something seen here.
 - Whether Spotify scans subfolders (assume it does not; save flat).
 - `lazylocal setup` on a real account, when something is wrong: the error texts and codes it looks for. Only the one for
   "there is no such Worker" (10007) was seen. Also not seen: an account without R2 or without a `workers.dev` name.

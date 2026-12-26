@@ -26,6 +26,11 @@ rows have no recorded result. That run used the page from before it showed the w
 Second run, later on 2026-12-26: the owner had the server updated and saved a new folder of six songs, so two batches,
 with a new link. It filled in tests 3, 5, 22, 23, 25 and 26. The phone and its versions were not noted again.
 
+Third run, later still on 2026-12-26, with the glass look: the owner had the server updated again and saved a new folder
+of three songs, so one batch. A third person, who had never used it, also got the link and saved the songs by following
+the page. The owner was asked about tests 28 to 32 and about playing the songs in Spotify, and reported in one sentence
+that it all works, with no details for each test. The phones and versions were not noted.
+
 ## Device
 
 | | |
@@ -44,7 +49,7 @@ with a new link. It filled in tests 3, 5, 22, 23, 25 and 26. The phone and its v
 | 2 | Compare the guide with the phone: the menu names in Spotify and in Files | The same names | yes, everything matched |
 | 3 | Continue, wait for "ready to save", save the first batch | The share sheet opens with 5 songs, and the page goes on with the next | first run: both songs saved, in one batch; second run: five songs, then the page offered the sixth |
 | 4 | Save the other batches, without a break | Safari never reloads the page by itself | |
-| 5 | Look in Files and in Spotify | Every song once, right names, titles and covers; one plays in airplane mode | first run: both there, all details right, both play; second run: the same for all six, in Spotify (Files not noted); airplane mode: not noted |
+| 5 | Look in Files and in Spotify | Every song once, right names, titles and covers; one plays in airplane mode | first run: both there, all details right, both play; second run: the same for all six, in Spotify (Files not noted); third run: works; airplane mode: not noted |
 | 6 | Right after the last Save, go to Spotify. Open the link again | "Nothing new" | not noted; the server had both songs recorded as saved |
 | 7 | On the page, go to another website and back | The list is up to date | |
 
@@ -101,11 +106,11 @@ no bands, on purpose.
 
 | # | Do this | Expected | What happened |
 |---|---|---|---|
-| 28 | Scroll a long list up and down (preview: A long list) | It scrolls smoothly, and what is behind the panels is blurred | |
-| 29 | Scroll until Safari's bars get smaller, and back | The bars match the page, and the light has no hard edge there | |
-| 30 | Look at the light behind the panels | Soft bands, with no steps in the colour | |
-| 31 | Read the page outdoors or in bright light, and at the lowest brightness | Everything can be read, and it still looks like glass | |
-| 32 | Tap Save to Spotify, and look at the page behind the share sheet | The line at the top can still be read | |
+| 28 | Scroll a long list up and down (preview: A long list) | It scrolls smoothly, and what is behind the panels is blurred | works; whether it was tried with a long list was not noted |
+| 29 | Scroll until Safari's bars get smaller, and back | The bars match the page, and the light has no hard edge there | works |
+| 30 | Look at the light behind the panels | Soft bands, with no steps in the colour | works |
+| 31 | Read the page outdoors or in bright light, and at the lowest brightness | Everything can be read, and it still looks like glass | works; in which light was not noted |
+| 32 | Tap Save to Spotify, and look at the page behind the share sheet | The line at the top can still be read | works |
 
 ## Afterwards
 
@@ -115,6 +120,6 @@ Revoke the test links. From the Spotify folder, delete only the test songs.
 
 | | |
 |---|---|
-| Worked from the link to Spotify without help? | worked for both people; whether anyone needed help was not noted |
+| Worked from the link to Spotify without help? | worked for all three people. The third, new to it, followed the page with no problem; for the first two, whether anyone needed help was not noted |
 | Which folder does Save to Files open at the next save? | the Spotify folder, also from the Photos app and after closing Safari, all on the same day |
-| Changes needed | clearer help with finding the Spotify folder the first time (the second person's only complaint): built on 2026-12-26, and worked as intended in tests 22, 23, 25 and 26 |
+| Changes needed | clearer help with finding the Spotify folder the first time (the second person's only complaint): built on 2026-12-26, and worked as intended in tests 22, 23, 25 and 26. None after the third run; the third person liked the design |

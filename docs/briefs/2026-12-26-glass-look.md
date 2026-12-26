@@ -50,8 +50,9 @@ owner chose it, was landing it.
   had three in tests and docs. All fixed.
 - Values that differ from the plan: `docs/glass-look.md`, which now describes what was built.
 - The pictures come from Edge, because WebKit on Windows does not draw the blur (`docs/known-issues.md`).
-- Not seen on an iPhone yet: `docs/glass-look.md` → What only an iPhone can show.
 - The owner said on 2026-12-26: put it on `main`, and keep the preview.
 - Third round (the fixes of the second, and the docs for landing): `ll-scope-reviewer` had one small finding in this
   brief, Codex had five: three gaps in the tests, two in docs. All fixed. Those last fixes were not reviewed again.
-- Left for the owner: tests 28 to 32 on an iPhone, and an OK before the live page is updated.
+- After landing, on 2026-12-26 and with the owner's OK: the server was updated and a folder of three songs sent. The
+  owner says that it all works on an iPhone, and a person new to it saved the songs by following the page. Results:
+  `docs/device-tests/page-checklist.md`. Nothing is left open here.

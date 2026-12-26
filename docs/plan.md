@@ -421,8 +421,9 @@ their own link. Results: `docs/device-tests/page-checklist.md`. None of its edge
 **After it, the owner's choice (2026-12-26):** make the page clearer about the folder. The second person's only
 complaint was having to find the Spotify folder in the save screen. A page cannot choose it (Platform facts, point 1),
 but the owner saw Files reopen at the Spotify folder at the next save. An Apple Shortcut was not chosen, and a native
-app stays out of scope. Built the same day, as described under "The page" (brief `2026-12-26-page-folder-help`). Not
-seen on an iPhone yet.
+app stays out of scope. Built the same day, as described under "The page" (brief `2026-12-26-page-folder-help`), and
+then tried by the owner on an iPhone with six songs, in two batches: it worked as intended. Nobody who had never saved
+there before has tried it yet.
 
 ## Risks
 
@@ -448,9 +449,9 @@ seen on an iPhone yet.
 ## Not verified yet
 
 - How many files, or how many megabytes, the iPhone share sheet accepts in one go beyond 5 files and 42 MB.
-- How long Files keeps reopening at the Spotify folder. Seen on iOS 26.3 (2026-12-26): at the next save from the page,
-  and later that day when sharing a photo from the Photos app. Not noted: whether also after closing Safari. Not tried:
-  a day later, or after saving something else to another folder.
+- How long Files keeps reopening at the Spotify folder. Seen on one iPhone on 2026-12-26 (iOS 26.3): at the next save
+  from the page, when sharing a photo from the Photos app, and after closing Safari completely. Not tried: a day
+  later, or after saving something else to another folder.
 - What the save screen shows someone who has never saved there. The page says to tap the arrow at the top left when On
   My iPhone is not in sight. The owner saw that arrow lead from the Spotify folder to On My iPhone; that it also leads
   there from iCloud Drive is what other people report, not something seen here.

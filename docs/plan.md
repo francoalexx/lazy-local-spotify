@@ -432,6 +432,10 @@ insert. The words and the behaviour stayed the same. Built as an experiment and 
 `2026-12-26-glass-look`). It is on the owner's server since the same day. The owner says that it all works on an iPhone,
 and the person who was new to it liked the design.
 
+**Proposed next (2026-12-26), not accepted yet:** a hosted version for listeners, with accounts and browser upload, next
+to this self-hosted one. Design, costs and phases: `docs/hosted-plan.md`. Until the owner accepts it, "Out of scope"
+below stands as it is.
+
 ## Risks
 
 | Risk | Handling |

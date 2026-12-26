@@ -33,13 +33,15 @@ writes the phone checklist.
 ## Out of scope
 
 - Resuming a download from the middle, a zip fallback, keeping the screen awake, new screens.
-- `apps/cli`, `apps/worker`, `packages/contracts`: no gap was found there that a test can show.
+- `apps/cli`, `apps/worker`, `packages/contracts`: no gap was found there that a test can show. The one change in
+  `apps/cli` is the page's text in the end-to-end test, made by the main session.
+- A limit of the page's own on the first request, for the song list. A reload solves it, and nothing is lost.
 
 ## Done when
 
 - [x] Each item under "In scope" has a test that fails without it.
 - [x] No timer is left running after a download ends or the link dies.
-- [ ] `docs/device-tests/` has a checklist for what only a phone can show, starting from the eleven checks in
+- [x] `docs/device-tests/` has a checklist for what only a phone can show, starting from the eleven checks in
       `2026-12-25-web-page`.
 - [ ] `pnpm check` passes.
 - [ ] CI passes on the branch, and the change is on `main`.

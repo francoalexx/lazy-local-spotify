@@ -7,6 +7,7 @@ Name each task with a slug: `YYYY-MM-DD-short-name` (e.g. `2026-12-28-cli-scan`)
 |---|---|---|
 | Any new task | branch `task/<slug>` | `docs/briefs/TEMPLATE.md` → `docs/briefs/<slug>.md`, then the matching row |
 | Phase 0 device test on a real iPhone | `docs/plan.md` → Phase 0 | results in `docs/device-tests/`; the gate below |
+| Test of the real page on an iPhone | `docs/device-tests/page-checklist.md` | after a deployment; the owner does it |
 | CLI work | `apps/cli`, role `ll-cli-builder` | `docs/plan.md` → Audio pipeline |
 | Worker work | `apps/worker`, role `ll-worker-builder` | `docs/plan.md` → Data contracts (R2 keys, API) |
 | Page work | `apps/web`, role `ll-web-builder` | `docs/plan.md` → The page |

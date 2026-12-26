@@ -71,8 +71,9 @@ creates two things in your Cloudflare account: a Worker (the server) called `laz
 
 Keep that file to yourself, and keep a copy of it in a safe place: whoever has the admin key can change what you
 share, and Cloudflare does not show it to you again. On Windows the file is as private as the folder it is in: your
-home folder is normally closed to other accounts, so choose such a folder too if you use `--config`. Run one
-`lazylocal` command at a time, because two that change this file at the same moment can undo each other's change.
+home folder is normally closed to other accounts, so choose such a folder too if you use `--config`. Do not start two
+commands at the same moment: both can change this file, and one can undo the other's change. `serve` can stay running
+once it has printed its address.
 
 If `setup` stops, it says what to do. It is safe to run again.
 

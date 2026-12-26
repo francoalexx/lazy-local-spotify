@@ -61,10 +61,11 @@ Entry format (an example with placeholders, not a real issue):
   → 2026-12-25-worker-api (review finding), `apps/worker/src/local.ts` → `oneAtATime`; 2026-12-25-integration
   (review finding), `apps/cli/src/config.ts` → `changeConfig`.
 - **An AI agent runs `wrangler deploy`, and the account gets a `workers.dev` name nobody chose.** → When Wrangler
-  finds the environment variable of an AI agent, it registers a missing subdomain without asking, and that name is in
-  every share link. → Deploy with `lazylocal setup`, which gives Wrangler only the variables on a list. For a direct
-  `wrangler deploy`, the owner opens Workers & Pages in the dashboard once before it. → 2026-12-25-cli-setup (read in
-  the source of Wrangler 4.177.0, not tried); `apps/cli/src/wrangler.ts` → `wranglerEnv`.
+  finds the environment variable of an AI agent, it can register a missing subdomain without asking when it deploys a
+  new Worker, and that name is in every share link. → Deploy with `lazylocal setup`, which gives Wrangler only the
+  variables on a list. For a direct `wrangler deploy`, the owner opens Workers & Pages in the dashboard once before
+  it. → 2026-12-25-cli-setup (read in the source of Wrangler 4.177.0, not tried); `apps/cli/src/wrangler.ts` →
+  `wranglerEnv`.
 
 ## Page and iPhone
 

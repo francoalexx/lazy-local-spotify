@@ -26,7 +26,12 @@ check.
 
 - [x] The plan's sentences match `apps/worker/src/api.ts` and `apps/worker/test/routes.ts`.
 - [x] The README names both limits, and `docs/known-issues.md` has the four entries, each with a source.
-- [ ] `pnpm check` passes.
-- [ ] CI passes on the branch, and the commit is on `main`.
+- [x] `pnpm check` passes.
+- [x] CI passes on the branch, and the commit is on `main`.
 
 ## Notes for the hand-off
+
+- **Reviews.** `ll-scope-reviewer`: no findings. Codex: 2 findings, fixed (the README told the sender to run one command
+  at a time, which its own local walkthrough does not do; Wrangler registers a subdomain only for a new Worker). Those
+  two fixes were not reviewed again. `ll-contract-guard`: not run, `packages/contracts` is untouched.
+- **ll-reflect:** nothing new.

@@ -14,7 +14,8 @@ The design, its values and the steps: `docs/glass-look.md`. This brief is its st
 - `apps/web/src/view.ts`: only if a class or a wrapper is needed for the look.
 - `apps/web/test/contrast.test.ts` (new) and `apps/web/test/look.test.ts`.
 - `apps/web/preview/` (new), the `look` script in `apps/web/package.json`, and what `tsconfig.json` needs for it.
-- `docs/known-issues.md` and `docs/glass-look.md`, for what turns out different.
+- `docs/known-issues.md` and `docs/glass-look.md`, for what turns out different (the main session edits these, not
+  a builder).
 
 ## Out of scope
 

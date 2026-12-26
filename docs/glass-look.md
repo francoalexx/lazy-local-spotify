@@ -20,8 +20,9 @@ project is useful to look at but not required.
 
 A dark room with one light in it. Two deep pools of one colour glow behind everything, one at the top left and one at
 the bottom right. Panels of smoked glass lie over them, with a fine light edge along the top. The colour appears only
-where it means something: the main button, the progress bar, the Spotify step, the step numbers and the focus ring.
-Everything else is white in three strengths. No pictures, no web fonts, no other decoration.
+where it means something: the main button, the progress bar, the Spotify step, the step numbers and the focus ring,
+plus one small dot beside the brand. Everything else is white in three strengths. No pictures, no web fonts, no other
+decoration.
 
 ## Values
 
@@ -44,7 +45,7 @@ One attribute on `<html>`, `data-hue`, sets the two colours. Changing the look f
 | `--warn` | `#f5b544` | the "could not record it" notice |
 | `--line`, `--line-strong` | white at 8.5 % and 17 % | hairlines; edges of quiet buttons |
 | `--edge` | white at 9 % | the light along a panel's top: `inset 0 1px 0 0` |
-| `--wash` | white at 7.5 % | quiet buttons, on glass |
+| `--wash` | white at 7.5 % | the fill of quiet buttons on glass and on a sheet |
 | `--track` | white at 10 % | the empty part of the progress bar |
 | Shadow | `0 18px 48px -18px rgb(0 0 0 / 0.75)` | glass panels |
 | Blur | `blur(30px) saturate(1.6)` | glass panels only |
@@ -76,7 +77,7 @@ Three kinds of surface, and never one glass panel inside another:
 | Title and status line | Text on paper | Bare, at the top: the status line must stay readable above an open share sheet |
 | Progress, four taps, Save to Spotify | A cream card | The main glass panel. The bar and the button in the accent; Spotify's circle is filled with it |
 | Next batch | Button first, steps folded away | The same, in the same panel |
-| Try again, Start over, How to get Spotify ready | Outlined buttons | Quiet buttons: a dark fill and a `--line-strong` edge |
+| Try the download again, Start over, How to get Spotify ready | Outlined buttons | Quiet buttons with a `--line-strong` edge. These three sit on the bare background, so their fill is `--sheet` |
 | Could not record it | A stripe down the left side | A glass panel with a `--warn` edge all round |
 | New songs | A ruled list | A heading, then one sheet with a hairline between the songs |
 | Already saved | A fold-out with a ruled list | One sheet: its heading is the sheet's first row; hints and songs open below |
@@ -143,8 +144,8 @@ and is not part of the built page.
 **Stage 2: after the owner has looked.** Three ways it can go:
 
 - **Keep it.** Leave only the chosen colour in, bring `docs/plan.md` and `docs/device-tests/page-checklist.md` in line
-  (test 20 compares light and dark), decide whether the preview stays, land with `ll-land`. Updating the live server
-  needs a separate OK.
+  (test 20 compares light and dark), decide whether the preview stays (then list `look` in `AGENTS.md` → Commands), land
+  with `ll-land`. Updating the live server needs a separate OK.
 - **Change it.** The owner says what; stage 1 goes on, on the same branch.
 - **Drop it.** The branch is not landed. A small docs task writes the outcome at the top of this file.
 

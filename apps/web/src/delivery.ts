@@ -22,7 +22,7 @@ export class Delivery {
   manifest: Manifest | null = null;
   batch: Song[] = [];
   /** The part of the batch that this download is for: a second try leaves out what is ready. */
-  downloading: Song[] = [];
+  downloading: Track[] = []; // not the songs: those would keep their files in memory
   shareProblem: 'cancelled' | 'failed' | null = null;
   /**
    * In a row, over a new download too. Some browsers offer to share files and then refuse every time, and one with
@@ -207,8 +207,8 @@ export class Delivery {
   async #download(): Promise<void> {
     this.phase = 'downloading';
     this.shareProblem = null;
-    this.downloading = this.batch.filter((song) => !song.file);
-    const queue = [...this.downloading];
+    const queue = this.batch.filter((song) => !song.file);
+    this.downloading = queue.map((song) => song.track);
     const worker = async () => {
       for (let song = queue.shift(); song; song = queue.shift()) {
         await this.#downloadSong(song);

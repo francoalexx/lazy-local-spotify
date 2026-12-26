@@ -658,6 +658,34 @@ test.describe('screens instead of the pack', () => {
     expect(server.count('POST', 'saved')).toBe(1);
   });
 
+  test('nor is the song list asked for, when the answer to a post comes after that', async ({
+    page,
+    server,
+  }) => {
+    server.setSongs(6);
+    const revoked = Promise.withResolvers<undefined>();
+    const late = Promise.withResolvers<undefined>();
+    server.intercept = async (method, path) => {
+      if (method === 'POST') {
+        await late.promise;
+        return { status: 404, body: notInPack };
+      }
+      if (path !== server.track(6)) return undefined;
+      await revoked.promise;
+      return { status: 403, body: linkRevoked };
+    };
+    await openPack(page);
+    await save(page).tap();
+    await expect.poll(() => server.count('POST', 'saved')).toBe(1);
+    revoked.resolve(undefined);
+    await expect(heading(page)).toHaveText('This link was turned off');
+    const answered = page.waitForResponse((response) => response.request().method() === 'POST');
+    late.resolve(undefined);
+    await answered;
+    await page.waitForTimeout(300); // time enough for a request, if there were one
+    expect(server.count('GET', 'manifest')).toBe(1);
+  });
+
   test('after that, running downloads are cut off and no other starts', async ({
     page,
     server,

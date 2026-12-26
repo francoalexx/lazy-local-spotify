@@ -31,8 +31,9 @@ const WORTH_RETRYING: Problem[] = ['no_network', 'damaged', 'unexpected'];
 /** A download that receives nothing for this long counts as a dropped connection. */
 const STALL_MS = 30_000;
 
-/** `signal` says that the link is dead: then nothing is tried again. */
+/** `signal` says that the link is dead: then nothing is tried, or tried again. */
 async function withRetries<T>(attempt: () => Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) throw new ApiError('unexpected');
   for (const wait of RETRY_WAITS_MS) {
     try {
       return await attempt();

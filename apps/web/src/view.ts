@@ -1,5 +1,5 @@
 import type { Track } from '@lazylocal/contracts';
-import type { Delivery, Song } from './delivery.ts';
+import type { Delivery } from './delivery.ts';
 
 export type Screen = Delivery['screen'] | 'malformed_link' | 'cannot_share' | 'guide';
 
@@ -11,10 +11,9 @@ export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
 
 const songs = (count: number): string => (count === 1 ? '1 song' : `${count} songs`);
 
-const sizeOf = (batch: Song[]): number =>
-  batch.reduce((sum, { track }) => sum + track.sizeBytes, 0);
+const sizeOf = (tracks: Track[]): number => tracks.reduce((sum, track) => sum + track.sizeBytes, 0);
 /** Rounded up: never less than the space the songs need, and never 0. */
-const megabytes = (batch: Song[]): string => `${Math.ceil(sizeOf(batch) / 1_000_000)} MB`;
+const megabytes = (tracks: Track[]): string => `${Math.ceil(sizeOf(tracks) / 1_000_000)} MB`;
 
 // --- Which screen ---
 
@@ -91,7 +90,7 @@ export function renderPack(delivery: Delivery, onSendAgain: (sha256: string) => 
   setText(byId('status'), statusText(delivery, pending));
 
   const progress = byId<HTMLProgressElement>('progress');
-  progress.max = sizeOf(batch) || 1;
+  progress.max = sizeOf(batch.map((song) => song.track)) || 1;
   progress.value = batch.reduce((sum, song) => sum + song.receivedBytes, 0);
   byId<HTMLButtonElement>('share').disabled = phase !== 'ready' || !batch.some((song) => song.file);
   byId('sending').hidden = isFinished;
@@ -115,7 +114,7 @@ export function renderPack(delivery: Delivery, onSendAgain: (sha256: string) => 
 function statusText(delivery: Delivery, pending: Track[]): string {
   const { batch, phase, shareProblem } = delivery;
   const failed = batch.filter((song) => song.state === 'failed').length;
-  const ready = batch.filter((song) => song.file);
+  const ready = batch.filter((song) => song.file).map((song) => song.track);
   const later = pending.filter((track) => !delivery.isSkipped(track)).length - batch.length;
   const more = later > 0 ? ` ${later} more after this.` : '';
 

@@ -41,7 +41,7 @@ Open such a link and leave the songs unsaved, unless a test says to save them.
 
 ## Edge cases
 
-Tests 8 to 11 use one new link, test A. Tests 14 and 15 each end the link they use, so make a new one for each.
+Tests 8 to 11 use one new link, test A, and so do the last ones. Tests 14 and 15 each end the link they use, so make a new one for each.
 
 | # | Case | Do this | Expected | What happened |
 |---|---|---|---|---|
@@ -59,16 +59,18 @@ Tests 8 to 11 use one new link, test A. Tests 14 and 15 each end the link they u
 If 13 goes on although songs are missing, that is the most useful result here: the page would then record songs that
 are not on the phone.
 
-Afterwards, revoke the test links, and delete only the test songs from the Spotify folder.
-
 ## Reading it
 
 | # | Do this | Expected | What happened |
 |---|---|---|---|
-| 18 | Turn on VoiceOver and save one batch | Every step is read out, and the focus does not get lost | |
-| 19 | Set the largest text size | Everything can be read, nothing is cut off | |
-| 20 | Switch between light and dark | Both can be read | |
+| 18 | Link A: turn on VoiceOver and save one batch | Every step is read out, and the focus does not get lost | |
+| 19 | Link A: set the largest text size | Everything can be read, nothing is cut off | |
+| 20 | Link A: switch between light and dark | Both can be read | |
 | 21 | If there is one: open the link on iOS 14 or older | After about 4 seconds, a text says to update the iPhone | |
+
+## Afterwards
+
+Revoke the test links. From the Spotify folder, delete only the test songs.
 
 ## Result
 

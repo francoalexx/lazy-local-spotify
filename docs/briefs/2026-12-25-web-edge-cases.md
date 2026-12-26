@@ -54,6 +54,8 @@ for the page; the main session writes the phone checklist.
   fixed. Cross-provider review by Codex: 6 findings, fixed: requests that went on after the link died, a browser that
   answers every share with a cancel, two mistakes in the phone checklist's order and expectations, a test that could
   pass without testing, and "Downloading 5 songs" when one was asked for again.
+- Codex re-check: three of the six were still open in part or had a side effect (a request started after the link
+  died, the order at the end of the checklist, finished songs kept in memory). Fixed; not reviewed again.
 - `ll-contract-guard`: not run, `packages/contracts` is untouched.
 - Left as it is: sizes are rounded up to a whole MB. The hint about Replace and Keep Both is beside **Send again**, in a
   part that starts closed, so somebody who gets a song that was converted again may not see it. When a phone wakes up

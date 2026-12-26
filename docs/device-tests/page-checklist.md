@@ -58,7 +58,7 @@ make a new one for each.
 | 11 | Interrupted download | Link A, reloaded: go to another app for a minute during a download | The same | |
 | 12 | Same name | The first link: under "Already saved", tap Send again for one song **of this test** and save it | Note word for word what iOS asks. After Replace, the song is there once and plays | |
 | 13 | Low storage | Only if the phone is nearly full anyway: with a new link, save a batch that is bigger than the free space | Note what iOS says, whether the page goes on or says that it failed, and what is in the folder | |
-| 14 | Revoked link | Revoke a new link, then open it | "This link was turned off" | yes, later that day; which device was not noted |
+| 14 | Revoked link | Revoke a new link, then open it | "This link was turned off" | on the phone: not noted; the server answers `link_revoked` |
 | 15 | Revoked link | Open a new link and revoke it while the first songs of a batch download | The same screen, as soon as the page asks for the next song. Songs that had started may still finish | |
 | 16 | Expired link | `pnpm lazylocal link <folder> --days 1`; open it after more than a day | "This link has expired" | |
 | 17 | In-app browser | Open the link inside a chat or mail app that has its own browser | "Open this link in Safari", and copying and pasting the link as it says works; or the page works right there. If neither, note which app and what a tap on Save does | |

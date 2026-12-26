@@ -30,7 +30,7 @@ link?"). No token, request, contract, Worker or CLI change, and the page's secur
 - [x] At 375 x 547 px, normal text and a one-line status, the first visit's button is on the screen without scrolling
 - [x] The docs say the same as the page
 - [x] `pnpm check` passes
-- [ ] CI passed on the branch, and the task is on `main`
+- [x] CI passed on the branch, and the task is on `main`
 
 ## Notes for the hand-off
 
@@ -39,5 +39,9 @@ link?"). No token, request, contract, Worker or CLI change, and the page's secur
 - With more than five songs the status line wraps on a 375 px iPhone, and the lower edge of the button is then just off
   the screen; its label is not.
 - `pnpm check` was run as its parts, side by side after one build of the page; CI runs it as it is.
+- `ll-scope-reviewer`: two findings, both fixed (a checklist row that was not part of this task; the later layout was
+  not tested at the largest text size). Cross-provider review by Codex: nothing blocking, three gaps in the tests, all
+  fixed. Those fixes were not reviewed again: they change two test files and restore the checklist row.
+- `ll-reflect`: one proposal, applied with the owner's OK (`docs/known-issues.md`, the accessibility tests).
 - Not seen on a real iPhone yet: how much the share sheet covers, and VoiceOver. Tests 18 to 27 of
   `docs/device-tests/page-checklist.md`.

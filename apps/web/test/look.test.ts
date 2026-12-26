@@ -71,9 +71,10 @@ test('the way to the folder: nothing is cut off at the largest text size', async
   page,
   server,
 }) => {
-  server.setSongs(1);
+  server.setSongs(6);
   await page.setViewportSize({ width: 320, height: 454 });
   await openPack(page);
+  await expect(page.getByRole('button', { name: 'Save to Spotify' })).toBeEnabled();
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '53px'; // the largest that iOS sets
   });
@@ -103,6 +104,12 @@ test('the way to the folder: nothing is cut off at the largest text size', async
   await page.evaluate(() => window.phone.outcomes.push('cancel'));
   await page.getByRole('button', { name: 'Save to Spotify' }).tap();
   await expect(page.getByRole('status')).toHaveText(/^Not saved yet/);
+  await check();
+
+  // The next batch: the steps are in the part that opens.
+  await page.getByRole('button', { name: 'Save to Spotify' }).tap();
+  await expect(page.getByRole('status')).toHaveText(/^1 song ready/);
+  await page.getByText('It does not say Spotify?').tap();
   await check();
 });
 

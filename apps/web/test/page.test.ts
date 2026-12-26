@@ -117,6 +117,7 @@ test.describe('saving', () => {
     await expect(steps.nth(1)).toContainText('Not there? Tap the arrow at the top left.');
     await expect(steps.first()).toBeVisible();
     expect(await isAboveButton()).toBe(true);
+    await expect(once).toBeVisible();
     await expect(once).toContainText(/your iPhone usually opens the same folder/);
     await expect(more).toBeHidden();
 
@@ -155,6 +156,7 @@ test.describe('saving', () => {
     await expect(save(page)).toBeEnabled();
     await expect(page.getByText('On the next screens')).toBeHidden();
     await expect(page.locator('#way')).toBeHidden();
+    await expect(page.locator('#save-again .hint')).toBeVisible();
     await expect(page.locator('#save-again .hint')).toHaveText(
       /Choose Save to Files\. Check that it says Spotify, then tap\s+Save\./,
     );

@@ -78,6 +78,9 @@ Entry format (an example with placeholders, not a real issue):
   the text, and the test also checks how wide the text is and that the button does not cover it. Do the same for any
   new row with text beside a control. → 2026-12-25-web-page (review finding); `apps/web/src/style.css`,
   `apps/web/test/look.test.ts`.
+- **The page's accessibility tests time out after 30 seconds, although nothing is wrong.** → Two sets of browser tests
+  ran at the same time on one computer. → Run only one set of the page's tests at a time; the other packages' tests
+  may run beside it, once the page is built. → 2026-12-26-page-folder-help (seen once, on Windows).
 
 ## Agent tooling
 

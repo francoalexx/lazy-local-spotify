@@ -133,6 +133,8 @@ test('glass: blurred panels over a dark page, in every colour, and solid ones on
   server.saved = { [server.hash(1)]: '2026-12-26T02:11:09Z' };
   await page.emulateMedia({ colorScheme: 'light' });
   await openPack(page);
+  // Until the songs are there, the button is grey in every colour.
+  await expect(page.locator('#share')).toBeEnabled();
   const surface = (selector: string) =>
     page.locator(selector).evaluate((element) => {
       const { backdropFilter, backgroundColor } = getComputedStyle(element);

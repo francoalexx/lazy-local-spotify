@@ -17,7 +17,7 @@ New, and tried by few people. What has been tested, and what has not:
 |---|---|---|
 | Sending, links, the server, the page | Automated tests, from a folder to the saved list, on one computer and with a stand-in for the iPhone's share sheet | |
 | `lazylocal setup` | Automated tests with a stand-in for Cloudflare's tool. One real Cloudflare account, which already had R2 and a `workers.dev` name | An account without them, and what `setup` says when Cloudflare refuses something |
-| The page on an iPhone | A simpler test page (iPhone 16, iOS 26.3): the share sheet took 5 songs in one go, once. Spotify showed the right titles and covers, and one song was played offline. The first songs had to be imported by hand. Then the real page, by two people with a folder of two songs: it worked from the link to Spotify. Then six songs in two batches, by one of them | Many batches in a row, and the edge cases, such as an interrupted download or a full phone |
+| The page on an iPhone | A simpler test page (iPhone 16, iOS 26.3): the share sheet took 5 songs in one go, once. Spotify showed the right titles and covers, and one song was played offline. The first songs had to be imported by hand. Then the real page, by two people with a folder of two songs: it worked from the link to Spotify. Then six songs in two batches, by one of them. Then three songs with the look the page has now, by the same one and by someone new to it, who followed the page with no problem | Many batches in a row, and the edge cases, such as an interrupted download or a full phone |
 
 ## What you need
 

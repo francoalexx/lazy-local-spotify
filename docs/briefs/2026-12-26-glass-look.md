@@ -55,4 +55,6 @@ owner chose it, was landing it.
   brief, Codex had five: three gaps in the tests, two in docs. All fixed. Those last fixes were not reviewed again.
 - After landing, on 2026-12-26 and with the owner's OK: the server was updated and a folder of three songs sent. The
   owner says that it all works on an iPhone, and a person new to it saved the songs by following the page. Results:
-  `docs/device-tests/page-checklist.md`. Nothing is left open here.
+  `docs/device-tests/page-checklist.md`.
+- Fourth round (the iPhone results): `ll-scope-reviewer` had three findings and Codex five, all about lines that said
+  more than was reported, and a README status that was behind. Fixed. Those last fixes were not reviewed again.

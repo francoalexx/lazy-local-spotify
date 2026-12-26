@@ -128,8 +128,8 @@ and is not part of the built page.
 
 ## What only an iPhone can show
 
-Tested by the owner on 2026-12-26, who says that it all works: `docs/device-tests/page-checklist.md` → The glass look.
-Look at these again after a change to the light or the glass:
+On 2026-12-26 the owner tried the page on an iPhone and said that it all works, without details for each point:
+`docs/device-tests/page-checklist.md` → The glass look. Look at these again after a change to the light or the glass:
 
 - Whether scrolling a long list stays smooth with the panels blurred.
 - What Safari's bars look like over the background, and whether the glow has a hard edge there.

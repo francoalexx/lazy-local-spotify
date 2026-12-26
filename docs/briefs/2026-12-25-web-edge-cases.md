@@ -37,8 +37,8 @@ writes the phone checklist.
 
 ## Done when
 
-- [ ] Each item under "In scope" has a test that fails without it.
-- [ ] No timer is left running after a download ends or the link dies.
+- [x] Each item under "In scope" has a test that fails without it.
+- [x] No timer is left running after a download ends or the link dies.
 - [ ] `docs/device-tests/` has a checklist for what only a phone can show, starting from the eleven checks in
       `2026-12-25-web-page`.
 - [ ] `pnpm check` passes.

@@ -28,6 +28,8 @@ export const problemOf = (error: unknown): Problem =>
 /** The waits between automatic tries. After the last try, the recipient gets a button. */
 const RETRY_WAITS_MS = [1000, 3000];
 const WORTH_RETRYING: Problem[] = ['no_network', 'damaged', 'unexpected'];
+/** A download that receives nothing for this long counts as a dropped connection. */
+const STALL_MS = 30_000;
 
 async function withRetries<T>(attempt: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   for (const wait of RETRY_WAITS_MS) {
@@ -35,11 +37,24 @@ async function withRetries<T>(attempt: () => Promise<T>, signal?: AbortSignal): 
       return await attempt();
     } catch (error) {
       if (signal?.aborted || !WORTH_RETRYING.includes(problemOf(error))) throw error;
-      await new Promise((resolve) => setTimeout(resolve, wait));
+      await pause(wait, signal);
+      if (signal?.aborted) throw error;
     }
   }
   return attempt();
 }
+
+/** `signal` ends it early. */
+const pause = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const end = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', end);
+      resolve();
+    };
+    const timer = setTimeout(end, ms);
+    signal?.addEventListener('abort', end);
+  });
 
 export class Api {
   readonly #link: ShareLink;
@@ -85,14 +100,37 @@ export class Api {
   ): Promise<File> {
     return withRetries(async () => {
       onProgress(0);
-      const response = await this.#request(`tracks/${track.sha256}`, { signal });
-      const file = new File(await readChunks(response, onProgress), track.filename, {
-        type: 'audio/mpeg',
-      });
+      const chunks = await this.#download(`tracks/${track.sha256}`, onProgress, signal);
+      const file = new File(chunks, track.filename, { type: 'audio/mpeg' });
       const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       if (toHex(digest) !== track.sha256) throw new ApiError('damaged');
       return file;
     }, signal);
+  }
+
+  /** One try. A stall ends the request too, so that it does not go on beside the next try. */
+  async #download(
+    path: string,
+    onProgress: (receivedBytes: number) => void,
+    signal: AbortSignal,
+  ): Promise<BlobPart[]> {
+    // Two reasons to end one request. `AbortSignal.any` would join them, but needs iOS 17.4.
+    const request = new AbortController();
+    const end = () => request.abort();
+    signal.addEventListener('abort', end);
+    let stall = setTimeout(end, STALL_MS);
+    try {
+      const response = await this.#request(path, { signal: request.signal });
+      return await readChunks(response, (receivedBytes) => {
+        // Every part starts the time again: a slow download is not a stalled one.
+        clearTimeout(stall);
+        stall = setTimeout(end, STALL_MS);
+        onProgress(receivedBytes);
+      });
+    } finally {
+      clearTimeout(stall);
+      signal.removeEventListener('abort', end);
+    }
   }
 
   async #request(path: string, init: RequestInit = {}): Promise<Response> {
@@ -129,7 +167,7 @@ async function readChunks(
       onProgress(received);
     }
   } catch {
-    throw new ApiError('no_network'); // the connection dropped half-way
+    throw new ApiError('no_network'); // the connection dropped or stalled half-way
   }
   return chunks;
 }

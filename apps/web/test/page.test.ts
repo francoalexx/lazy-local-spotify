@@ -14,7 +14,7 @@ import notInPack from '@lazylocal/contracts/fixtures/error.valid-not-in-pack.jso
   type: 'json',
 };
 import type { Page } from '@playwright/test';
-import { type Answer, expect, openPack, PACK_URL, sharesOf, TOKEN, test } from './stub.ts';
+import { type Answer, bytesOf, expect, openPack, PACK_URL, sharesOf, TOKEN, test } from './stub.ts';
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const status = (page: Page) => page.getByRole('status');
@@ -36,13 +36,14 @@ test.describe('saving', () => {
     await expect(heading(page)).toHaveText('Road trip');
     await expect.poll(() => downloads().length).toBe(3);
     await expect(page.locator('#new-songs li', { hasText: 'Downloading' })).toHaveCount(3);
+    await expect(status(page)).toHaveText('Downloading 5 songs (1 MB)… 2 more after this.');
     held.resolve(undefined);
-    await expect(status(page)).toHaveText('5 songs ready to save. 2 more after this.');
+    await expect(status(page)).toHaveText('5 songs ready to save (1 MB). 2 more after this.');
     expect(downloads()).toHaveLength(5);
     expect(server.mostDownloadsAtOnce).toBe(3);
 
     await save(page).tap();
-    await expect(status(page)).toHaveText('2 songs ready to save.');
+    await expect(status(page)).toHaveText('2 songs ready to save (1 MB).');
     await save(page).tap();
     await expect(status(page)).toHaveText(/^All done/);
     await expect(save(page)).toBeHidden();
@@ -69,7 +70,7 @@ test.describe('saving', () => {
   test('only tracks that are not in the ledger are offered', async ({ page, server }) => {
     server.saved = { [server.hash(1)]: '2026-12-26T02:11:09Z' };
     await openPack(page);
-    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
     await expect(page.getByText('Already saved (1)')).toBeVisible();
     expect(server.count('GET', server.track(1))).toBe(0);
   });
@@ -94,6 +95,51 @@ test.describe('saving', () => {
     expect(server.posts).toHaveLength(1);
   });
 
+  test('the size is that of the songs the text is about', async ({ page, server }) => {
+    server.setSongs(6);
+    // Only the manifest says so: the files stay small.
+    const tracks = server.manifest.tracks.map((track) => ({ ...track, sizeBytes: 8_350_000 }));
+    server.manifest = { ...server.manifest, tracks };
+    const held = Promise.withResolvers<undefined>();
+    server.intercept = async (_, path) => {
+      if (path.startsWith('tracks/')) await held.promise;
+      return path === server.track(1) ? SERVER_FAULT : undefined;
+    };
+    await openPack(page);
+    await expect(status(page)).toHaveText('Downloading 5 songs (42 MB)… 1 more after this.');
+    held.resolve(undefined);
+    await expect(status(page)).toHaveText(
+      '4 songs ready to save (34 MB). 1 song could not be downloaded. 1 more after this.',
+    );
+  });
+
+  test('a share that fails: check the space, and the second time in a row, try Safari', async ({
+    page,
+    server,
+  }) => {
+    server.setSongs(6);
+    const again = 'Your songs are still here: tap again.';
+    const once = `That did not work. ${again} Also check that your iPhone has enough free space.`;
+    const twice = `${once} Still not working? Open this link in Safari.`;
+    const steps = [
+      ['fail', once],
+      ['fail', twice],
+      ['fail', twice],
+      ['cancel', `Not saved yet. ${again}`],
+      ['fail', once],
+    ] as const;
+    await openPack(page);
+    const tapFor = async (outcome: 'fail' | 'cancel', text: string) => {
+      await page.evaluate((next) => window.phone.outcomes.push(next), outcome);
+      await save(page).tap();
+      await expect(status(page)).toHaveText(text);
+    };
+    for (const [outcome, text] of steps) await tapFor(outcome, text);
+    await save(page).tap(); // this one works, so the next failure is a first one again
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
+    await tapFor('fail', once);
+  });
+
   test('Send again offers a saved track once more', async ({ page, server }) => {
     server.saved = Object.fromEntries(
       [1, 2].map((n) => [server.hash(n), '2026-12-26T02:11:09Z'] as const),
@@ -101,9 +147,12 @@ test.describe('saving', () => {
     await openPack(page);
     await expect(status(page)).toHaveText(/^Nothing new/);
     await page.getByText('Already saved (2)').tap();
+    await expect(page.getByText('a file is already there')).toHaveText(
+      /choose Replace for the same\s+song, or Keep Both for a different one/,
+    );
     await button(page, 'Send again: Song 2, Artist').tap();
     await expect(status(page)).toBeFocused();
-    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
 
     await save(page).tap();
     await expect(status(page)).toHaveText(/^All done/);
@@ -120,7 +169,7 @@ test.describe('downloads that fail', () => {
         ? { status: 200, body: 'not the right bytes' }
         : undefined;
     await openPack(page);
-    await expect(status(page)).toHaveText('2 songs ready to save.');
+    await expect(status(page)).toHaveText('2 songs ready to save (1 MB).');
     expect(server.count('GET', server.track(1))).toBe(3);
     expect(await page.evaluate(() => window.phone.waits)).toEqual([1000, 3000]);
   });
@@ -133,7 +182,9 @@ test.describe('downloads that fail', () => {
     server.intercept = (_, path) =>
       isDamaged && path === server.track(1) ? { status: 200, body: 'damaged' } : undefined;
     await openPack(page);
-    await expect(status(page)).toHaveText('1 song ready to save. 1 song could not be downloaded.');
+    await expect(status(page)).toHaveText(
+      '1 song ready to save (1 MB). 1 song could not be downloaded.',
+    );
     await save(page).tap();
     await expect(status(page)).toHaveText('1 song could not be downloaded.');
     const [share] = await sharesOf(page);
@@ -142,7 +193,7 @@ test.describe('downloads that fail', () => {
 
     isDamaged = false;
     await button(page, 'Try the download again').tap();
-    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
     await save(page).tap();
     await expect(status(page)).toHaveText(/^All done/);
   });
@@ -158,7 +209,7 @@ test.describe('downloads that fail', () => {
     await expect(status(page)).toHaveText(/1 song could not be downloaded/);
     isBroken = false;
     await button(page, 'Try the download again').tap();
-    await expect(status(page)).toHaveText('2 songs ready to save.');
+    await expect(status(page)).toHaveText('2 songs ready to save (1 MB).');
     expect(server.count('GET', server.track(1))).toBe(1);
   });
 
@@ -193,8 +244,89 @@ test.describe('downloads that fail', () => {
     await expect(status(page)).toHaveText(/^The download did not work/);
     await expect(save(page)).toBeDisabled();
     await button(page, 'Try the download again').tap();
-    await expect(status(page)).toHaveText(/^1 song ready to save\. 4 songs could not/);
+    await expect(status(page)).toHaveText(/^1 song ready to save \(1 MB\)\. 4 songs could not/);
     await expect(page.getByRole('listitem').first()).toContainText('Song 6');
+  });
+});
+
+test.describe('a connection that stalls or drops', () => {
+  const bytes = bytesOf(1);
+  const half = bytes.length / 2;
+  const passTime = (page: Page, seconds: number) =>
+    page.evaluate((ms) => window.phone.passTime(ms), seconds * 1000);
+  const runningTimers = (page: Page) => page.evaluate(() => window.phone.timers.size);
+  const waits = (page: Page) => page.evaluate(() => window.phone.waits);
+  const received = (page: Page) =>
+    page.locator('#progress').evaluate((bar) => (bar as HTMLProgressElement).value);
+
+  test('a server that never answers: three tries, then the button', async ({ page, songLine }) => {
+    const { responses, url } = songLine;
+    await openPack(page, url);
+    for (const count of [1, 2, 3]) {
+      await expect.poll(() => responses.length).toBe(count);
+      await passTime(page, 29);
+      expect(responses[count - 1]?.closed).toBe(false);
+      await passTime(page, 1);
+      await expect.poll(() => responses[count - 1]?.closed).toBe(true); // the request itself ended
+    }
+    await expect(status(page)).toHaveText(/^The download did not work/);
+    expect(await waits(page)).toEqual([1000, 3000]);
+    expect(await runningTimers(page)).toBe(0);
+
+    await button(page, 'Try the download again').tap();
+    await expect.poll(() => responses.length).toBe(4);
+    responses[3]?.end(bytes);
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
+    expect(await runningTimers(page)).toBe(0);
+  });
+
+  test('a stall half-way ends that request, and the next try starts from zero', async ({
+    page,
+    songLine,
+  }) => {
+    const { responses, url } = songLine;
+    await openPack(page, url);
+    await expect.poll(() => responses.length).toBe(1);
+    responses[0]?.write(bytes.subarray(0, half));
+    await expect.poll(() => received(page)).toBe(half);
+    await passTime(page, 30);
+    await expect.poll(() => responses[0]?.closed).toBe(true);
+    await expect.poll(() => responses.length).toBe(2);
+    await expect.poll(() => received(page)).toBe(0);
+    responses[1]?.end(bytes);
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
+    expect(await waits(page)).toEqual([1000]);
+    expect(await runningTimers(page)).toBe(0);
+  });
+
+  test('a slow download is never cut off', async ({ page, songLine }) => {
+    const { responses, url } = songLine;
+    await openPack(page, url);
+    await expect.poll(() => responses.length).toBe(1);
+    const part = bytes.length / 4;
+    for (const start of [0, 1, 2, 3].map((n) => n * part)) {
+      await passTime(page, 29);
+      responses[0]?.write(bytes.subarray(start, start + part));
+      await expect.poll(() => received(page)).toBe(start + part);
+    }
+    responses[0]?.end();
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
+    expect(responses).toHaveLength(1);
+  });
+
+  test('a connection that is cut half-way is tried again', async ({ page, songLine }) => {
+    const { responses, url } = songLine;
+    await openPack(page, url);
+    await expect.poll(() => responses.length).toBe(1);
+    responses[0]?.setHeader('Content-Length', bytes.length);
+    responses[0]?.write(bytes.subarray(0, half));
+    await expect.poll(() => received(page)).toBe(half);
+    responses[0]?.destroy();
+    await expect.poll(() => responses.length).toBe(2);
+    responses[1]?.end(bytes);
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
+    expect(await waits(page)).toEqual([1000]);
+    expect(await runningTimers(page)).toBe(0);
   });
 });
 
@@ -206,10 +338,10 @@ test.describe('a page that is out of step', () => {
 
   test('coming back from the history loads the list again', async ({ page, server }) => {
     await openPack(page);
-    await expect(status(page)).toHaveText('2 songs ready to save.');
+    await expect(status(page)).toHaveText('2 songs ready to save (1 MB).');
     server.saved = { [server.hash(1)]: '2026-12-26T02:11:09Z' }; // by another visit
     await comeBackFromHistory(page);
-    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
   });
 
   test('but not before a share that worked is recorded', async ({ page, server }) => {
@@ -238,7 +370,7 @@ test.describe('a page that is out of step', () => {
     await save(page).tap();
     await expect(save(page)).toBeDisabled();
     await startOver.tap();
-    await expect(status(page)).toHaveText('2 songs ready to save.');
+    await expect(status(page)).toHaveText('2 songs ready to save (1 MB).');
     await expect(startOver).toBeHidden();
     expect(server.posts).toEqual([]);
   });
@@ -250,7 +382,7 @@ test.describe('a page that is out of step', () => {
     await openPack(page);
     await expect(save(page)).toBeEnabled();
     await save(page).tap();
-    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
     // The second share can be ended from here; the third one hangs.
     await page.evaluate(() => {
       const share = navigator.share.bind(navigator);
@@ -292,7 +424,7 @@ test.describe('a page that is out of step', () => {
       return SERVER_FAULT;
     };
     await save(page).tap();
-    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
     await page.evaluate(() => window.phone.outcomes.push('hang'));
     await save(page).tap();
     const startOver = button(page, 'Nothing happening? Start over');
@@ -343,7 +475,7 @@ test.describe('telling the server', () => {
     await save(page).tap();
     await expect(page.getByRole('alert')).toContainText('Your songs were saved');
     // The next batch goes on meanwhile.
-    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
     await expect(page.getByText('Already saved (5)')).toBeVisible();
 
     isDown = false;
@@ -373,7 +505,7 @@ test.describe('telling the server', () => {
     server.intercept = (method) => (method === 'POST' ? post.promise : undefined);
     await openPack(page);
     await save(page).tap();
-    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
     server.setSongs(7);
     const gone = [server.hash(1), server.hash(6)];
     const left = server.manifest.tracks.filter((track) => !gone.includes(track.sha256));
@@ -389,7 +521,7 @@ test.describe('telling the server', () => {
     expect(second?.files.map((file) => file.hash)).toEqual([server.hash(6)]);
 
     await page.reload();
-    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
     await expect(page.locator('#new-songs li')).toHaveText([/Song 7/]);
   });
 
@@ -403,7 +535,9 @@ test.describe('telling the server', () => {
     const left = server.manifest.tracks.filter((track) => track.sha256 !== server.hash(6));
     server.manifest = { ...server.manifest, tracks: left };
     await save(page).tap();
-    await expect(status(page)).toHaveText('2 songs ready to save. 1 song could not be downloaded.');
+    await expect(status(page)).toHaveText(
+      '2 songs ready to save (1 MB). 1 song could not be downloaded.',
+    );
     await save(page).tap();
     const [, second] = await sharesOf(page);
     expect(second?.files.map((file) => file.hash)).toEqual([server.hash(7), server.hash(8)]);
@@ -441,7 +575,7 @@ test.describe('screens instead of the pack', () => {
       if (!canRetry) return;
       server.intercept = () => undefined;
       await button(page, 'Try again').tap();
-      await expect(status(page)).toHaveText('2 songs ready to save.');
+      await expect(status(page)).toHaveText('2 songs ready to save (1 MB).');
     });
   }
 
@@ -470,6 +604,7 @@ test.describe('screens instead of the pack', () => {
     await expect.poll(() => server.count('GET', server.track(2))).toBe(1);
     expiry.resolve(undefined);
     await expect(heading(page)).toHaveText('This link has expired');
+    expect(await page.evaluate(() => window.phone.timers.size)).toBe(0); // the wait has ended too
     await page.waitForTimeout(800);
     expect(server.count('GET', server.track(2))).toBe(1);
   });
@@ -492,6 +627,7 @@ test.describe('screens instead of the pack', () => {
     await openPack(page);
     await expect(heading(page)).toHaveText('This link has expired');
     await cutOff;
+    expect(await page.evaluate(() => window.phone.timers.size)).toBe(0);
     others.resolve(undefined);
     await page.waitForTimeout(300); // time enough for a fourth request, if there were one
     expect(server.calls.filter((call) => call.path.startsWith('tracks/'))).toHaveLength(3);
@@ -521,7 +657,7 @@ test.describe('screens instead of the pack', () => {
     server.setSongs(1);
     await page.addInitScript(() => localStorage.setItem('lazylocal-guide-seen', '1'));
     await page.goto(PACK_URL.replace('#', '?from=chat#'));
-    await expect(status(page)).toHaveText('1 song ready to save.');
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
   });
 
   for (const support of ['says no', 'is missing']) {

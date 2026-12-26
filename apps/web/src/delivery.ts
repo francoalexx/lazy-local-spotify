@@ -22,6 +22,8 @@ export class Delivery {
   manifest: Manifest | null = null;
   batch: Song[] = [];
   shareProblem: 'cancelled' | 'failed' | null = null;
+  /** Failures in a row, over a new download too: some browsers offer to share files and then refuse every time. */
+  failedShares = 0;
   /** The share worked, but the server could not be told. */
   recordFailed = false;
   sharedCount = 0;
@@ -108,10 +110,12 @@ export class Delivery {
     } catch (error) {
       const cancelled = error instanceof DOMException && error.name === 'AbortError';
       this.shareProblem = cancelled ? 'cancelled' : 'failed';
+      this.failedShares = cancelled ? 0 : this.failedShares + 1;
       this.phase = 'ready';
       this.#changed();
       return;
     }
+    this.failedShares = 0;
     for (const { file, track } of this.batch) {
       if (file) {
         this.#saved.add(track.sha256);

@@ -12,7 +12,8 @@ Whether that one is refused was not found in the documents and not tried.
 ## In scope
 
 - `User-Agent: lazylocal` on every request in `apps/cli/src/remote.ts`, and a test.
-- Three sentences and three example commands in `README.md`, from the review of the README task's last corrections.
+- In `README.md`: a table row, a sentence and three example commands, from the review of the README task's last
+  corrections.
 
 ## Out of scope
 

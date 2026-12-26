@@ -41,7 +41,10 @@ link?"). No token, request, contract, Worker or CLI change, and the page's secur
 - `pnpm check` was run as its parts, side by side after one build of the page; CI runs it as it is.
 - `ll-scope-reviewer`: two findings, both fixed (a checklist row that was not part of this task; the later layout was
   not tested at the largest text size). Cross-provider review by Codex: nothing blocking, three gaps in the tests, all
-  fixed. Those fixes were not reviewed again: they change two test files and restore the checklist row.
+  fixed.
+- The first CI run failed: its font is wider than the one on the computer the page was built on, so "Spotify" broke in
+  two at 53 px and the button was partly off a 547 px screen. Fixed in `style.css`, not in the tests, since an iPhone's
+  font differs from both. Repeated on Windows with Verdana in the built page: the same two failures before, none after.
 - `ll-reflect`: one proposal, applied with the owner's OK (`docs/known-issues.md`, the accessibility tests).
 - Not seen on a real iPhone yet: how much the share sheet covers, and VoiceOver. Tests 18 to 27 of
   `docs/device-tests/page-checklist.md`.

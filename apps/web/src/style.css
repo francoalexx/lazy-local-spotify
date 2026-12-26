@@ -384,7 +384,7 @@ summary::after {
 #way strong {
   padding-top: 0.24rem;
   /* The second value keeps "Spotify" on one line at the largest text size on the narrowest iPhone. */
-  font-size: min(1.1rem, 15vw);
+  font-size: min(1.1rem, 14vw);
   line-height: 1.2;
 }
 
@@ -413,4 +413,16 @@ summary::after {
 #way-again summary {
   border: 0;
   font-size: 0.92rem;
+}
+
+/* A small iPhone: less empty space, so that the four taps and the button fit on the screen together. */
+@media (max-height: 600px) {
+  .brand {
+    margin-bottom: 0.6rem;
+  }
+
+  #sending {
+    margin-top: 0.9rem;
+    padding-top: 0.9rem;
+  }
 }

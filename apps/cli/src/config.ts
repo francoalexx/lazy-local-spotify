@@ -131,6 +131,16 @@ export async function requireAdminKey(file: string): Promise<{ adminKey: string;
   return { adminKey: config.adminKey as string, isNew };
 }
 
+/** Sets the server's address. Gives the one that was there. */
+export async function setServer(file: string, server: string): Promise<string | null> {
+  let previous: string | null = null;
+  await changeConfig(file, (config) => {
+    previous = config.server;
+    return previous === server ? config : { ...config, server };
+  });
+  return previous;
+}
+
 export function newPack(folder: string): Pack {
   const random = Array.from({ length: 8 }, () => randomInt(36).toString(36)).join('');
   // The root of a drive has no name of its own.

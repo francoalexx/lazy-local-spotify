@@ -5,16 +5,23 @@ import { messageOf } from './files.ts';
 import { createLink, describeLink, listLinks, revokeLink } from './links.ts';
 import { send } from './send.ts';
 import { serve } from './serve.ts';
+import { setup } from './setup.ts';
+import { LOGIN } from './wrangler.ts';
 
 const DEFAULT_PORT = 8787;
 
 const HELP = `Usage:
+  lazylocal setup                         put the server on your own Cloudflare account, or update it
   lazylocal send <folder>                 convert the folder's audio files and share what is new
   lazylocal link <folder> [--label <name>] [--days <n>]
                                           make another share link, for another person or phone
   lazylocal links <folder>                list the pack's links
   lazylocal revoke <folder> <link id>     stop a link from working
   lazylocal serve [--port <n>]            run the server on this computer, to try things out
+
+setup needs a login first: ${LOGIN}
+It creates a Worker called lazylocal and an R2 bucket called lazylocal-bucket, and saves the server's address and an
+admin key in the config file. Run it again to update: it keeps the key, the songs and the links.
 
 send turns the audio files in <folder> (.mp3, .m4a, .wav, .flac, .mp4) into tagged MP3s. Your files are only read,
 never changed. Names that start with a dot and symbolic links are skipped. Run it again after adding or removing
@@ -34,7 +41,7 @@ Options:
   --port <n>       serve: the port to listen on (default: ${DEFAULT_PORT}); 0 picks a free one
   -h, --help       show this text
 
-The first send creates the config file. All of its settings are optional:
+The first setup or send creates the config file. All of its settings are optional:
   server           where packs are uploaded: https://<your host>, or the address serve prints
   adminKey         your secret for that server. Keep it to yourself
   store            the local folder store; a relative path starts at the config file (default: "store")
@@ -95,7 +102,11 @@ async function run(): Promise<void> {
   };
   const { config } = values;
 
-  if (command === 'send') {
+  if (command === 'setup') {
+    allow();
+    take(0, 'setup');
+    await setup(config, console.log);
+  } else if (command === 'send') {
     allow();
     const [folder = ''] = take(1, 'send <folder>');
     const { manifest, place, converted, stored, changed, links } = await send(

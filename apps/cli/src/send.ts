@@ -27,7 +27,7 @@ import {
 } from './cache.ts';
 import { addPack, findPack, loadConfig, newPack } from './config.ts';
 import { nameTracks } from './filenames.ts';
-import { isMissing, mapLimit, messageOf, sha256File } from './files.ts';
+import { isInside, isMissing, mapLimit, messageOf, realTarget, sha256File } from './files.ts';
 import { remoteOf } from './remote.ts';
 import { scan } from './scan.ts';
 import { localStore, remoteStore } from './store.ts';
@@ -51,22 +51,6 @@ export interface SendResult {
   changed: boolean;
   /** Only with a server: how many links the pack has, and the share link if this send made the first one. */
   links?: { count: number; created?: string };
-}
-
-function isInside(parent: string, child: string): boolean {
-  const relative = path.relative(parent, child);
-  return relative.split(path.sep)[0] !== '..' && !path.isAbsolute(relative);
-}
-
-/** The real path of something that may not exist yet: links are followed in the part that does. */
-async function realTarget(target: string): Promise<string> {
-  try {
-    return await realpath(target);
-  } catch (error) {
-    const parent = path.dirname(target);
-    if (!isMissing(error) || parent === target) throw error;
-    return path.join(await realTarget(parent), path.basename(target));
-  }
 }
 
 /** One file, or several that would become the same MP3. */

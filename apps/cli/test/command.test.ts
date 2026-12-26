@@ -46,6 +46,16 @@ describe('the command', () => {
     }
   });
 
+  test('wrong usage of setup', () => {
+    // It would use the real Wrangler, and whoever is logged in. If this check of its arguments ever breaks, the
+    // config file stops it before that.
+    mkdirSync(home);
+    writeFileSync(config, 'not JSON');
+    expect(lazylocal('setup', 'a', '--config', config).status).toBe(2);
+    expect(lazylocal('setup', '--port', '80', '--config', config).status).toBe(2);
+    expect(lazylocal('setup', '--config', config).status).toBe(1);
+  });
+
   test('sends a folder', () => {
     makeAudio(at('a.wav'));
     const sent = lazylocal('send', folder, '--config', config);

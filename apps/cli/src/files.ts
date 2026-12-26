@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, rename, rm } from 'node:fs/promises';
+import { mkdir, realpath, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 export const isMissing = (error: unknown): boolean =>
@@ -8,6 +8,22 @@ export const isMissing = (error: unknown): boolean =>
 
 export const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
+
+export function isInside(parent: string, child: string): boolean {
+  const relative = path.relative(parent, child);
+  return relative.split(path.sep)[0] !== '..' && !path.isAbsolute(relative);
+}
+
+/** The real path of something that may not exist yet: links are followed in the part that does. */
+export async function realTarget(target: string): Promise<string> {
+  try {
+    return await realpath(target);
+  } catch (error) {
+    const parent = path.dirname(target);
+    if (!isMissing(error) || parent === target) throw error;
+    return path.join(await realTarget(parent), path.basename(target));
+  }
+}
 
 /** `write` fills a temporary file, which then takes the place of `file`. A failed write leaves nothing behind. */
 export async function writeAtomic(

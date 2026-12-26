@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-hue="violet">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -13,7 +13,7 @@
     <main>
       <p class="brand">Lazy Local</p>
 
-      <section id="message">
+      <section id="message" class="glass">
         <h1 id="message-title" tabindex="-1">Opening your songs…</h1>
         <p id="message-text" class="if-stuck">
           Nothing happening? Open this link in Safari. If this is Safari already, update your iPhone in
@@ -22,7 +22,7 @@
         <button type="button" id="message-retry" class="primary" hidden>Try again</button>
       </section>
 
-      <section id="guide" hidden>
+      <section id="guide" class="glass" hidden>
         <h1 id="guide-title" tabindex="-1">Get Spotify ready</h1>
         <p>You only need to do this once.</p>
         <ol class="steps">
@@ -52,7 +52,7 @@
         <h1 id="pack-title" tabindex="-1" dir="auto">Your songs</h1>
         <p id="status" role="status" tabindex="-1"></p>
 
-        <div id="sending">
+        <div id="sending" class="glass">
           <progress id="progress" value="0" aria-label="Download progress"></progress>
           <div id="way-first">
             <h2>On the next screens, tap these four:</h2>
@@ -103,7 +103,7 @@
         <button type="button" id="retry" hidden>Try the download again</button>
         <button type="button" id="start-over" hidden>Nothing happening? Start over</button>
 
-        <div id="record-problem" class="notice" role="alert" hidden>
+        <div id="record-problem" class="notice glass" role="alert" hidden>
           <p>
             Your songs were saved, but this page could not record it. Until it does, they will show up as
             new the next time you open this link.
@@ -113,10 +113,10 @@
 
         <section id="new-section">
           <h2>New songs</h2>
-          <ul id="new-songs" class="songs"></ul>
+          <ul id="new-songs" class="songs sheet"></ul>
         </section>
 
-        <details id="saved-section">
+        <details id="saved-section" class="sheet">
           <summary id="saved-title"></summary>
           <p class="hint">Is one missing in Spotify? Send it again, and it joins the songs to save.</p>
           <p class="hint">

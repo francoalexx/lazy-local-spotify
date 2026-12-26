@@ -125,3 +125,40 @@ test('on a small iPhone, the first visit shows the way and the button without sc
   await expect(page.locator('#way')).toBeInViewport({ ratio: 1 });
   await expect(share).toBeInViewport({ ratio: 1 });
 });
+
+test('glass: blurred panels over a dark page, in every colour, and solid ones on request', async ({
+  page,
+  server,
+}) => {
+  server.saved = { [server.hash(1)]: '2026-12-26T02:11:09Z' };
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openPack(page);
+  const surface = (selector: string) =>
+    page.locator(selector).evaluate((element) => {
+      const { backdropFilter, backgroundColor } = getComputedStyle(element);
+      return { isBlurred: backdropFilter.includes('blur'), backgroundColor };
+    });
+  const colors = new Set<string>();
+  for (const hue of ['violet', 'orange', 'teal']) {
+    await page.evaluate((name) => {
+      document.documentElement.dataset.hue = name;
+    }, hue);
+    expect((await surface('body')).backgroundColor).toBe('rgb(5, 6, 10)');
+    expect(await surface('#sending')).toEqual({
+      isBlurred: true,
+      backgroundColor: 'rgba(14, 15, 21, 0.45)',
+    });
+    colors.add((await surface('#share')).backgroundColor);
+  }
+  expect(colors.size).toBe(3);
+  // Blur costs work for every pixel: never on a list, and never twice for the same one.
+  expect((await surface('#new-songs')).isBlurred).toBe(false);
+  expect((await surface('#saved-section')).isBlurred).toBe(false);
+  await expect(page.locator('.glass .glass, .glass .sheet, .sheet .glass')).toHaveCount(0);
+
+  await page.emulateMedia({ contrast: 'more' });
+  expect(await surface('#sending')).toEqual({
+    isBlurred: false,
+    backgroundColor: 'rgb(18, 19, 25)',
+  });
+});

@@ -1,35 +1,68 @@
-/* The paper insert of a cassette: cream card, printed stripes, ruled lines. Only fonts that iOS already has. */
+/* A dark room with one light in it: two pools of one colour glow behind smoked glass. Only fonts that iOS has.
+   test/contrast.test.ts reads the values below and checks every text on every surface at its worst point. */
 
 :root {
-  color-scheme: light dark;
-  --paper: #f7f1e4;
-  --card: #fffaf0;
-  --ink: #2a211c;
-  --faded: #6b5a4e;
-  --rule: #ddcfb8;
-  --accent: #a83a1e;
-  --on-accent: #fffaf0;
-  --stripe-1: #a83a1e;
-  --stripe-2: #d98a1f;
-  --stripe-3: #2f7a78;
+  color-scheme: dark;
+  --base: #05060a;
+  /* How strong a pool is in its middle, and the thin rings that give the frost something to blur. */
+  --pool: 78%;
+  --ring: rgb(255 255 255 / 0.035);
+
+  --glass: rgb(14 15 21 / 0.45);
+  --sheet: rgb(8 9 13 / 0.82);
+  --solid-glass: #121319;
+  --solid-sheet: #0a0b0f;
+  --frost: blur(30px) saturate(1.6);
+
+  --ink: #ececf1;
+  --ink-muted: #b6b7c4;
+  --ink-faint: #a9aab9;
+  --on-accent: #0b0b0f;
+  --warn: #f5b544;
+
+  --line: rgb(255 255 255 / 0.085);
+  --line-strong: rgb(255 255 255 / 0.17);
+  --edge: rgb(255 255 255 / 0.16);
+  --wash: rgb(255 255 255 / 0.075);
+  --track: rgb(255 255 255 / 0.1);
 }
 
-@media (prefers-color-scheme: dark) {
+/* The colour of the light. --blob is only for the pools: it is too dark for text or a fill. */
+[data-hue="violet"] {
+  --accent: #a78bfa;
+  --blob: #5c31ab;
+}
+
+[data-hue="orange"] {
+  --accent: #fb923c;
+  --blob: #7e4002;
+}
+
+[data-hue="teal"] {
+  --accent: #2dd4bf;
+  --blob: #026056;
+}
+
+/* No glass for whoever asks for less transparency or more contrast. iPhone Safari tells only the second. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
-    --paper: #1c1714;
-    --card: #28211c;
-    --ink: #f4e9d8;
-    --faded: #bba995;
-    --rule: #47392f;
-    --accent: #f59a76;
-    --on-accent: #2a130a;
-    --stripe-1: #d9623f;
-    --stripe-2: #e2a545;
-    --stripe-3: #58a5a1;
+    --glass: var(--solid-glass);
+    --sheet: var(--solid-sheet);
+    --pool: 0%;
+    --ring: transparent;
+    --frost: none;
+  }
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root {
+    --glass: var(--solid-glass);
+    --sheet: var(--solid-sheet);
   }
 }
 
 html {
+  background: var(--base);
   font-size: 106.25%;
   -webkit-text-size-adjust: 100%;
 }
@@ -44,31 +77,81 @@ html {
 
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--base);
   color: var(--ink);
-  font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-family: system-ui, sans-serif;
   line-height: 1.45;
   overflow-wrap: anywhere;
+  /* Keeps the light, which is behind everything, in front of this background. */
+  isolation: isolate;
 }
 
-body::before {
+/* The light. As tall as the screen without Safari's bars, so that it does not move when they come and go. */
+body::before,
+body::after {
   content: "";
-  display: block;
-  height: 1.25rem;
-  background: linear-gradient(
-    var(--stripe-1) 0 40%,
-    var(--paper) 40% 50%,
-    var(--stripe-2) 50% 70%,
-    var(--paper) 70% 80%,
-    var(--stripe-3) 80%
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 100vh;
+}
+
+/* Four steps, as light falls off: with only two, the middle shows as a point and the edge as a line. */
+body::before {
+  --light: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--blob) var(--pool), transparent),
+    color-mix(in srgb, var(--blob) calc(var(--pool) * 0.8), transparent) 30%,
+    color-mix(in srgb, var(--blob) calc(var(--pool) * 0.3), transparent) 68%,
+    transparent
   );
+  background:
+    var(--light) left -22vmax top -18vmax / 78vmax 78vmax no-repeat,
+    var(--light) right -30vmax bottom -24vmax / 78vmax 78vmax no-repeat,
+    var(--base);
+}
+
+/* Rings like the grooves of a record, around the second pool. They fade out before they reach the title. */
+body::after {
+  --middle: calc(100% - 9vmax) calc(100% - 15vmax);
+  background: repeating-radial-gradient(
+    circle at var(--middle),
+    transparent 0 21px,
+    var(--ring) 22px 23px,
+    transparent 24px
+  );
+  mask-image: radial-gradient(circle at var(--middle), #000 30vmax, transparent 72vmax);
 }
 
 /* Side padding is in px here and below: with large text, the words need that room. */
 main {
   max-width: 34rem;
   margin: 0 auto;
-  padding: 1.25rem 20px 3rem;
+  padding: 1.25rem 16px 3rem;
+}
+
+/* The two surfaces. Never one glass panel inside another, and no blur on a sheet: a list can be 100 songs long. */
+
+.glass,
+.sheet {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.glass {
+  padding: 1.25rem 18px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    inset 0 1px 0 0 var(--edge),
+    0 18px 48px -18px rgb(0 0 0 / 0.75);
+}
+
+.sheet {
+  background: var(--sheet);
 }
 
 h1,
@@ -78,29 +161,46 @@ p {
 }
 
 h1 {
-  font-family: ui-serif, "New York", Georgia, serif;
-  font-size: 2.1rem;
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.015em;
+  /* The second value keeps "Spotify" and "connection" in one piece at the largest text size. */
+  font-size: min(2.1rem, 14vw);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
 }
 
 h2,
 summary {
   font-size: 1rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
+/* On the bare background, only --ink is bright enough for text. */
 .brand {
-  margin-bottom: 1.75rem;
-  color: var(--faded);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+.brand::before {
+  content: "";
+  width: min(0.5rem, 14px);
+  height: min(0.5rem, 14px);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px 1px var(--accent);
 }
 
 section > p,
 #status {
   margin-top: 0.6rem;
+}
+
+#message-text:empty {
+  margin-top: 0;
 }
 
 /* For browsers that cannot run the script, which otherwise removes this text at once. */
@@ -120,7 +220,7 @@ section > p,
 }
 
 :focus-visible {
-  outline: 3px solid var(--stripe-3);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -129,10 +229,10 @@ section > p,
 button {
   min-height: max(44px, 2.75rem);
   padding: 0.5rem 14px;
-  border: 1.5px solid var(--accent);
-  border-radius: 0.7rem;
-  background: transparent;
-  color: var(--accent);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--ink);
   font: inherit;
   font-weight: 600;
   touch-action: manipulation;
@@ -142,9 +242,14 @@ button {
   width: 100%;
   margin-top: 1.5rem;
   padding: 0.9rem 14px;
+  border-color: transparent;
   background: var(--accent);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.35),
+    0 6px 20px -10px var(--accent);
   color: var(--on-accent);
   font-size: 1.15rem;
+  font-weight: 700;
 }
 
 button:active {
@@ -152,22 +257,75 @@ button:active {
 }
 
 button:disabled {
-  border-color: var(--rule);
-  background: var(--rule);
-  color: var(--faded);
+  border-color: var(--line);
+  background: var(--wash);
+  box-shadow: none;
+  color: var(--ink-muted);
   opacity: 1;
 }
 
+/* These are on the bare background, where a wash would be too bright. */
 #retry,
 #start-over,
 #guide-open {
   width: 100%;
   margin-top: 1rem;
+  background: var(--sheet);
 }
 
 #guide-open {
-  margin-top: 2rem;
-  border-color: var(--rule);
+  margin-top: 1.5rem;
+}
+
+/* Round marks beside a text: the numbers of the guide and the icons of the four taps. */
+
+.steps,
+#way {
+  --icon: clamp(30px, 1.8rem, 44px);
+  padding: 0;
+  list-style: none;
+}
+
+/* Set-up guide */
+
+.steps {
+  margin: 1.1rem 0 0;
+  counter-reset: step;
+}
+
+.steps li {
+  position: relative;
+  padding: 1.1rem 0 1.1rem calc(var(--icon) + 14px);
+  border-top: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.steps li:last-child {
+  padding-bottom: 0;
+}
+
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 1rem;
+  left: 0;
+  width: var(--icon);
+  height: var(--icon);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: min(1rem, 26px);
+  font-weight: 700;
+  line-height: var(--icon);
+  text-align: center;
+}
+
+.steps p {
+  margin-top: 0.4rem;
+  color: var(--ink-muted);
+}
+
+.steps strong {
   color: var(--ink);
 }
 
@@ -175,10 +333,6 @@ button:disabled {
 
 #sending {
   margin-top: 1.25rem;
-  padding: 1.1rem 18px;
-  border: 1px solid var(--rule);
-  border-radius: 1rem;
-  background: var(--card);
 }
 
 #sending .primary {
@@ -187,7 +341,7 @@ button:disabled {
 
 .hint {
   margin-top: 0.8rem;
-  color: var(--faded);
+  color: var(--ink-muted);
   font-size: 0.92rem;
 }
 
@@ -198,39 +352,47 @@ button:disabled {
 progress {
   display: block;
   width: 100%;
-  height: 0.6rem;
+  height: 0.5rem;
   border: 0;
   border-radius: 1rem;
-  background: var(--rule);
+  background: var(--track);
   overflow: hidden;
   -webkit-appearance: none;
   appearance: none;
 }
 
 progress::-webkit-progress-bar {
-  background: var(--rule);
+  background: transparent;
 }
 
 progress::-webkit-progress-value {
-  background: var(--stripe-3);
+  border-radius: 1rem;
+  background: var(--accent);
 }
 
 .notice {
   margin-top: 1rem;
-  padding: 1rem 16px;
-  border-left: 6px solid var(--stripe-2);
-  background: var(--card);
+  border-color: var(--warn);
 }
 
 .notice button {
-  margin-top: 0.75rem;
+  margin-top: 0.9rem;
 }
 
 /* Songs */
 
 #new-section,
 #saved-section {
-  margin-top: 2rem;
+  margin-top: 1.75rem;
+}
+
+#new-songs {
+  margin-top: 0.7rem;
+}
+
+#saved-section,
+#new-songs {
+  padding: 0 16px;
 }
 
 summary {
@@ -238,8 +400,15 @@ summary {
   align-items: center;
   justify-content: space-between;
   min-height: max(44px, 2.75rem);
-  border-bottom: 1px solid var(--rule);
   touch-action: manipulation;
+}
+
+#saved-section > summary {
+  min-height: max(52px, 3.25rem);
+}
+
+#saved-section > .hint {
+  margin: 0 0 0.8rem;
 }
 
 summary::-webkit-details-marker {
@@ -248,20 +417,22 @@ summary::-webkit-details-marker {
 
 summary::after {
   content: "";
+  flex: none;
   width: 0.5rem;
   height: 0.5rem;
-  margin-right: 0.3rem;
-  border: solid var(--faded);
+  margin: 0 0.3rem 0.2rem 0.75rem;
+  border: solid var(--ink-faint);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
 
 [open] > summary::after {
+  margin-bottom: -0.2rem;
   transform: rotate(225deg);
 }
 
 .songs {
-  margin: 0.4rem 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -271,8 +442,12 @@ summary::after {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem 0.75rem;
-  padding: 0.65rem 0;
-  border-bottom: 1px solid var(--rule);
+  padding: 0.7rem 0;
+}
+
+.songs li + li,
+#saved-songs {
+  border-top: 1px solid var(--line);
 }
 
 /* Large text: when less than this is left for the names, the button goes below them. */
@@ -296,41 +471,12 @@ summary::after {
   font-size: 0.92rem;
 }
 
-.artist,
+.artist {
+  color: var(--ink-muted);
+}
+
 .state {
-  color: var(--faded);
-}
-
-/* Set-up guide */
-
-.steps {
-  margin: 1.5rem 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-
-.steps li {
-  position: relative;
-  padding: 1rem 0 1rem 3rem;
-  border-top: 1px solid var(--rule);
-  counter-increment: step;
-}
-
-.steps li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  top: 0.6rem;
-  color: var(--accent);
-  font-family: ui-serif, "New York", Georgia, serif;
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.steps p {
-  margin-top: 0.4rem;
+  color: var(--ink-faint);
 }
 
 /* The four taps to the Spotify folder: icons on a line, like stops on a route. */
@@ -340,10 +486,7 @@ summary::after {
 }
 
 #way {
-  --icon: clamp(30px, 1.8rem, 44px);
   margin: 0.6rem 0 0;
-  padding: 0;
-  list-style: none;
 }
 
 #way li {
@@ -364,7 +507,7 @@ summary::after {
   top: var(--icon);
   bottom: 0;
   left: calc(var(--icon) / 2 - 1px);
-  border-left: 2px solid var(--faded);
+  border-left: 2px solid var(--ink-faint);
 }
 
 #way svg {
@@ -372,7 +515,7 @@ summary::after {
   width: var(--icon);
   height: var(--icon);
   padding: 6px;
-  border: 1.5px solid var(--faded);
+  border: 1.5px solid var(--ink-faint);
   border-radius: 50%;
   fill: none;
   stroke: var(--ink);
@@ -391,7 +534,7 @@ summary::after {
 #way small {
   grid-column: 2;
   margin-top: 0.1rem;
-  color: var(--faded);
+  color: var(--ink-muted);
   font-size: 0.92rem;
   line-height: 1.35;
 }
@@ -411,7 +554,6 @@ summary::after {
 }
 
 #way-again summary {
-  border: 0;
   font-size: 0.92rem;
 }
 

@@ -54,9 +54,10 @@ One attribute on `<html>`, `data-hue`, sets the two colours. Changing the look f
 Each pool is a circle of 78vmax, a `radial-gradient(closest-side, …)` from `--blob` at 80 % to nothing. The first sits
 at `top: -34vmax; left: -22vmax`, the second at `right: -30vmax; bottom: -38vmax`. They do not move.
 
-These are starting values. On a phone the panels cover most of the glow, so if the result looks like flat grey boxes,
-lower `--glass` towards 0.55 first. If that is not enough, put one faint, sharper shape behind the panels (thin rings,
-like the grooves of a record), so that the frost has something to blur. Leave the rings out if they look busy.
+These are starting values, and "What turned out different" below lists what was changed. On a phone the panels cover
+most of the glow, so if the result looks like flat grey boxes, lower `--glass` towards 0.55 first. If that is not
+enough, put one faint, sharper shape behind the panels (thin rings, like the grooves of a record), so that the frost has
+something to blur. Leave the rings out if they look busy.
 
 Type: the system font (`system-ui`) everywhere, in place of the serif headings and the rounded text. Titles are heavy
 and tight. Sizes stay in `rem`, as now, so that the page follows the text size set on the iPhone.
@@ -156,6 +157,22 @@ and is not part of the built page.
   with `ll-land`. Updating the live server needs a separate OK.
 - **Change it.** The owner says what; stage 1 goes on, on the same branch.
 - **Drop it.** The branch is not landed. A small docs task writes the outcome at the top of this file.
+
+## What turned out different (stage 1, 2026-12-26)
+
+The values above are the plan. `style.css` has these instead, all checked by `contrast.test.ts` for the three colours:
+
+- **The light sits behind the panels, not in the corners.** With the pools in the corners, the main panel lay over the
+  black middle of the screen and looked like a grey box. They are now at `top: -18vmax` and `bottom: -24vmax`, and fall
+  off in four steps instead of two.
+- **Thinner glass.** `--glass` is at 0.45. Violet text on it is at 4.55:1, so it cannot go lower.
+- **Rings**, white at 3.5 %, around the second pool. They are sharp on the background and gone behind a panel, which is
+  what shows that the panel is frosted. They fade out before they reach the title.
+- `--pool` is 78 % (planned: 80 %), because the violet focus ring on the bare background needs 3:1 (it has 3.02:1).
+- `--edge` is white at 16 % (planned: 9 %).
+- Titles stop growing at 14vw. At the largest text size "Spotify" was cut in two, before this change as well.
+- **The pictures come from Edge, the tests from WebKit.** Playwright's WebKit on Windows says that it knows
+  `backdrop-filter`, but does not draw the blur (`docs/known-issues.md`).
 
 ## What only an iPhone can show
 

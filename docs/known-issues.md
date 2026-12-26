@@ -83,6 +83,10 @@ Entry format (an example with placeholders, not a real issue):
   `pnpm check`, which does one thing after the other. To run parts side by side, give `apps/web/test/look.test.ts` its
   own turn, and build the page once before: the Worker's and the CLI's `test` scripts rebuild it.
   → 2026-12-26-page-folder-help (seen twice, on Windows).
+- **A panel with `backdrop-filter` is not blurred in a picture taken with Playwright's WebKit on Windows.** → That
+  build says it supports the property (`CSS.supports` is true, and so is the computed style) but does not draw it.
+  → Judge the look in Edge or Chrome (`channel: 'msedge'`) or on an iPhone, and keep WebKit for the tests.
+  → 2026-12-26-glass-look (WebKit 27.2 next to Edge 159).
 
 ## Agent tooling
 

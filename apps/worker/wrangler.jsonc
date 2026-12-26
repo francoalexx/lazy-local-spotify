@@ -3,7 +3,9 @@
   "name": "lazylocal",
   "main": "./src/index.ts",
   "compatibility_date": "2026-12-01",
-  "r2_buckets": [{ "binding": "BUCKET" }],
+  // The first deploy creates this bucket, and each later one finds it again by its name. Without a name, a first deploy
+  // that stopped half-way would leave a bucket that the next one tries to create again, and fails.
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "lazylocal-bucket" }],
   // The built page. Every request goes through the Worker, which adds the page's security headers. Paths are
   // served exactly as they are: /p/:packId is the only address of the page.
   "assets": {

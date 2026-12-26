@@ -41,7 +41,8 @@ Open such a link and leave the songs unsaved, unless a test says to save them.
 
 ## Edge cases
 
-Tests 8 to 11 use one new link, test A, and so do the last ones. Tests 14 and 15 each end the link they use, so make a new one for each.
+Tests 8 to 11 use one new link, test A, and so do the last ones. Tests 14 and 15 each end the link they use, so
+make a new one for each.
 
 | # | Case | Do this | Expected | What happened |
 |---|---|---|---|---|

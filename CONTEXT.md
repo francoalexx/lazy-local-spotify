@@ -42,6 +42,8 @@ Name each task with a slug: `YYYY-MM-DD-short-name` (e.g. `2026-12-28-cli-scan`)
   ID3v2.3, 600 px art. These match the constants the page and the CLI were built with, so no code is reworked.
 - Integration done 2026-12-25, brief `2026-12-25-integration`: `lazylocal serve`, the page served by the Worker, the
   CLI's upload and link commands, and the end-to-end test.
-- Phase 4 may start (owner's call, 2026-12-25): `lazylocal setup` stays on Wrangler. The other point under "Before
-  Phase 4 starts" in the plan, about publishing the repo, is still the owner's to settle.
+- Phase 4 is built (2026-12-25): `lazylocal setup` (on Wrangler, the owner's call), the README and the edge cases. It
+  has not run against a real Cloudflare account or on an iPhone yet: `docs/plan.md` → Phase 4 → Result.
+- Before the repo is published, the owner settles the author details and the repository name: `docs/plan.md` → "Before
+  Phase 4 starts", point 2.
 - Any deploy, Cloudflare login or cloud resource needs the owner's explicit OK in that session.

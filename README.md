@@ -1,57 +1,182 @@
 # Lazy Local
 
-**Not ready yet.** The three parts work together on one computer, but there is no setup command yet, nothing has been
-deployed, and the page has not been tested on an iPhone. You cannot share files with it today.
+Share your own audio files privately with someone who only has an iPhone, so the files end up in Spotify's Local Files
+on that phone and play offline. You run one command. They tap one link, and a web page hands the new songs to the
+iPhone share sheet.
 
-Lazy Local will let one person share their own audio files privately with someone who only has an iPhone, so the
-files end up in Spotify's Local Files on that phone and play offline. The sender runs one command. The recipient
-taps one link, and a web page hands the new tracks to the iPhone share sheet.
-
-It is general-use software that you host yourself on your own Cloudflare account. It is not a hosted service, and it
+It is general-use software that you host yourself, on your own Cloudflare account. It is not a hosted service, and it
 is not affiliated with Spotify.
 
-Only share files you have the right to share.
+**Only share files you have the right to share.**
 
 ## Status
 
-| Part | State |
-|---|---|
-| Design and phases | [docs/plan.md](docs/plan.md) |
-| Sender command (`apps/cli`) | `lazylocal send`, `link`, `links`, `revoke` and `serve`; no `setup` yet |
-| Server (`apps/worker`) | The API and the page, on R2 and on a local folder; not deployed yet |
-| Recipient page (`apps/web`) | Tested in WebKit against the real server, not on an iPhone yet |
-| Shared schemas (`packages/contracts`) | Schemas, fixtures and helpers |
+New, and not proven yet. What has been tested, and what has not:
 
-## Working on it
+| Part | Tested | Not tested yet |
+|---|---|---|
+| Sending, links, the server, the page | Automated tests, and one run from a folder to the saved list, all on one computer | |
+| `lazylocal setup` | Automated tests with a stand-in for Cloudflare's tool | A real Cloudflare account |
+| The page on an iPhone | A test page: 5 songs in one go, right titles and covers, one song tried offline (iPhone 16, iOS 26.3) | The real page |
 
-You need [pnpm](https://pnpm.io) 12 and any Node.js from 22 up. pnpm downloads the Node.js version the project
-itself runs on (Node 24) and uses it for every script below. The sender command and its tests also need
-[FFmpeg](https://ffmpeg.org) (`ffmpeg` and `ffprobe`) on your PATH.
+## What you need
+
+- A computer with Windows, macOS or Linux.
+- [Git](https://git-scm.com).
+- [Node.js](https://nodejs.org) 22 or newer, and [pnpm](https://pnpm.io/installation) 12. pnpm downloads the Node.js
+  version the project itself runs on (24).
+- [FFmpeg](https://ffmpeg.org/download.html): both `ffmpeg` and `ffprobe` must work in your terminal.
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up), prepared once in its dashboard:
+  - Open **Storage & databases > R2 > Overview** and complete the checkout. R2 is where the songs are stored.
+    Cloudflare asks for a payment method, also if you stay within the free amount.
+  - Open **Workers & Pages** once. That gives your account its `workers.dev` address. Your links will start with
+    `https://lazylocal.<your subdomain>.workers.dev`, so choose a name there that you don't mind sharing.
+- For the other person: an iPhone with Spotify.
+
+No Cloudflare account yet? [Try it on one computer](#try-the-whole-flow-on-one-computer) first.
+
+### What it costs
+
+Lazy Local is free. Cloudflare's free amounts, as of December 2026:
+
+| | Free | In practice |
+|---|---|---|
+| Storage (R2) | 10 GB | About 1,200 songs of 8 MB |
+| Requests to your server (Workers) | 100,000 a day | Opening the page takes a handful, each song one |
+| Reads and writes in storage (R2) | 10 million and 1 million a month | |
+| Downloads | No charge for traffic | |
+
+More requests than that are refused until the next day. More **storage** than that is billed by Cloudflare. Current
+numbers: [R2](https://developers.cloudflare.com/r2/pricing/),
+[Workers](https://developers.cloudflare.com/workers/platform/limits/).
+
+## Set it up
 
 ```sh
+git clone <address of this repository> lazylocal
+cd lazylocal
 pnpm install
-pnpm --filter @lazylocal/web exec playwright install webkit    # the browser for the tests
-pnpm check    # lint, typecheck and tests
+pnpm --filter @lazylocal/worker exec wrangler login    # opens your browser: allow access to your account
+pnpm lazylocal setup
 ```
 
-### Try the whole flow on one computer
+`setup` builds the page, makes your admin key, and creates two things in your Cloudflare account: a Worker (the
+server) called `lazylocal` and a storage bucket called `lazylocal-bucket`. It prints the server's address and saves it,
+with the key, in the config file `.lazylocal/config.json` in your home folder.
+
+Keep that file to yourself, and keep a copy of it in a safe place: whoever has the admin key can change what you share,
+and Cloudflare does not show it to you again. To send from another computer too, copy the file there.
+
+If `setup` stops, it says what to do. It is safe to run again.
+
+## Send songs
+
+Put the songs in a folder and send it:
+
+```sh
+pnpm lazylocal send path/to/the/folder
+```
+
+It takes `.mp3`, `.m4a`, `.wav`, `.flac` and `.mp4` files, turns them into tagged MP3s and uploads them. Your own files
+are never changed. The first time, it prints a **share link**. It is shown only once: send it to the other person, for
+example with Messages. Whoever has the link can download the songs.
+
+Added songs to the folder? Run the same command again. It uploads only what is new, and the same link shows the new
+songs. Songs you take out of the folder also leave the page, but never the other person's phone.
+
+## On the iPhone
+
+This is what the other person does. The page explains it too.
+
+1. Once: in Spotify, open **Settings and privacy > Apps and devices** and turn on **Local audio files**. In the Files
+   app, check that **On My iPhone** has a folder called **Spotify**. If it does not, open **Your Library > Local
+   Files** in Spotify, or restart the phone.
+2. Tap the link. It has to open in Safari: the page says so if another app opened it.
+3. Wait until the songs are ready, then tap **Save to Spotify**.
+4. Choose **Save to Files**, then **On My iPhone**, then **Spotify**, and tap **Save**. Songs come five at a time, so
+   repeat this until the page says that everything is done.
+5. In Spotify, open **Your Library > Local Files**.
+
+## Links
+
+One link per person, so that you can stop one without the others:
+
+```sh
+pnpm lazylocal link path/to/the/folder --label "Kim"    # another link, with a name for your own list
+pnpm lazylocal link path/to/the/folder --days 30        # one that stops working after 30 days
+pnpm lazylocal links path/to/the/folder                 # list the links, with their ids
+pnpm lazylocal revoke path/to/the/folder lk_1           # stop one
+```
+
+A link that was stopped shows a message and no songs. Songs that were already saved stay on the phone.
+
+`pnpm lazylocal --help` lists every command and setting.
+
+## Update
+
+```sh
+git pull
+pnpm install
+pnpm lazylocal setup
+```
+
+This keeps your key, your songs and your links.
+
+## Remove everything
+
+1. Delete the server. All links stop working:
+
+   ```sh
+   pnpm --filter @lazylocal/worker exec wrangler delete
+   ```
+
+2. Delete the songs: in Cloudflare's dashboard, open **Storage & databases > R2**, then `lazylocal-bucket` >
+   **Settings**. Empty the bucket, then delete it.
+3. Delete the folder `.lazylocal` in your home folder (the config file, the key and the converted songs) and the
+   folder you cloned.
+
+Songs on the other person's phone stay there. They can delete them in the Files app.
+
+## Try the whole flow on one computer
 
 No Cloudflare account is needed. A phone cannot reach this server: that takes a deployment.
 
 ```sh
-pnpm --filter @lazylocal/web build    # the page: once, and again after changing it
-pnpm lazylocal serve                   # the server; leave it running
+git clone <address of this repository> lazylocal
+cd lazylocal
+pnpm install
+pnpm --filter @lazylocal/web build                             # the page
+pnpm lazylocal serve --config ../lazylocal-try/config.json     # the server: leave it running
 ```
 
-It prints its address and the config file it uses. Add the address to that file as `"server"`, next to the
-`"adminKey"` it made there. Then, in a second terminal:
+`serve` prints its address and the config file it made. Open that file in a text editor and put the address in it as
+`"server"`, next to the `"adminKey"` that is there:
+
+```json
+{
+  "server": "http://127.0.0.1:8787",
+  "adminKey": "…"
+}
+```
+
+Then, in a second terminal in the same folder:
 
 ```sh
-pnpm lazylocal send path/to/a/folder    # prints the share link; open it in a browser on this computer
-pnpm lazylocal --help                   # the other commands
+pnpm lazylocal send path/to/a/folder --config ../lazylocal-try/config.json
 ```
 
-Rules for contributors and coding agents are in [AGENTS.md](AGENTS.md).
+It prints a share link. Open it in a browser on this computer. A browser that cannot share files says "Open this link
+in Safari", and that is as far as it goes there. To clean up, stop the server with Ctrl+C and delete the folder
+`lazylocal-try`, beside the folder you cloned.
+
+## Working on it
+
+```sh
+pnpm --filter @lazylocal/web exec playwright install webkit    # the browser for the tests, once
+pnpm check                                                     # lint, typecheck and tests
+```
+
+The design is in [docs/plan.md](docs/plan.md), the rules for contributors and coding agents in [AGENTS.md](AGENTS.md).
 
 ## Licence
 

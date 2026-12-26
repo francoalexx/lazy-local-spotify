@@ -62,7 +62,8 @@ account. Nothing about one sender, one recipient or one domain is hard-coded.
 
 **Sender**
 
-1. `lazylocal setup` (once): creates the bucket, sets the admin key and deploys the Worker through Wrangler.
+1. `lazylocal setup` (once, and again to update): creates the bucket, sets the admin key and deploys the Worker
+   through Wrangler.
 2. `lazylocal send <folder>`: scans, converts, tags, hashes, uploads what is new, and prints the share link.
 
 **Recipient**
@@ -387,6 +388,10 @@ the repo is published, not before the work starts)
    config and tests, the guard and the ask rules, and `cf` was two weeks past its first stable release. The guard and
    the ask rules stay as they are. Suggested for the implementation: keep the Wrangler calls of `lazylocal setup` in
    one place, so that a later switch stays small. Look again when Cloudflare announces an end date for Wrangler.
+
+   **As built (2026-12-25).** The Wrangler calls are in `apps/cli/src/wrangler.ts`. The bucket now has a name in
+   `wrangler.jsonc` (`lazylocal-bucket`): without one, a first deploy that fails after making the bucket cannot be
+   repeated (brief `2026-12-25-worker-bucket-name`).
 2. **Before the repo is published.** The existing commits carry the owner's personal name and e-mail address as
    author, and the repository name contains "spotify", which this plan keeps out of the product name and domain.
    Changing the author means rewriting history and a force-push, which `AGENTS.md` forbids for agents: the owner
@@ -394,6 +399,10 @@ the repo is published, not before the work starts)
 
    **Open (2026-12-25).** The owner asked for Phase 4 to start with this point open. It is theirs to settle before
    publishing.
+
+**Result (2026-12-25).** `lazylocal setup`, the README and the edge cases are on `main`, tested without an account:
+Wrangler was a stand-in, and the page ran in WebKit. Still open: a first real deployment, and the checks on an iPhone
+in `docs/device-tests/page-checklist.md`.
 
 ## Risks
 
@@ -421,6 +430,8 @@ the repo is published, not before the work starts)
 - How many files, or how many megabytes, the iPhone share sheet accepts in one go beyond 5 files and 42 MB.
 - Which folder Files reopens at. Phase 0: it reopened by itself, but the folder and a Safari restart were not noted.
 - Whether Spotify scans subfolders (assume it does not; save flat).
+- `lazylocal setup` on a real account: whether Wrangler makes the bucket without a question, the error texts and codes
+  that setup looks for, and how soon a new `workers.dev` address answers.
 
 ## Out of scope
 

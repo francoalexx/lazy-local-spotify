@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, PACK_URL, test } from './stub.ts';
+import { expect, openPack, PACK_URL, test } from './stub.ts';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`accessibility, ${colorScheme}: every screen of a visit`, async ({ page, server }) => {
@@ -27,6 +27,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Save to Spotify' }).tap();
     await expect(page.getByRole('alert')).toBeVisible();
     await page.getByText('Already saved (4)').tap();
+    await page.getByText('It does not say Spotify?').tap();
     await check();
     await page.getByRole('button', { name: 'How to get Spotify ready' }).tap();
     await expect(page.getByRole('heading', { name: 'Get Spotify ready' })).toBeFocused();
@@ -64,4 +65,56 @@ test('very large text does not make the page scroll sideways', async ({ page, se
     const isAbove = text.y + text.height <= button.y;
     expect(isBeside || isAbove).toBe(true);
   }
+});
+
+test('the way to the folder: nothing is cut off at the largest text size', async ({
+  page,
+  server,
+}) => {
+  server.setSongs(1);
+  await page.setViewportSize({ width: 320, height: 454 });
+  await openPack(page);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '53px'; // the largest that iOS sets
+  });
+  const check = async () => {
+    for (const step of await page.locator('#way li').all()) {
+      const [icon, text, card] = await Promise.all(
+        [step.locator('svg'), step.locator('strong'), page.locator('#sending')].map((part) =>
+          part.boundingBox(),
+        ),
+      );
+      if (!icon || !text || !card) throw new Error('A part of a step is not shown');
+      expect(icon.x + icon.width).toBeLessThanOrEqual(text.x);
+      expect(text.x + text.width).toBeLessThanOrEqual(card.x + card.width);
+      // No word is broken in two: the longest one fits on a line.
+      const isTooNarrow = await step.locator('strong').evaluate((element) => {
+        element.style.overflowWrap = 'normal';
+        return element.scrollWidth > element.clientWidth;
+      });
+      expect(isTooNarrow).toBe(false);
+    }
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  };
+  await check();
+  await page.evaluate(() => window.phone.outcomes.push('cancel'));
+  await page.getByRole('button', { name: 'Save to Spotify' }).tap();
+  await expect(page.getByRole('status')).toHaveText(/^Not saved yet/);
+  await check();
+});
+
+test('on a small iPhone, the first visit shows the way and the button without scrolling', async ({
+  page,
+  server,
+}) => {
+  server.setSongs(5);
+  await page.setViewportSize({ width: 375, height: 547 });
+  await openPack(page);
+  const share = page.getByRole('button', { name: 'Save to Spotify' });
+  await expect(share).toBeEnabled();
+  await expect(page.locator('#way')).toBeInViewport({ ratio: 1 });
+  await expect(share).toBeInViewport({ ratio: 1 });
 });

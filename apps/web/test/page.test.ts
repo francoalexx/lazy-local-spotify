@@ -96,6 +96,73 @@ test.describe('saving', () => {
     expect(server.posts).toHaveLength(1);
   });
 
+  test('until the first save, the way to the folder is above the button', async ({
+    page,
+    server,
+  }) => {
+    server.setSongs(6);
+    await openPack(page);
+    const steps = page.locator('#way').getByRole('listitem');
+    const names = ['Save to Files', 'On My iPhone', 'Spotify', 'Save'];
+    const isAboveButton = () =>
+      page.evaluate(() => {
+        const [way, share] = ['way', 'share'].map((id) => document.getElementById(id) as Element);
+        const isFirst = Node.DOCUMENT_POSITION_FOLLOWING;
+        return Boolean((way as Element).compareDocumentPosition(share as Element) & isFirst);
+      });
+    const more = page.getByText('It does not say Spotify?');
+    const once = page.getByText('You normally need all four only once');
+
+    await expect(steps.locator('strong')).toHaveText(names);
+    await expect(steps.nth(1)).toContainText('Not there? Tap the arrow at the top left.');
+    await expect(steps.first()).toBeVisible();
+    expect(await isAboveButton()).toBe(true);
+    await expect(once).toContainText(/your iPhone usually opens the same folder/);
+    await expect(more).toBeHidden();
+
+    // Under the open share sheet, the line at the top says it too. A cancelled share is not a save.
+    await page.evaluate(() => {
+      const share = navigator.share.bind(navigator);
+      navigator.share = () => {
+        navigator.share = share;
+        return new Promise((_, reject) => {
+          window.addEventListener('end-share', () => reject(new DOMException('', 'AbortError')));
+        });
+      };
+    });
+    await save(page).tap();
+    await expect(status(page)).toHaveText(
+      'Save to Files, then On My iPhone, then Spotify, then Save.',
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event('end-share')));
+    await expect(status(page)).toHaveText(/^Not saved yet/);
+    await expect(steps.first()).toBeVisible();
+
+    // The next batch of the same visit is already a later save.
+    await save(page).tap();
+    await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
+    await expect(once).toBeHidden();
+    await expect(steps.first()).toBeHidden();
+    await more.tap();
+    await expect(steps.locator('strong')).toHaveText(names);
+    await expect(steps.last()).toBeVisible();
+    expect(await isAboveButton()).toBe(false);
+  });
+
+  test('a later visit has the button first and the way folded', async ({ page, server }) => {
+    server.saved = { [server.hash(1)]: '2026-12-26T02:11:09Z' };
+    await openPack(page);
+    await expect(save(page)).toBeEnabled();
+    await expect(page.getByText('On the next screens')).toBeHidden();
+    await expect(page.locator('#way')).toBeHidden();
+    await expect(page.locator('#save-again .hint')).toHaveText(
+      /Choose Save to Files\. Check that it says Spotify, then tap\s+Save\./,
+    );
+    await page.evaluate(() => window.phone.outcomes.push('hang'));
+    await save(page).tap();
+    await expect(status(page)).toHaveText('Waiting for you to save the songs…');
+  });
+
   test('the size is that of the songs the text is about', async ({ page, server }) => {
     server.setSongs(6);
     // Only the manifest says so: the files stay small.
@@ -252,7 +319,7 @@ test.describe('downloads that fail', () => {
     await expect(save(page)).toBeDisabled();
     await button(page, 'Try the download again').tap();
     await expect(status(page)).toHaveText(/^1 song ready to save \(1 MB\)\. 4 songs could not/);
-    await expect(page.getByRole('listitem').first()).toContainText('Song 6');
+    await expect(page.locator('#new-songs li').first()).toContainText('Song 6');
   });
 });
 
@@ -802,7 +869,7 @@ test.describe('privacy', () => {
     };
     await openPack(page);
     await expect(heading(page)).toHaveText(nasty);
-    await expect(page.getByRole('listitem')).toContainText(nasty);
+    await expect(page.locator('#new-songs li')).toContainText(nasty);
     await expect(page.locator('main img, main b')).toHaveCount(0);
   });
 

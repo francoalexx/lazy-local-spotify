@@ -54,11 +54,51 @@
 
         <div id="sending">
           <progress id="progress" value="0" aria-label="Download progress"></progress>
+          <div id="way-first">
+            <h2>On the next screens, tap these four:</h2>
+            <!-- After the first save, the script moves this list to #way-again. -->
+            <!-- biome-ignore lint/a11y/noRedundantRoles: without it, Safari hides from VoiceOver that this is a list, as it has no bullets -->
+            <ol id="way" role="list">
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                </svg>
+                <strong>Save to Files</strong>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+                  <path d="M10.5 18.5h3" />
+                </svg>
+                <strong>On My iPhone</strong>
+                <small>Not there? Tap the arrow at the top left.</small>
+              </li>
+              <li class="goal">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                </svg>
+                <strong>Spotify</strong>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                <strong>Save</strong>
+              </li>
+            </ol>
+          </div>
           <button type="button" id="share" class="primary" disabled>Save to Spotify</button>
-          <p class="hint">
-            Then choose <strong>Save to Files</strong>, <strong>On My iPhone</strong>,
-            <strong>Spotify</strong>, and tap <strong>Save</strong>.
+          <p id="hint-first" class="hint">
+            You normally need all four only once. Next time, your iPhone usually opens the same folder.
+            Check that it says <strong>Spotify</strong> before you tap <strong>Save</strong>.
           </p>
+          <div id="save-again" hidden>
+            <p class="hint">
+              Choose <strong>Save to Files</strong>. Check that it says <strong>Spotify</strong>, then tap
+              <strong>Save</strong>.
+            </p>
+            <details id="way-again">
+              <summary>It does not say Spotify?</summary>
+            </details>
+          </div>
         </div>
         <button type="button" id="retry" hidden>Try the download again</button>
         <button type="button" id="start-over" hidden>Nothing happening? Start over</button>

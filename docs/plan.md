@@ -71,7 +71,8 @@ account. Nothing about one sender, one recipient or one domain is hard-coded.
 1. Taps the link. Safari opens the page.
 2. The page lists the new tracks and downloads them, checking each file's SHA-256.
 3. Taps **Save to Spotify**. The share sheet opens. They choose **Save to Files**, then `On My iPhone > Spotify`,
-   then Save.
+   then Save. The page shows these four taps until the first save. After that the save screen usually opens at the
+   Spotify folder, so they only check that it says Spotify.
 4. The page tells the server those tracks are saved. The next visit offers only newer ones.
 
 A first-visit checklist covers: Spotify > Settings and privacy > Apps and devices > Local audio files (turn on),
@@ -238,6 +239,10 @@ happened.
 - Shows **Save to Spotify** once a batch is ready. The tap calls `navigator.share({ files })`. A batch is 5
   files (Phase 0).
 - When the share completes, posts the batch's hashes to `/saved`. A cancelled share leaves the batch ready to retry.
+- Until something has been saved with the link, the four taps (Save to Files, On My iPhone, Spotify, Save) are drawn
+  above the button, and the status line repeats them while the share sheet is open. After that the button comes
+  first, with one line that says to check for "Spotify"; the steps are folded away below it. The saved list decides
+  which, so nothing more is stored on the phone. The page says "usually" about the folder and never promises it.
 - "Saved" means the share sheet completed; the page cannot see where the files went. A **Send again** control
   re-offers any track. Next to it, a line says how to import songs that were saved to another folder.
 - If `navigator.canShare({ files })` is false (an in-app browser, an old iOS), the page says to open the link in
@@ -413,9 +418,11 @@ address answered at the first try after setup, and Cloudflare let the CLI's `Use
 saved a folder of two songs on an iPhone, from the link to Spotify, and says that a second person did it too, with
 their own link. Results: `docs/device-tests/page-checklist.md`. None of its edge cases has a phone result yet.
 
-**Next, the owner's choice:** make the page clearer about the folder. The second person's only complaint was having to
-find the Spotify folder in the save screen. A page cannot choose it (Platform facts, point 1), but the owner saw Files
-reopen at the Spotify folder at the next save. An Apple Shortcut was not chosen, and a native app stays out of scope.
+**After it, the owner's choice (2026-12-26):** make the page clearer about the folder. The second person's only
+complaint was having to find the Spotify folder in the save screen. A page cannot choose it (Platform facts, point 1),
+but the owner saw Files reopen at the Spotify folder at the next save. An Apple Shortcut was not chosen, and a native
+app stays out of scope. Built the same day, as described under "The page" (brief `2026-12-26-page-folder-help`). Not
+seen on an iPhone yet.
 
 ## Risks
 
@@ -423,7 +430,7 @@ reopen at the Spotify folder at the next save. An Apple Shortcut was not chosen,
 |---|---|
 | The share sheet rejects large batches | 5 files (42 MB) worked in Phase 0 and is the batch size; zip fallback |
 | The page cannot confirm where files were saved | "Saved" means the share completed; **Send again** |
-| The recipient picks the wrong folder | Checklist with screenshots; import by hand from Spotify's Local Files |
+| The recipient picks the wrong folder | The four taps beside the button, then a line to check for "Spotify"; import by hand from Spotify's Local Files |
 | In-app browsers lack file sharing | Detect and say "open in Safari" |
 | Spotify's tag and art handling is undocumented | Phase 0 test 5 passed with ID3v2.3 and 600 px art |
 | Someone finds a deployment | Admin key for the sender, unguessable link tokens, no listing |
@@ -441,8 +448,12 @@ reopen at the Spotify folder at the next save. An Apple Shortcut was not chosen,
 ## Not verified yet
 
 - How many files, or how many megabytes, the iPhone share sheet accepts in one go beyond 5 files and 42 MB.
-- How long Files keeps reopening at the Spotify folder. Seen once, on iOS 26.3 (2026-12-26). Not noted: whether that was
-  also after closing Safari. Not tried: a day later, or after saving something else to another folder.
+- How long Files keeps reopening at the Spotify folder. Seen on iOS 26.3 (2026-12-26): at the next save from the page,
+  and later that day when sharing a photo from the Photos app. Not noted: whether also after closing Safari. Not tried:
+  a day later, or after saving something else to another folder.
+- What the save screen shows someone who has never saved there. The page says to tap the arrow at the top left when On
+  My iPhone is not in sight. The owner saw that arrow lead from the Spotify folder to On My iPhone; that it also leads
+  there from iCloud Drive is what other people report, not something seen here.
 - Whether Spotify scans subfolders (assume it does not; save flat).
 - `lazylocal setup` on a real account, when something is wrong: the error texts and codes it looks for. Only the one for
   "there is no such Worker" (10007) was seen. Also not seen: an account without R2 or without a `workers.dev` name.

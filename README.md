@@ -107,8 +107,10 @@ This is what the other person does. The page explains it too.
    and turn on **Local audio files**. In the Files app, check that **On My iPhone** has a folder called **Spotify**. If
    it does not, open **Your Library > Local Files** in Spotify, or restart the phone. Then tap **Continue**.
 3. Wait until the songs are ready, then tap **Save to Spotify**.
-4. Choose **Save to Files**, then **On My iPhone**, then **Spotify**, and tap **Save**. Songs come five at a time, so
-   repeat this until the page says that everything is done.
+4. Choose **Save to Files**, then **On My iPhone**, then **Spotify**, and tap **Save**. If **On My iPhone** is not
+   there, tap the arrow at the top left first. The page shows these steps until the first save. The next time, the
+   iPhone usually opens the same folder: check that it says **Spotify** before you tap **Save**. Songs come five at a
+   time, so repeat this until the page says that everything is done.
 5. In Spotify, open **Your Library > Local Files**.
 
 ## Links

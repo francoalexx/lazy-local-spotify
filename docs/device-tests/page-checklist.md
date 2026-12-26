@@ -21,7 +21,7 @@ Open such a link and leave the songs unsaved, unless a test says to save them.
 
 First run on 2026-12-26, with a folder of two songs, so one batch. What the phone showed is what the owner reported
 afterwards. "Not noted" means it was not written down. A second person did the same with a link of their own. Empty
-rows have no recorded result.
+rows have no recorded result. That run used the page from before it showed the way to the folder (tests 22 to 27).
 
 ## Device
 
@@ -58,7 +58,7 @@ make a new one for each.
 | 11 | Interrupted download | Link A, reloaded: go to another app for a minute during a download | The same | |
 | 12 | Same name | The first link: under "Already saved", tap Send again for one song **of this test** and save it | Note word for word what iOS asks. After Replace, the song is there once and plays | |
 | 13 | Low storage | Only if the phone is nearly full anyway: with a new link, save a batch that is bigger than the free space | Note what iOS says, whether the page goes on or says that it failed, and what is in the folder | |
-| 14 | Revoked link | Revoke a new link, then open it | "This link was turned off" | on the phone: not noted; the server answers `link_revoked` |
+| 14 | Revoked link | Revoke a new link, then open it | "This link was turned off" | yes, later that day; which device was not noted |
 | 15 | Revoked link | Open a new link and revoke it while the first songs of a batch download | The same screen, as soon as the page asks for the next song. Songs that had started may still finish | |
 | 16 | Expired link | `pnpm lazylocal link <folder> --days 1`; open it after more than a day | "This link has expired" | |
 | 17 | In-app browser | Open the link inside a chat or mail app that has its own browser | "Open this link in Safari", and copying and pasting the link as it says works; or the page works right there. If neither, note which app and what a tap on Save does | |
@@ -75,6 +75,20 @@ are not on the phone.
 | 20 | Link A: switch between light and dark | Both can be read | |
 | 21 | If there is one: open the link on iOS 14 or older | After about 4 seconds, a text says to update the iPhone | |
 
+## Finding the Spotify folder
+
+The page got these steps after the first run, so it needs `lazylocal setup` again first. Use a new link with at least
+six songs, so two batches.
+
+| # | Do this | Expected | What happened |
+|---|---|---|---|
+| 22 | Open the new link and wait for "ready to save" | The four taps are drawn above the button, and the names match the save screen | |
+| 23 | Tap Save to Spotify, and look at the page behind the share sheet | The line at the top says the four taps and can still be read | |
+| 24 | If the save screen does not show On My iPhone: tap the arrow at the top left | It leads to On My iPhone. Note which folder was open first | arrow seen when sharing a photo from Photos: from the Spotify folder it led to On My iPhone |
+| 25 | Save the first batch | For the next batch the button comes first, and the steps are behind "It does not say Spotify?" | |
+| 26 | Close Safari fully, open the link again, tap Save to Spotify > Save to Files | Note which folder opens. Save the batch there if it is Spotify | |
+| 27 | A day later, or after saving something else to another folder, the same with new songs | Note which folder opens | |
+
 ## Afterwards
 
 Revoke the test links. From the Spotify folder, delete only the test songs.
@@ -84,5 +98,5 @@ Revoke the test links. From the Spotify folder, delete only the test songs.
 | | |
 |---|---|
 | Worked from the link to Spotify without help? | worked for both people; whether anyone needed help was not noted |
-| Which folder does Save to Files open at the next save? | the Spotify folder; whether also after closing Safari was not noted |
-| Changes needed | clearer help with finding the Spotify folder the first time (the second person's only complaint) |
+| Which folder does Save to Files open at the next save? | the Spotify folder, also from the Photos app later that day; whether also after closing Safari was not noted |
+| Changes needed | clearer help with finding the Spotify folder the first time (the second person's only complaint): built on 2026-12-26, tests 22 to 27 |

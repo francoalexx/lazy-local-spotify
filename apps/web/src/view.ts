@@ -94,6 +94,7 @@ export function renderPack(delivery: Delivery, onSendAgain: (sha256: string) => 
   progress.value = batch.reduce((sum, song) => sum + song.receivedBytes, 0);
   byId<HTMLButtonElement>('share').disabled = phase !== 'ready' || !batch.some((song) => song.file);
   byId('sending').hidden = isFinished;
+  showWay(delivery.hasSaved());
   byId('retry').hidden = !(isFinished ? pending.length > 0 : phase === 'ready' && hasFailed);
   byId('start-over').hidden = phase !== 'sharing';
   byId('record-problem').hidden = !delivery.recordFailed;
@@ -111,6 +112,16 @@ export function renderPack(delivery: Delivery, onSendAgain: (sha256: string) => 
   setText(byId('saved-title'), `Already saved (${saved.length})`);
 }
 
+/** The way to the Spotify folder: in full above the button until the first save, then folded away below it. */
+function showWay(hasSaved: boolean): void {
+  byId('way-first').hidden = hasSaved;
+  byId('hint-first').hidden = hasSaved;
+  byId('save-again').hidden = !hasSaved;
+  const place = byId(hasSaved ? 'way-again' : 'way-first');
+  const way = byId('way');
+  if (way.parentElement !== place) place.append(way);
+}
+
 function statusText(delivery: Delivery, pending: Track[]): string {
   const { batch, phase, shareProblem } = delivery;
   const failed = batch.filter((song) => song.state === 'failed').length;
@@ -122,7 +133,11 @@ function statusText(delivery: Delivery, pending: Track[]): string {
     const { downloading } = delivery;
     return `Downloading ${songs(downloading.length)} (${megabytes(downloading)})…${more}`;
   }
-  if (phase === 'sharing') return 'Waiting for you to save the songs…';
+  if (phase === 'sharing') {
+    // The share sheet covers the steps below, but normally not this line.
+    if (!delivery.hasSaved()) return 'Save to Files, then On My iPhone, then Spotify, then Save.';
+    return 'Waiting for you to save the songs…';
+  }
   if (phase === 'finished') {
     if (pending.length > 0) return `${songs(pending.length)} could not be downloaded.`;
     if (delivery.sharedCount === 0) return 'Nothing new. You already have every song.';

@@ -71,6 +71,11 @@ export class Delivery {
     );
   }
 
+  /** With this link, on any visit: whoever has saved once knows the way to the folder. */
+  hasSaved(): boolean {
+    return this.#saved.size > 0;
+  }
+
   isSkipped(track: Track): boolean {
     return this.#skipped.has(track.sha256);
   }

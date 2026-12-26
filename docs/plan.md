@@ -449,9 +449,9 @@ there before has tried it yet.
 ## Not verified yet
 
 - How many files, or how many megabytes, the iPhone share sheet accepts in one go beyond 5 files and 42 MB.
-- How long Files keeps reopening at the Spotify folder. Seen on one iPhone on 2026-12-26 (iOS 26.3): at the next save
-  from the page, when sharing a photo from the Photos app, and after closing Safari completely. Not tried: a day
-  later, or after saving something else to another folder.
+- How long Files keeps reopening at the Spotify folder. Seen by the owner on 2026-12-26: at the next save from the
+  page (iOS 26.3), when sharing a photo from the Photos app, and after closing Safari completely (version not noted
+  for these two). Not tried: a day later, or after saving something else to another folder.
 - What the save screen shows someone who has never saved there. The page says to tap the arrow at the top left when On
   My iPhone is not in sight. The owner saw that arrow lead from the Spotify folder to On My iPhone; that it also leads
   there from iCloud Drive is what other people report, not something seen here.

@@ -24,7 +24,7 @@ afterwards. "Not noted" means it was not written down. A second person did the s
 rows have no recorded result. That run used the page from before it showed the way to the folder (tests 22 to 27).
 
 Second run, later on 2026-12-26: the owner had the server updated and saved a new folder of six songs, so two batches,
-with a new link. It filled in tests 3, 5 and 22 to 26. The phone and its versions were not noted again.
+with a new link. It filled in tests 3, 5, 22, 23, 25 and 26. The phone and its versions were not noted again.
 
 ## Device
 
@@ -44,7 +44,7 @@ with a new link. It filled in tests 3, 5 and 22 to 26. The phone and its version
 | 2 | Compare the guide with the phone: the menu names in Spotify and in Files | The same names | yes, everything matched |
 | 3 | Continue, wait for "ready to save", save the first batch | The share sheet opens with 5 songs, and the page goes on with the next | first run: both songs saved, in one batch; second run: five songs, then the page offered the sixth |
 | 4 | Save the other batches, without a break | Safari never reloads the page by itself | |
-| 5 | Look in Files and in Spotify | Every song once, right names, titles and covers; one plays in airplane mode | both runs: all there, all details right, all play; airplane mode: not noted |
+| 5 | Look in Files and in Spotify | Every song once, right names, titles and covers; one plays in airplane mode | first run: both there, all details right, both play; second run: the same for all six, in Spotify (Files not noted); airplane mode: not noted |
 | 6 | Right after the last Save, go to Spotify. Open the link again | "Nothing new" | not noted; the server had both songs recorded as saved |
 | 7 | On the page, go to another website and back | The list is up to date | |
 
@@ -87,7 +87,7 @@ six songs, so two batches.
 |---|---|---|---|
 | 22 | Open the new link and wait for "ready to save" | The four taps are drawn above the button, and the names match the save screen | yes, both |
 | 23 | Tap Save to Spotify, and look at the page behind the share sheet | The line at the top says the four taps and can still be read | yes |
-| 24 | If the save screen does not show On My iPhone: tap the arrow at the top left | It leads to On My iPhone. Note which folder was open first | not needed in the second run; arrow seen when sharing a photo from Photos: from the Spotify folder it led to On My iPhone |
+| 24 | If the save screen does not show On My iPhone: tap the arrow at the top left | It leads to On My iPhone. Note which folder was open first | second run: not noted; arrow seen when sharing a photo from Photos: from the Spotify folder it led to On My iPhone |
 | 25 | Save the first batch | For the next batch the button comes first, and the steps are behind "It does not say Spotify?" | yes, and the steps open |
 | 26 | Close Safari fully, open the link again, tap Save to Spotify > Save to Files | Note which folder opens. Save the batch there if it is Spotify | the Spotify folder; saved there |
 | 27 | A day later, or after saving something else to another folder, the same with new songs | Note which folder opens | |
@@ -102,4 +102,4 @@ Revoke the test links. From the Spotify folder, delete only the test songs.
 |---|---|
 | Worked from the link to Spotify without help? | worked for both people; whether anyone needed help was not noted |
 | Which folder does Save to Files open at the next save? | the Spotify folder, also from the Photos app and after closing Safari, all on the same day |
-| Changes needed | clearer help with finding the Spotify folder the first time (the second person's only complaint): built on 2026-12-26, and worked as intended in tests 22 to 26 |
+| Changes needed | clearer help with finding the Spotify folder the first time (the second person's only complaint): built on 2026-12-26, and worked as intended in tests 22, 23, 25 and 26 |

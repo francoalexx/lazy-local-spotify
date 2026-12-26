@@ -159,4 +159,7 @@ test('glass: blurred panels over a dark page, and solid ones on request', async 
     isBlurred: false,
     backgroundColor: 'rgb(18, 19, 25)',
   });
+  for (const list of ['#new-songs', '#saved-section']) {
+    expect((await surface(list)).backgroundColor).toBe('rgb(10, 11, 15)');
+  }
 });

@@ -5,7 +5,8 @@
 **Risk:** low. CSS, the grouping of elements in `index.html`, tests and a preview tool. No token, request, contract,
 Worker or CLI change, and the page's security policy stays as it is.
 
-The design, its values and the steps: `docs/glass-look.md`. This brief is its stage 1.
+The design and its values: `docs/glass-look.md`. Stage 1 was building the look for the owner to see; stage 2, after the
+owner chose it, was landing it.
 
 ## In scope
 
@@ -51,5 +52,6 @@ The design, its values and the steps: `docs/glass-look.md`. This brief is its st
 - The pictures come from Edge, because WebKit on Windows does not draw the blur (`docs/known-issues.md`).
 - Not seen on an iPhone yet: `docs/glass-look.md` → What only an iPhone can show.
 - The owner said on 2026-12-26: put it on `main`, and keep the preview.
-- Third round (the docs for landing): reviews still running.
+- Third round (the fixes of the second, and the docs for landing): `ll-scope-reviewer` had one small finding in this
+  brief, Codex had five: three gaps in the tests, two in docs. All fixed. Those last fixes were not reviewed again.
 - Left for the owner: tests 28 to 32 on an iPhone, and an OK before the live page is updated.

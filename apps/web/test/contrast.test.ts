@@ -60,7 +60,16 @@ const TEXT = 4.5;
 const SHAPE = 3; // the focus ring, the progress bar, icon circles, the edge of the notice
 
 const root = tokensOf(':root');
-const SATURATION = Number(/backdrop-filter: blur\(30px\) saturate\(([\d.]+)\)/.exec(css)?.[1]);
+// The blur is written twice, for old and new Safari.
+const SATURATIONS = Array.from(
+  css.matchAll(/backdrop-filter: blur\(30px\) saturate\(([\d.]+)\)/g),
+  ([, amount]) => Number(amount),
+);
+const SATURATION = SATURATIONS[0] as number;
+
+test('both spellings of the blur are the same', () => {
+  expect(SATURATIONS).toEqual([SATURATION, SATURATION]);
+});
 
 // The bands lie apart, so only one of them counts at a time.
 for (const band of ['band', 'band-cool']) {
@@ -72,7 +81,11 @@ for (const band of ['band', 'band-cool']) {
         return value;
       };
       const color = (name: string) => parse(token(name));
-      const solid = (name: string) => color(name).slice(0, 3) as Rgb;
+      const solid = (name: string): Rgb => {
+        const [r, g, b, alpha] = color(name);
+        if (alpha !== 1) throw new Error(`--${name} has to be a solid colour`);
+        return [r, g, b];
+      };
 
       // Solid surfaces lie over the pools too, in a browser without blur.
       const [r, g, b] = color('blob');

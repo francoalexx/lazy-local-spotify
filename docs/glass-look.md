@@ -116,8 +116,8 @@ and is not part of the built page.
 - It prints two addresses: one for this computer and one for a phone on the same Wi-Fi. Windows may ask once whether to
   allow it.
 - The first page lists every situation: first visit, next batch, coming back, nothing new, a long list, a download that
-  failed, saved but not recorded, no connection, a link that was turned off and more. The list of screens in `view.ts`
-  says what there is.
+  failed, saved but not recorded, no connection, a link that was turned off and more. The list is `SITUATIONS` in
+  `apps/web/preview/situations.ts`.
 - Over plain `http`, Safari offers neither file sharing nor `crypto.subtle`, and the page would only say "Open this link
   in Safari". So the preview puts a small script of its own in front of the page's: it fakes both, and asks "saved or
   cancelled?" in place of the share sheet. It also sets or clears `lazylocal-guide-seen` each time a situation opens,

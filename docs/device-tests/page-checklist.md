@@ -96,6 +96,8 @@ six songs, so two batches.
 
 The page got this look on 2026-12-26, after the tests above, so a deployed page needs `lazylocal setup` again first.
 Tests 28 to 31 also work with the preview, over Wi-Fi: `pnpm --filter @lazylocal/web look`. Test 32 needs the real page.
+Turn Increase Contrast off first (Settings > Accessibility > Display & Text Size): with it on, the page has no blur and
+no bands, on purpose.
 
 | # | Do this | Expected | What happened |
 |---|---|---|---|

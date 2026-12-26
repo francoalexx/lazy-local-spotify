@@ -425,6 +425,9 @@ app stays out of scope. Built the same day, as described under "The page" (brief
 then tried by the owner on an iPhone with six songs, in two batches: it worked as intended. Nobody who had never saved
 there before has tried it yet.
 
+**Being tried, not decided (2026-12-26):** a dark glass look for the page, on a branch of its own. The words and the
+behaviour stay the same. Plan: `docs/glass-look.md`. Until the owner chooses it, the current look stays.
+
 ## Risks
 
 | Risk | Handling |

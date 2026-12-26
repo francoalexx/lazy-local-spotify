@@ -1,0 +1,40 @@
+# 2026-12-26-glass-look: build the glass look, as an experiment to look at
+
+**Surface:** web (`apps/web`)
+
+**Risk:** low. CSS, the grouping of elements in `index.html`, tests and a preview tool. No token, request, contract,
+Worker or CLI change, and the page's security policy stays as it is.
+
+The design, its values and the steps: `docs/glass-look.md`. This brief is its stage 1.
+
+## In scope
+
+- `apps/web/src/style.css` and `apps/web/index.html`: the glass look for every screen, dark only, in three colours that
+  `data-hue` on `<html>` switches between.
+- `apps/web/src/view.ts`: only if a class or a wrapper is needed for the look.
+- `apps/web/test/contrast.test.ts` (new) and `apps/web/test/look.test.ts`.
+- `apps/web/preview/` (new), the `look` script in `apps/web/package.json`, and what `tsconfig.json` needs for it.
+- `docs/known-issues.md` and `docs/glass-look.md`, for what turns out different.
+
+## Out of scope
+
+- Any change to the words on the page, the order of the steps, or what the page does.
+- `main.ts`, `delivery.ts`, `api.ts`, `test/page.test.ts`, the other packages, new dependencies.
+- Landing on `main`, and updating a server. The owner looks first.
+- A light version, animation, and a switch for the look in the page itself.
+
+## Done when
+
+- [ ] Every screen has the glass look, in violet, orange and teal, also on a phone set to light
+- [ ] `contrast.test.ts` passes for the three colours, for the glass and for the solid surfaces
+- [ ] `test/page.test.ts` passes without a change
+- [ ] The accessibility, large text and small iPhone tests in `look.test.ts` pass, with no limit loosened
+- [ ] `pnpm --filter @lazylocal/web look` opens every situation on this computer, and prints the address for a phone
+- [ ] Nothing of the preview is in `apps/web/dist` after a build
+- [ ] The owner has "before" and "after" pictures side by side, and the three colours side by side (not committed)
+- [ ] `pnpm check` passes
+- [ ] The branch is pushed and CI passed on it. It is **not** on `main`
+
+## Notes for the hand-off
+
+(Reviews run or not run: `ll-scope-reviewer`, cross-provider review. What still needs an iPhone.)

@@ -376,16 +376,29 @@ describe('a server with a problem', () => {
   /** A server that gives each of these answers once, then 200. */
   async function failing(statuses: number[]) {
     const seen: (string | undefined)[] = [];
+    const names = new Set<string | undefined>();
     const server = createServer((incoming, response) => {
       seen.push(incoming.headers.authorization);
+      names.add(incoming.headers['user-agent']);
       response.writeHead(statuses.shift() ?? 200, { Location: '/elsewhere' }).end();
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const { port } = server.address() as AddressInfo;
     const remote = new Remote(`http://127.0.0.1:${port}`, 'the-key', [0, 0]);
-    return { remote, seen, close: () => new Promise((resolve) => server.close(resolve)) };
+    return { remote, seen, names, close: () => new Promise((resolve) => server.close(resolve)) };
   }
   const hash = '0'.repeat(64);
+
+  test('every request says which program it comes from', async () => {
+    const { remote, names, close } = await failing([200, 404, 204, 404, 204]);
+    await remote.hasBlob(hash);
+    await remote.getManifest('pk_00000000');
+    await remote.putBlob(hash, import.meta.filename);
+    await expect(remote.listLinks('pk_00000000')).rejects.toThrow('has no pack');
+    await remote.revokeLink('pk_00000000', 'lk_1');
+    expect([...names]).toEqual(['lazylocal']);
+    await close();
+  });
 
   test('a link is asked for once, so that none is made twice', async () => {
     const once = await failing([500]);

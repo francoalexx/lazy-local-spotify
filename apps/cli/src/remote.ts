@@ -116,7 +116,8 @@ export class Remote {
       try {
         response = await fetch(url, {
           method,
-          headers: { Authorization: `Bearer ${this.#adminKey}` },
+          // Cloudflare checks every request to workers.dev, and refuses some programs' default name.
+          headers: { Authorization: `Bearer ${this.#adminKey}`, 'User-Agent': 'lazylocal' },
           body: body ? await body() : null,
           // Followed, a redirect could take the key to another host.
           redirect: 'manual',

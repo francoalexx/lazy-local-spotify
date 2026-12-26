@@ -225,6 +225,9 @@ For a recipient, an unknown pack and a wrong token both return `401 invalid_toke
 the sender's routes the admin key is checked first: a wrong one always gets `401 invalid_token`, whether the pack or
 blob exists or not, and only the right one can get a `404`. The two `404`s listed above have no body.
 
+The three `links` routes answer `404 bad_request`, with the error body, while the pack has no manifest: a pack exists
+once its manifest is stored, and a link needs a pack. `DELETE` answers the same for a link id the pack does not have.
+
 `link_revoked` and `link_expired` are returned only when the token matches a known link, so the page can explain what
 happened.
 

@@ -69,8 +69,10 @@ creates two things in your Cloudflare account: a Worker (the server) called `laz
 `lazylocal-bucket`. It prints the server's address and saves it, with the key, in the config file
 `.lazylocal/config.json` in your home folder.
 
-Keep that file to yourself, and keep a copy of it in a safe place: whoever has the admin key can change what you share,
-and Cloudflare does not show it to you again.
+Keep that file to yourself, and keep a copy of it in a safe place: whoever has the admin key can change what you
+share, and Cloudflare does not show it to you again. On Windows the file is as private as the folder it is in: your
+home folder is normally closed to other accounts, so choose such a folder too if you use `--config`. Run one
+`lazylocal` command at a time, because two that change this file at the same moment can undo each other's change.
 
 If `setup` stops, it says what to do. It is safe to run again.
 

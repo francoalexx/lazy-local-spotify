@@ -60,6 +60,11 @@ Entry format (an example with placeholders, not a real issue):
   the same moment are not kept apart, and a review expects the same error there (not reproduced).
   → 2026-12-25-worker-api (review finding), `apps/worker/src/local.ts` → `oneAtATime`; 2026-12-25-integration
   (review finding), `apps/cli/src/config.ts` → `changeConfig`.
+- **An AI agent runs `wrangler deploy`, and the account gets a `workers.dev` name nobody chose.** → When Wrangler
+  finds the environment variable of an AI agent, it registers a missing subdomain without asking, and that name is in
+  every share link. → Deploy with `lazylocal setup`, which gives Wrangler only the variables on a list. For a direct
+  `wrangler deploy`, the owner opens Workers & Pages in the dashboard once before it. → 2026-12-25-cli-setup (read in
+  the source of Wrangler 4.177.0, not tried); `apps/cli/src/wrangler.ts` → `wranglerEnv`.
 
 ## Page and iPhone
 
@@ -83,3 +88,13 @@ Entry format (an example with placeholders, not a real issue):
   the text was read: Biome rewraps long calls and lists, so the text no longer matches. → Read the file again after
   formatting, and after a script that stopped, look at `git status` before running it again.
   → 2026-12-25-integration-notes (Notes for the hand-off).
+- **A builder subagent in its own worktree does nothing for a long time.** → It waits for a permission prompt that
+  nobody sees: the ask rules match words such as "wrangler" and "deploy" in any command, also a harmless one. → Do a
+  task full of those words in the main session, or have a person watch the builder. → 2026-12-25-cli-setup;
+  `.claude/settings.json` → `permissions.ask`.
+- **A check failed, but the command line reported success, and the commit went ahead.** → In `pnpm lint | tail` the exit
+  status is that of `tail`. → Run a check without a pipe; for less output, write it to a file and read the end of that.
+  → 2026-12-25-readme (Notes for the hand-off): two commits on task branches with a line that was too long.
+- **A recommendation about a new tool turned out to rest on a wrong fact.** → It was taken from the tool's product
+  pages, and the release announcement said something else. → Read the announcement first, and have the second provider
+  check the facts before the owner decides, not after. → 2026-12-25-phase4-gate (Notes for the hand-off).

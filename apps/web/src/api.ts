@@ -31,29 +31,30 @@ const WORTH_RETRYING: Problem[] = ['no_network', 'damaged', 'unexpected'];
 /** A download that receives nothing for this long counts as a dropped connection. */
 const STALL_MS = 30_000;
 
-async function withRetries<T>(attempt: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+/** `signal` says that the link is dead: then nothing is tried again. */
+async function withRetries<T>(attempt: () => Promise<T>, signal: AbortSignal): Promise<T> {
   for (const wait of RETRY_WAITS_MS) {
     try {
       return await attempt();
     } catch (error) {
-      if (signal?.aborted || !WORTH_RETRYING.includes(problemOf(error))) throw error;
+      if (signal.aborted || !WORTH_RETRYING.includes(problemOf(error))) throw error;
       await pause(wait, signal);
-      if (signal?.aborted) throw error;
+      if (signal.aborted) throw error;
     }
   }
   return attempt();
 }
 
 /** `signal` ends it early. */
-const pause = (ms: number, signal?: AbortSignal) =>
+const pause = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
     const end = () => {
       clearTimeout(timer);
-      signal?.removeEventListener('abort', end);
+      signal.removeEventListener('abort', end);
       resolve();
     };
     const timer = setTimeout(end, ms);
-    signal?.addEventListener('abort', end);
+    signal.addEventListener('abort', end);
   });
 
 export class Api {
@@ -63,32 +64,34 @@ export class Api {
     this.#link = link;
   }
 
-  getManifest(): Promise<Manifest> {
+  getManifest(signal: AbortSignal): Promise<Manifest> {
     return withRetries(async () => {
       const body = GetManifestResponseSchema.safeParse(await json(await this.#request('manifest')));
       if (!body.success) throw new ApiError('unexpected');
       return body.data;
-    });
+    }, signal);
   }
 
-  getSaved(): Promise<SavedTracks> {
+  getSaved(signal: AbortSignal): Promise<SavedTracks> {
     return withRetries(async () => {
       const body = GetSavedResponseSchema.safeParse(await json(await this.#request('saved')));
       if (!body.success) throw new ApiError('unexpected');
       return body.data.saved;
-    });
+    }, signal);
   }
 
-  async postSaved(sha256: string[]): Promise<void> {
+  async postSaved(sha256: string[], signal: AbortSignal): Promise<void> {
     const body: PostSavedRequest = { sha256 };
-    await withRetries(() =>
-      this.#request('saved', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        // Lets the request finish if the recipient leaves for Spotify right after saving.
-        keepalive: true,
-      }),
+    await withRetries(
+      () =>
+        this.#request('saved', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          // Lets the request finish if the recipient leaves for Spotify right after saving.
+          keepalive: true,
+        }),
+      signal,
     );
   }
 

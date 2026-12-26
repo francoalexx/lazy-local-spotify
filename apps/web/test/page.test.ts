@@ -20,6 +20,7 @@ const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const status = (page: Page) => page.getByRole('status');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const save = (page: Page) => button(page, 'Save to Spotify');
+const waits = (page: Page) => page.evaluate(() => window.phone.waits);
 const SERVER_FAULT: Answer = { status: 500, body: 'Internal Server Error' };
 
 test.describe('saving', () => {
@@ -111,9 +112,15 @@ test.describe('saving', () => {
     await expect(status(page)).toHaveText(
       '4 songs ready to save (34 MB). 1 song could not be downloaded. 1 more after this.',
     );
+    const heldAgain = Promise.withResolvers<undefined>();
+    server.intercept = () => heldAgain.promise;
+    await button(page, 'Try the download again').tap();
+    await expect(status(page)).toHaveText('Downloading 1 song (9 MB)… 1 more after this.');
+    heldAgain.resolve(undefined);
+    await expect(status(page)).toHaveText(/^5 songs ready/);
   });
 
-  test('a share that fails: check the space, and the second time in a row, try Safari', async ({
+  test('a share without success says what to check, and from the second time on, try Safari', async ({
     page,
     server,
   }) => {
@@ -121,12 +128,12 @@ test.describe('saving', () => {
     const again = 'Your songs are still here: tap again.';
     const once = `That did not work. ${again} Also check that your iPhone has enough free space.`;
     const twice = `${once} Still not working? Open this link in Safari.`;
+    const cancelled = `Not saved yet. ${again}`;
     const steps = [
       ['fail', once],
       ['fail', twice],
       ['fail', twice],
-      ['cancel', `Not saved yet. ${again}`],
-      ['fail', once],
+      ['cancel', `${cancelled} Does nothing open? Open this link in Safari.`],
     ] as const;
     await openPack(page);
     const tapFor = async (outcome: 'fail' | 'cancel', text: string) => {
@@ -135,9 +142,9 @@ test.describe('saving', () => {
       await expect(status(page)).toHaveText(text);
     };
     for (const [outcome, text] of steps) await tapFor(outcome, text);
-    await save(page).tap(); // this one works, so the next failure is a first one again
+    await save(page).tap(); // this one works, so the next one is a first one again
     await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
-    await tapFor('fail', once);
+    await tapFor('cancel', cancelled);
   });
 
   test('Send again offers a saved track once more', async ({ page, server }) => {
@@ -255,7 +262,6 @@ test.describe('a connection that stalls or drops', () => {
   const passTime = (page: Page, seconds: number) =>
     page.evaluate((ms) => window.phone.passTime(ms), seconds * 1000);
   const runningTimers = (page: Page) => page.evaluate(() => window.phone.timers.size);
-  const waits = (page: Page) => page.evaluate(() => window.phone.waits);
   const received = (page: Page) =>
     page.locator('#progress').evaluate((bar) => (bar as HTMLProgressElement).value);
 
@@ -554,6 +560,17 @@ test.describe('telling the server', () => {
 });
 
 test.describe('screens instead of the pack', () => {
+  const holdWaits = (page: Page) =>
+    page.addInitScript(() => {
+      window.holdWaits = true;
+    });
+  /** The link is dead: the wait is over without a new try, and no other timer is left. */
+  const expectNoOtherTry = async (page: Page) => {
+    await expect.poll(() => page.evaluate(() => window.phone.timers.size)).toBe(0);
+    await page.waitForTimeout(300); // time enough for a request, if there were one
+    expect(await waits(page)).toEqual([1000]);
+  };
+
   const ANSWERS: [name: string, answer: Answer | 'offline', title: string, canRetry: boolean][] = [
     ['invalid_token', { status: 401, body: invalidToken }, 'This link does not work', false],
     ['link_revoked', { status: 403, body: linkRevoked }, 'This link was turned off', false],
@@ -594,19 +611,51 @@ test.describe('screens instead of the pack', () => {
       await expiry.promise;
       return { status: 403, body: linkExpired };
     };
-    // A long wait before the second try, so that the link expires during it.
-    await page.addInitScript(() => {
-      const fast = window.setTimeout;
-      window.setTimeout = ((run: () => void, wait = 0) =>
-        fast(run, wait === 1000 ? 50_000 : wait)) as typeof window.setTimeout;
-    });
+    await holdWaits(page);
     await openPack(page);
-    await expect.poll(() => server.count('GET', server.track(2))).toBe(1);
+    await expect.poll(() => waits(page)).toEqual([1000]); // the link expires during this one
     expiry.resolve(undefined);
     await expect(heading(page)).toHaveText('This link has expired');
-    expect(await page.evaluate(() => window.phone.timers.size)).toBe(0); // the wait has ended too
-    await page.waitForTimeout(800);
+    await expectNoOtherTry(page);
     expect(server.count('GET', server.track(2))).toBe(1);
+  });
+
+  test('nor is the saved list, when the song list says that the link is dead', async ({
+    page,
+    server,
+  }) => {
+    const expiry = Promise.withResolvers<undefined>();
+    server.intercept = async (_, path) => {
+      if (path === 'saved') return SERVER_FAULT;
+      await expiry.promise;
+      return { status: 403, body: linkExpired };
+    };
+    await holdWaits(page);
+    await openPack(page);
+    await expect.poll(() => waits(page)).toEqual([1000]);
+    expiry.resolve(undefined);
+    await expect(heading(page)).toHaveText('This link has expired');
+    await expectNoOtherTry(page);
+    expect(server.count('GET', 'saved')).toBe(1);
+  });
+
+  test('nor is a post, when a download says that the link is dead', async ({ page, server }) => {
+    server.setSongs(6);
+    const revoked = Promise.withResolvers<undefined>();
+    server.intercept = async (method, path) => {
+      if (method === 'POST') return SERVER_FAULT;
+      if (path !== server.track(6)) return undefined;
+      await revoked.promise;
+      return { status: 403, body: linkRevoked };
+    };
+    await holdWaits(page);
+    await openPack(page);
+    await save(page).tap();
+    await expect.poll(() => waits(page)).toEqual([1000]);
+    revoked.resolve(undefined);
+    await expect(heading(page)).toHaveText('This link was turned off');
+    await expectNoOtherTry(page);
+    expect(server.count('POST', 'saved')).toBe(1);
   });
 
   test('after that, running downloads are cut off and no other starts', async ({

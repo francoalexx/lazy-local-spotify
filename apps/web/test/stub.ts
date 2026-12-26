@@ -165,6 +165,8 @@ interface PhoneStub {
 declare global {
   interface Window {
     phone: PhoneStub;
+    /** Set by a test: a wait between tries then ends only through `passTime`, or because the page ends it. */
+    holdWaits?: boolean;
   }
 }
 
@@ -212,7 +214,7 @@ function installPhoneStub(): void {
       timers.delete(id);
       run();
     };
-    const id = realSetTimeout(goOff, isStall ? 2 ** 31 - 1 : wait / 100);
+    const id = realSetTimeout(goOff, isStall || window.holdWaits ? 2 ** 31 - 1 : wait / 100);
     timers.set(id, { run, left: wait });
     return id;
   }) as typeof window.setTimeout;

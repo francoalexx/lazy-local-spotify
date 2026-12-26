@@ -120,7 +120,8 @@ function statusText(delivery: Delivery, pending: Track[]): string {
   const more = later > 0 ? ` ${later} more after this.` : '';
 
   if (phase === 'downloading') {
-    return `Downloading ${songs(batch.length)} (${megabytes(batch)})…${more}`;
+    const { downloading } = delivery;
+    return `Downloading ${songs(downloading.length)} (${megabytes(downloading)})…${more}`;
   }
   if (phase === 'sharing') return 'Waiting for you to save the songs…';
   if (phase === 'finished') {
@@ -129,13 +130,15 @@ function statusText(delivery: Delivery, pending: Track[]): string {
     return 'All done. In Spotify, open Your Library, then Local Files.';
   }
   if (ready.length === 0) return 'The download did not work. Check that your phone is online.';
-  if (shareProblem === 'cancelled') return 'Not saved yet. Your songs are still here: tap again.';
+  const isRepeated = delivery.sharesWithoutSuccess > 1;
+  if (shareProblem === 'cancelled') {
+    const text = 'Not saved yet. Your songs are still here: tap again.';
+    return isRepeated ? `${text} Does nothing open? Open this link in Safari.` : text;
+  }
   if (shareProblem === 'failed') {
     const text =
       'That did not work. Your songs are still here: tap again. Also check that your iPhone has enough free space.';
-    return delivery.failedShares > 1
-      ? `${text} Still not working? Open this link in Safari.`
-      : text;
+    return isRepeated ? `${text} Still not working? Open this link in Safari.` : text;
   }
   const missing = failed > 0 ? ` ${songs(failed)} could not be downloaded.` : '';
   return `${songs(ready.length)} ready to save (${megabytes(ready)}).${missing}${more}`;

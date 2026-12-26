@@ -4,9 +4,18 @@ For the real page, after `lazylocal setup` and `lazylocal send`. The tests on th
 [`phase0-checklist.md`](phase0-checklist.md). This file becomes public: leave out names, the page's address and
 anything else personal.
 
-Use real songs. For the full list you need a pack of at least 11 songs, so three batches. "Save" means: **Save to
-Spotify** > **Save to Files** > On My iPhone > Spotify > Save. Write what you saw, also when it was what you expected.
-"Not run" is a good answer.
+Make a folder of at least 11 songs, so three batches, **whose names are not on the phone yet**. If one of them is,
+**Replace** in test 12 would overwrite the person's own file. "Save" means: **Save to Spotify** > **Save to Files** >
+On My iPhone > Spotify > Save. Write what you saw, also when it was what you expected. "Not run" is a good answer.
+
+Every link keeps its own list of what is saved, so a new link offers every song again. Make them on the computer:
+
+```sh
+pnpm lazylocal link <folder> --label "test A"    # prints the link and its id (lk_…)
+pnpm lazylocal revoke <folder> <link id>
+```
+
+Open such a link and leave the songs unsaved, unless a test says to save them.
 
 ## Device
 
@@ -32,31 +41,34 @@ Spotify** > **Save to Files** > On My iPhone > Spotify > Save. Write what you sa
 
 ## Edge cases
 
+Tests 8 to 11 use one new link, test A. Tests 14 and 15 each end the link they use, so make a new one for each.
+
 | # | Case | Do this | Expected | What happened |
 |---|---|---|---|---|
-| 8 | Cancelled share | Tap Save to Spotify and close the sheet | "Not saved yet". A second tap works, and nothing was marked as saved | |
-| 9 | Cancelled share | While the sheet is open, look at the page behind it | "Start over" is behind the sheet and not needed | |
-| 10 | Interrupted download | Turn on airplane mode, with Wi-Fi off, during a download. Wait for the message, turn it off, tap "Try the download again" | It goes on, and the songs that were ready are kept | |
-| 11 | Interrupted download | Lock the screen for a minute during a download | It recovers by itself or with the button | |
-| 12 | Interrupted download | Go to another app for a minute during a download | The same | |
-| 13 | Same name | Under "Already saved", tap Send again for one song and save it | Note word for word what iOS asks. After Replace, the song is there once and plays | |
-| 14 | Low storage | Only if the phone is nearly full anyway: save a batch that is bigger than the free space | Note what iOS says, whether the page says "All done" or that it failed, and what is in the folder | |
-| 15 | Revoked link | On the computer: `lazylocal revoke`. Open the link | "This link was turned off" | |
-| 16 | Revoked link | Revoke while a download is running | The same, during the download | |
-| 17 | Expired link | Cannot be made quickly: a link lasts at least a day. Make one with `--days 1` and open it two days later | "This link has expired" | |
-| 18 | In-app browser | Open the link inside a chat or mail app that has its own browser | "Open this link in Safari", or it works. If it says neither, note which app and what a tap on Save does | |
+| 8 | Cancelled share | Link A: tap Save to Spotify and close the sheet, twice | "Not saved yet", and the second time also a line about Safari. The songs are still there to save | |
+| 9 | Interrupted download | Link A, reloaded: turn on airplane mode, with Wi-Fi off, during a download. Wait for the message (up to two minutes), turn it off, tap "Try the download again" | It goes on, and the songs that were ready are kept | |
+| 10 | Interrupted download | Link A, reloaded: lock the screen for a minute during a download | It recovers by itself or with the button | |
+| 11 | Interrupted download | Link A, reloaded: go to another app for a minute during a download | The same | |
+| 12 | Same name | The first link: under "Already saved", tap Send again for one song **of this test** and save it | Note word for word what iOS asks. After Replace, the song is there once and plays | |
+| 13 | Low storage | Only if the phone is nearly full anyway: with a new link, save a batch that is bigger than the free space | Note what iOS says, whether the page goes on or says that it failed, and what is in the folder | |
+| 14 | Revoked link | Revoke a new link, then open it | "This link was turned off" | |
+| 15 | Revoked link | Open a new link and revoke it while the first songs of a batch download | The same screen, as soon as the page asks for the next song. Songs that had started may still finish | |
+| 16 | Expired link | `pnpm lazylocal link <folder> --days 1`; open it after more than a day | "This link has expired" | |
+| 17 | In-app browser | Open the link inside a chat or mail app that has its own browser | "Open this link in Safari", and copying and pasting the link as it says works; or the page works right there. If neither, note which app and what a tap on Save does | |
 
-If 14 says "All done" with songs missing, that is the most useful result here: the page would then record songs that
+If 13 goes on although songs are missing, that is the most useful result here: the page would then record songs that
 are not on the phone.
+
+Afterwards, revoke the test links, and delete only the test songs from the Spotify folder.
 
 ## Reading it
 
 | # | Do this | Expected | What happened |
 |---|---|---|---|
-| 19 | Turn on VoiceOver and save one batch | Every step is read out, and the focus does not get lost | |
-| 20 | Set the largest text size | Everything can be read, nothing is cut off | |
-| 21 | Switch between light and dark | Both can be read | |
-| 22 | If there is one: open the link on iOS 14 or older | After about 4 seconds, a text says to update the iPhone | |
+| 18 | Turn on VoiceOver and save one batch | Every step is read out, and the focus does not get lost | |
+| 19 | Set the largest text size | Everything can be read, nothing is cut off | |
+| 20 | Switch between light and dark | Both can be read | |
+| 21 | If there is one: open the link on iOS 14 or older | After about 4 seconds, a text says to update the iPhone | |
 
 ## Result
 

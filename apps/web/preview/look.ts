@@ -9,7 +9,7 @@ import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { type ErrorCode, ErrorCodeSchema, type Track } from '@lazylocal/contracts';
 import { build } from 'vite';
-import { HUES, manifestOf, SITUATIONS, type Situation } from './situations.ts';
+import { manifestOf, SITUATIONS, type Situation } from './situations.ts';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const BUILD = path.join(ROOT, 'node_modules/.cache/look');
@@ -63,32 +63,25 @@ async function readBuild(): Promise<Map<string, Buffer>> {
   return new Map(await Promise.all(entries));
 }
 
-function linkTo({ packId, isFirstVisit, fails }: Situation, hue: string): string {
-  const first = isFirstVisit ? '&first' : '';
-  const sharing = fails === 'sharing' ? '&cannot-share' : '';
+function linkTo({ packId, isFirstVisit, fails }: Situation): string {
+  const query = `${isFirstVisit ? 'first' : ''}${fails === 'sharing' ? 'cannot-share' : ''}`;
   const token = fails === 'half a link' ? '' : TOKEN;
-  return `/p/${packId}?hue=${hue}${first}${sharing}#t=${token}`;
+  return `/p/${packId}?${query}#t=${token}`;
 }
 
 function listPage(): string {
   const items = SITUATIONS.map((situation) => {
-    const links = HUES.map(
-      (hue) => `<a class="${hue}" href="${linkTo(situation, hue)}">${hue}</a>`,
-    );
     const note = situation.note ? `<p>${situation.note}</p>` : '';
-    return `<li><h2>${situation.name}</h2>${note}<div>${links.join('')}</div></li>`;
+    return `<li><a href="${linkTo(situation)}">${situation.name}</a>${note}</li>`;
   });
   return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Lazy Local: preview</title>
 <style>
   body { max-width: 34rem; margin: 0 auto; padding: 24px 20px 60px; background: #05060a; color: #ececf1;
     font: 17px/1.45 system-ui, sans-serif; }
-  h1, h2, p { margin: 0 } h1 { font-size: 26px } h2 { font-size: 17px } p { color: #b6b7c4; font-size: 15px }
-  ul { margin: 20px 0 0; padding: 0; list-style: none } li { padding: 16px 0; border-top: 1px solid #26272e }
-  div { display: flex; gap: 10px; margin-top: 10px }
-  a { flex: 1; padding: 11px 0; border-radius: 10px; color: #0b0b0f; font-weight: 600; text-align: center;
-    text-decoration: none }
-  .violet { background: #a78bfa } .orange { background: #fb923c } .teal { background: #2dd4bf }
+  h1, p { margin: 0 } h1 { font-size: 26px } p { color: #b6b7c4; font-size: 15px }
+  ul { margin: 20px 0 0; padding: 0; list-style: none } li { padding-bottom: 12px; border-top: 1px solid #26272e }
+  a { display: block; padding-top: 12px; min-height: 32px; color: #2dd4bf; font-weight: 600 }
 </style>
 <h1>Lazy Local: preview</h1><p>Invented songs. Nothing is saved or sent anywhere.</p>
 <ul>${items.join('\n')}</ul></html>`;

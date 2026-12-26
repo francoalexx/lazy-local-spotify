@@ -162,13 +162,17 @@ and is not part of the built page.
 
 The values above are the plan. `style.css` has these instead. `contrast.test.ts` checks the colours:
 
+- **The owner chose teal** (2026-12-26). Violet, orange and `data-hue` are gone; teal's two colours are in `:root`, and
+  the preview opens each situation once.
+- **Northern lights** (the owner's choice, 2026-12-26): three long soft bands across the whole screen, teal, blue and
+  teal, over the two pools. The first try was thin rings like the grooves of a record, which the owner did not like.
+  Light beams, ribbed glass and the pools alone were looked at too.
+- `--pool` is 45 % (planned: 80 %), to make room for the bands: brighter bands need weaker pools. The tightest text is
+  the one on a button that is switched off, at 4.56:1.
 - **The light sits behind the panels, not in the corners.** With the pools in the corners, the main panel lay over the
   black middle of the screen and looked like a grey box. They are now at `top: -18vmax` and `bottom: -24vmax`, and fall
   off in four steps instead of two.
-- **Thinner glass.** `--glass` is at 0.45. Violet text on it is at 4.5:1, so it cannot go lower.
-- **Rings**, white at 3.5 %, around the second pool. They are sharp on the background and gone behind a panel, which is
-  what shows that the panel is frosted. They fade out before they reach the title.
-- `--pool` is 78 % (planned: 80 %), because the violet focus ring on the bare background needs 3:1 (it has 3.02:1).
+- **Thinner glass.** `--glass` is at 0.45. It lets more of the light through; the plan's lowest was 0.55.
 - `--edge` is white at 16 % (planned: 9 %).
 - Titles stop growing at 14vw. At the largest text size "Spotify" was cut in two, before this change as well.
 - **The pictures come from Edge, the tests from WebKit.** Playwright's WebKit on Windows says that it knows

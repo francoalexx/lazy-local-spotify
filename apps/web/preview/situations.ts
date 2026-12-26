@@ -15,8 +15,6 @@ export interface Situation {
   fails?: 'one song' | 'recording' | 'connection' | 'sharing' | 'half a link' | ErrorCode;
 }
 
-export const HUES = ['violet', 'orange', 'teal'] as const;
-
 const NO_SONGS = { songs: 0, saved: 0 };
 
 export const SITUATIONS: Situation[] = [

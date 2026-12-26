@@ -3,8 +3,6 @@
 
 const query = new URLSearchParams(location.search);
 
-document.documentElement.dataset.hue = query.get('hue') ?? 'violet';
-
 // Every situation starts the same way, whatever was opened before it.
 try {
   if (query.has('first')) localStorage.removeItem('lazylocal-guide-seen');

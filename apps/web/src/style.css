@@ -1,12 +1,16 @@
-/* A dark room with one light in it: two pools of one colour glow behind smoked glass. Only fonts that iOS has.
+/* A dark room with northern lights behind smoked glass. Only fonts that iOS has.
    test/contrast.test.ts reads the values below and checks every text on every surface at its worst point. */
 
 :root {
   color-scheme: dark;
   --base: #05060a;
-  /* How strong a pool is in its middle, and the thin rings that give the frost something to blur. */
-  --pool: 78%;
-  --ring: rgb(255 255 255 / 0.035);
+  /* The light behind everything: two pools, which are too dark a colour for text or a fill, and the bands over them.
+     --pool is how strong a pool is in its middle. Brighter bands need weaker pools, or the text gets hard to read. */
+  --blob: #026056;
+  --pool: 45%;
+  --band: rgb(45 212 191 / 0.2);
+  --band-cool: rgb(56 160 220 / 0.26);
+  --accent: #2dd4bf;
 
   --glass: rgb(14 15 21 / 0.45);
   --sheet: rgb(8 9 13 / 0.82);
@@ -26,29 +30,14 @@
   --track: rgb(255 255 255 / 0.1);
 }
 
-/* The colour of the light. --blob is only for the pools: it is too dark for text or a fill. */
-[data-hue="violet"] {
-  --accent: #a78bfa;
-  --blob: #5c31ab;
-}
-
-[data-hue="orange"] {
-  --accent: #fb923c;
-  --blob: #7e4002;
-}
-
-[data-hue="teal"] {
-  --accent: #2dd4bf;
-  --blob: #026056;
-}
-
 /* No glass for whoever asks for less transparency or more contrast. iPhone Safari tells only the second. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
     --glass: var(--solid-glass);
     --sheet: var(--solid-sheet);
     --pool: 0%;
-    --ring: transparent;
+    --band: transparent;
+    --band-cool: transparent;
   }
 }
 
@@ -111,16 +100,19 @@ body::before {
     var(--base);
 }
 
-/* Rings like the grooves of a record, around the second pool. They fade out before they reach the title. */
+/* Northern lights: long soft bands, brighter towards the right. */
 body::after {
-  --middle: calc(100% - 9vmax) calc(100% - 15vmax);
-  background: repeating-radial-gradient(
-    circle at var(--middle),
-    transparent 0 21px,
-    var(--ring) 22px 23px,
-    transparent 24px
+  background: linear-gradient(
+    162deg,
+    transparent 8%,
+    var(--band) 21%,
+    transparent 33%,
+    var(--band-cool) 47%,
+    transparent 59%,
+    var(--band) 76%,
+    transparent 92%
   );
-  mask-image: radial-gradient(circle at var(--middle), #000 30vmax, transparent 72vmax);
+  mask-image: linear-gradient(100deg, rgb(0 0 0 / 0.45), #000 75%);
 }
 
 /* Side padding is in px here and below: with large text, the words need that room. */

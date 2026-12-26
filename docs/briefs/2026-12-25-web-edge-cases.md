@@ -46,7 +46,7 @@ for the page; the main session writes the phone checklist.
 - [x] `docs/device-tests/` has a checklist for what only a phone can show, starting from the eleven checks in
       `2026-12-25-web-page`.
 - [x] `pnpm check` passes.
-- [ ] CI passes on the branch, and the change is on `main`.
+- [x] CI passes on the branch, and the change is on `main`.
 
 ## Notes for the hand-off
 

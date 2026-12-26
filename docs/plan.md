@@ -400,7 +400,7 @@ the repo is published, not before the work starts)
    **Open (2026-12-25).** The owner asked for Phase 4 to start with this point open. It is theirs to settle before
    publishing.
 
-**Result (2026-12-25).** `lazylocal setup`, the README and the edge cases are on `main`, tested without an account:
+**Result (2026-12-25).** `lazylocal setup`, the README and the edge cases are built, tested without an account:
 Wrangler was a stand-in, and the page ran in WebKit. Still open: a first real deployment, and the checks on an iPhone
 in `docs/device-tests/page-checklist.md`.
 

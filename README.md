@@ -15,17 +15,18 @@ New, and not proven yet. What has been tested, and what has not:
 
 | Part | Tested | Not tested yet |
 |---|---|---|
-| Sending, links, the server, the page | Automated tests, and one run from a folder to the saved list, all on one computer | |
+| Sending, links, the server, the page | Automated tests, from a folder to the saved list, on one computer and with a stand-in for the iPhone's share sheet | |
 | `lazylocal setup` | Automated tests with a stand-in for Cloudflare's tool | A real Cloudflare account |
-| The page on an iPhone | A test page: 5 songs in one go, right titles and covers, one song tried offline (iPhone 16, iOS 26.3) | The real page |
+| The page on an iPhone | A simpler test page (iPhone 16, iOS 26.3): the share sheet took 5 songs in one go, and songs reached Spotify with the right titles and covers and played offline | The real page |
 
 ## What you need
 
 - A computer with Windows, macOS or Linux.
 - [Git](https://git-scm.com).
-- [Node.js](https://nodejs.org) 22 or newer, and [pnpm](https://pnpm.io/installation) 12. pnpm downloads the Node.js
-  version the project itself runs on (24).
-- [FFmpeg](https://ffmpeg.org/download.html): both `ffmpeg` and `ffprobe` must work in your terminal.
+- [Node.js](https://nodejs.org) 24, or at least 22.13, and [pnpm](https://pnpm.io/installation) 12. pnpm downloads the
+  version of Node.js the project itself runs on (24) if yours is another one.
+- [FFmpeg](https://ffmpeg.org/download.html): both `ffmpeg` and `ffprobe` must work in your terminal. It must be able to
+  make MP3s, which the usual downloads can: `ffmpeg -encoders` then lists `libmp3lame`.
 - A [Cloudflare account](https://dash.cloudflare.com/sign-up), prepared once in its dashboard:
   - Open **Storage & databases > R2 > Overview** and complete the checkout. R2 is where the songs are stored.
     Cloudflare asks for a payment method, also if you stay within the free amount.
@@ -39,18 +40,20 @@ No Cloudflare account yet? [Try it on one computer](#try-the-whole-flow-on-one-c
 
 Lazy Local is free. Cloudflare's free amounts, as of December 2026:
 
-| | Free | In practice |
-|---|---|---|
-| Storage (R2) | 10 GB | About 1,200 songs of 8 MB |
-| Requests to your server (Workers) | 100,000 a day | Opening the page takes a handful, each song one |
-| Reads and writes in storage (R2) | 10 million and 1 million a month | |
-| Downloads | No charge for traffic | |
+| | Free | In practice | Above that |
+|---|---|---|---|
+| Storage (R2) | 10 GB, averaged over the month | About 1,200 songs of 8 MB | Cloudflare bills it |
+| Writes and reads in storage (R2) | 1 million and 10 million a month | Each song and each visit takes a few | Cloudflare bills it |
+| Requests to your server (Workers) | 100,000 a day | Opening the page takes a handful, each song one | Refused until midnight UTC, on the free plan |
+| Downloads | Unlimited | | |
 
-More requests than that are refused until the next day. More **storage** than that is billed by Cloudflare. Current
-numbers: [R2](https://developers.cloudflare.com/r2/pricing/),
+Current numbers: [R2](https://developers.cloudflare.com/r2/pricing/),
 [Workers](https://developers.cloudflare.com/workers/platform/limits/).
 
 ## Set it up
+
+Used Cloudflare before? Check first that you have no bucket called `lazylocal-bucket`: `setup` would use it as it is.
+It does look for a Worker with its name, and stops if there is one that it did not make.
 
 ```sh
 git clone <address of this repository> lazylocal
@@ -65,7 +68,7 @@ server) called `lazylocal` and a storage bucket called `lazylocal-bucket`. It pr
 with the key, in the config file `.lazylocal/config.json` in your home folder.
 
 Keep that file to yourself, and keep a copy of it in a safe place: whoever has the admin key can change what you share,
-and Cloudflare does not show it to you again. To send from another computer too, copy the file there.
+and Cloudflare does not show it to you again.
 
 If `setup` stops, it says what to do. It is safe to run again.
 
@@ -82,16 +85,19 @@ are never changed. The first time, it prints a **share link**. It is shown only 
 example with Messages. Whoever has the link can download the songs.
 
 Added songs to the folder? Run the same command again. It uploads only what is new, and the same link shows the new
-songs. Songs you take out of the folder also leave the page, but never the other person's phone.
+songs. Songs you take out of the folder also leave the page, but not the other person's phone, and their files stay in
+your storage. An empty folder is not sent: to stop sharing everything in it, stop its [links](#links).
+
+Leave the folder where it is. After a move, or on another computer, it counts as a new folder with a new link.
 
 ## On the iPhone
 
 This is what the other person does. The page explains it too.
 
-1. Once: in Spotify, open **Settings and privacy > Apps and devices** and turn on **Local audio files**. In the Files
-   app, check that **On My iPhone** has a folder called **Spotify**. If it does not, open **Your Library > Local
-   Files** in Spotify, or restart the phone.
-2. Tap the link. It has to open in Safari: the page says so if another app opened it.
+1. Open the link in Safari. If another app opens it, copy the link and paste it into Safari.
+2. The first time, the page shows **Get Spotify ready**. In Spotify, open **Settings and privacy > Apps and devices**
+   and turn on **Local audio files**. In the Files app, check that **On My iPhone** has a folder called **Spotify**. If
+   it does not, open **Your Library > Local Files** in Spotify, or restart the phone. Then tap **Continue**.
 3. Wait until the songs are ready, then tap **Save to Spotify**.
 4. Choose **Save to Files**, then **On My iPhone**, then **Spotify**, and tap **Save**. Songs come five at a time, so
    repeat this until the page says that everything is done.
@@ -102,15 +108,15 @@ This is what the other person does. The page explains it too.
 One link per person, so that you can stop one without the others:
 
 ```sh
-pnpm lazylocal link path/to/the/folder --label "Kim"    # another link, with a name for your own list
-pnpm lazylocal link path/to/the/folder --days 30        # one that stops working after 30 days
-pnpm lazylocal links path/to/the/folder                 # list the links, with their ids
-pnpm lazylocal revoke path/to/the/folder lk_1           # stop one
+pnpm lazylocal link path/to/the/folder --label "Second phone"    # another link, with a name for your list
+pnpm lazylocal link path/to/the/folder --days 30                 # one that stops working after 30 days
+pnpm lazylocal links path/to/the/folder                          # list the links, with their ids
+pnpm lazylocal revoke path/to/the/folder lk_1                    # stop one
 ```
 
 A link that was stopped shows a message and no songs. Songs that were already saved stay on the phone.
 
-`pnpm lazylocal --help` lists every command and setting.
+`pnpm lazylocal --help` lists every command and setting. It calls a folder that you share a **pack**.
 
 ## Update
 
@@ -131,8 +137,16 @@ This keeps your key, your songs and your links.
    ```
 
 2. Delete the songs: in Cloudflare's dashboard, open **Storage & databases > R2**, then `lazylocal-bucket` >
-   **Settings**. Empty the bucket, then delete it.
-3. Delete the folder `.lazylocal` in your home folder (the config file, the key and the converted songs) and the
+   **Settings**. Empty the bucket, then delete it. This deletes everything in it, so look first if you had a bucket with
+   that name before.
+3. Not using R2 for anything else? You can cancel it in the dashboard, under your account's billing subscriptions.
+4. Log Wrangler out, unless you use it for other projects:
+
+   ```sh
+   pnpm --filter @lazylocal/worker exec wrangler logout
+   ```
+
+5. Delete the folder `.lazylocal` in your home folder (the config file, the key and the converted songs) and the
    folder you cloned.
 
 Songs on the other person's phone stay there. They can delete them in the Files app.
@@ -149,14 +163,11 @@ pnpm --filter @lazylocal/web build                             # the page
 pnpm lazylocal serve --config ../lazylocal-try/config.json     # the server: leave it running
 ```
 
-`serve` prints its address and the config file it made. Open that file in a text editor and put the address in it as
-`"server"`, next to the `"adminKey"` that is there:
+`serve` prints its address and the config file it made. Open that file in a text editor and replace the `null` after
+`"server"` with the address, in quotes:
 
 ```json
-{
-  "server": "http://127.0.0.1:8787",
-  "adminKey": "…"
-}
+"server": "http://127.0.0.1:8787",
 ```
 
 Then, in a second terminal in the same folder:
@@ -166,8 +177,10 @@ pnpm lazylocal send path/to/a/folder --config ../lazylocal-try/config.json
 ```
 
 It prints a share link. Open it in a browser on this computer. A browser that cannot share files says "Open this link
-in Safari", and that is as far as it goes there. To clean up, stop the server with Ctrl+C and delete the folder
-`lazylocal-try`, beside the folder you cloned.
+in Safari", and that is as far as it goes there. The commands under [Links](#links) work too, with the same `--config`
+at the end.
+
+To clean up, stop the server with Ctrl+C and delete the folder `lazylocal-try`, beside the folder you cloned.
 
 ## Working on it
 

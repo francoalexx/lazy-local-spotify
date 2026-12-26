@@ -432,9 +432,9 @@ insert. The words and the behaviour stayed the same. Built as an experiment and 
 `2026-12-26-glass-look`). It is on the owner's server since the same day. The owner says that it all works on an iPhone,
 and the person who was new to it liked the design.
 
-**Proposed next (2026-12-26), not accepted yet:** a hosted version for listeners, with accounts and browser upload, next
-to this self-hosted one. Design, costs and phases: `docs/hosted-plan.md`. Until the owner accepts it, "Out of scope"
-below stands as it is.
+**Next, the owner's choice (2026-12-26):** a hosted version beside this self-hosted one, where artists upload their own
+songs and listeners keep private libraries. Its design, costs and phases are in `docs/hosted-plan.md`. This file stays
+the design of the self-hosted version, and "Out of scope" below still holds for it.
 
 ## Risks
 

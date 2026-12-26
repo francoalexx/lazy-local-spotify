@@ -1,4 +1,4 @@
-# 2026-12-26-hosted-plan: a plan for a hosted version for listeners
+# 2026-12-26-hosted-plan: a plan for a hosted version with artist uploads and private libraries
 
 **Surface:** docs
 
@@ -6,23 +6,23 @@
 
 ## In scope
 
-- `docs/hosted-plan.md`: the proposed design, costs, limits and phases, with the owner's five answers of 2026-12-26.
+- `docs/hosted-plan.md`: the design, costs, limits and phases, with the owner's answers of 2026-12-26.
 - `docs/briefs/2026-12-26-clean-titles.md`: the brief for the first phase, H0.
-- `docs/plan.md`: one paragraph that points to the proposal.
+- `docs/plan.md`: one paragraph that points to the new plan.
+- `AGENTS.md` (Map) and `CONTEXT.md` (routing): one line each, so that agents find it.
 
 ## Out of scope
 
 - Building any of it.
-- Changing the accepted design: that waits for the owner.
+- Changing the design of the self-hosted version.
 
 ## Done when
 
-- [ ] The owner has accepted the plan, or said what to change
+- [x] The owner accepted the direction: uploaders build the public catalogue, private libraries stay private
+- [x] What is not settled is listed under "Open" in the plan
 - [x] No name, machine path or personal address in the diff
-- [x] `pnpm check` passes
+- [ ] `pnpm check` passes
 - [ ] CI passed on the branch, and the task is on `main`
 
 ## Notes for the hand-off
 
-- Stopped part-way on purpose: the owner reads the proposal before it lands.
-- `ll-scope-reviewer`, cross-provider review and `ll-reflect`: not run yet. They run on the accepted text.

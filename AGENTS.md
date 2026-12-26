@@ -14,6 +14,7 @@ Design, data contracts and phases: `docs/plan.md`. Task routing: `CONTEXT.md`.
 
 ## Map
 - `docs/plan.md`: the design, the data contracts, the phases and what is out of scope.
+- `docs/hosted-plan.md`: the design of the hosted version (accounts, artist pages, private libraries). Not built yet.
 - `packages/contracts/` (`@lazylocal/contracts`): schemas and JSON fixtures shared by the three apps.
 - `apps/cli/` (`@lazylocal/cli`): the sender's `lazylocal` command (scan, probe, transcode, tag, hash, upload, links).
 - `apps/worker/` (`@lazylocal/worker`): the API routes and the storage backends (R2, local folder).

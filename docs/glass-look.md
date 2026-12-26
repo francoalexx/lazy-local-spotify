@@ -65,7 +65,8 @@ and tight. Sizes stay in `rem`, as now, so that the page follows the text size s
 
 Three kinds of surface, and never one glass panel inside another:
 
-- **Bare**, straight on the background: the brand, each screen's title, the status line. `--ink` only.
+- **Bare**, straight on the background: the brand, the pack's title, the status line. `--ink` only. The titles of the
+  message and guide screens are inside their panels.
 - **Glass**, blurred: a panel for the thing to do now. At most three on the screen at once.
 - **Sheet**, never blurred: the song lists. A list can be 100 songs long, and blur costs work for every pixel.
 
@@ -89,15 +90,16 @@ Elements may be wrapped or grouped in `index.html`. Ids, texts, the order things
 
 1. **Contrast is calculated, not guessed.** The accessibility tests cannot judge text over a gradient. A new test,
    `apps/web/test/contrast.test.ts`, reads the values from `style.css` and checks the worst case for all three colours:
-   both pools stacked, through `saturate(1.6)`, with the surface on top. It asks for 4.5:1 for text and 3:1 for the
-   focus ring, the progress bar and the icon circles. Worked out for this plan: every text colour passes on `--glass`
-   down to 0.55 and on `--sheet`, but **on the bare background only `--ink` passes** (muted text falls to 4.0:1 on
-   teal). Violet as text also fails on a `--wash` over glass at 0.55 (4.1:1), so quiet buttons have `--ink` text.
+   both pools stacked, with the surface on top. `saturate(1.6)` counts under glass only, where the filter is: not on
+   the bare background, and not under a sheet. It asks for 4.5:1 for text and 3:1 for the focus ring, the progress bar
+   and the icon circles. Worked out for this plan: every text colour passes on `--glass` down to 0.55 and on `--sheet`,
+   but **on the bare background only `--ink` passes** (muted text falls to 4.0:1 on teal). Violet as text also fails on
+   a `--wash` over glass at 0.55 (4.1:1), so quiet buttons have `--ink` text.
 2. **iPhone Safari does not tell a page that "Reduce Transparency" is on** (caniuse, 2026-12-26). So the glass itself
    has to be readable for everyone. The solid surfaces are for browsers that do tell, for `prefers-contrast: more`
    (Safari has it since 14.1) and for browsers without blur.
-3. **Write the blur's values out, with `-webkit-` as well.** Safari 18 is reported to ignore `-webkit-backdrop-filter`
-   when its value is a custom property (WebKit's bug tracker), and older versions know only that spelling.
+3. **Write the blur twice**, as `-webkit-backdrop-filter` and as `backdrop-filter`: Safari before 18 knows only the
+   first.
 4. **Safari 26 colours its bars from the page**: from the background of `body`, or of a fixed element at the edge of
    the screen. The pools are in a fixed layer, so that layer has the background colour `--base` too. Whether the bars
    look right is something only an iPhone can show.
@@ -116,8 +118,13 @@ Elements may be wrapped or grouped in `index.html`. Ids, texts, the order things
 `pnpm --filter @lazylocal/web look` builds the page and serves it with made-up songs. It lives in `apps/web/preview/`
 and is not part of the built page.
 
-- It serves the files in `dist/`, with the same security policy as the Worker, and answers the API itself. It does not
-  run Vite's dev server, which would offer the source folder to the whole Wi-Fi.
+- It makes a build of its own, in `node_modules/.cache/`, never in `dist/`. The page accepts only links that start with
+  `https://` or an address on the same computer, so a phone's `http://192.168.…` would get "This link is not complete".
+  The preview's Vite config therefore replaces `location.origin`, which only `main.ts` uses, and only for that check:
+  `define: { 'location.origin': JSON.stringify('https://preview.example') }`. Tried for this plan: the build then
+  holds that address. The page's code and the contracts stay as they are, and API requests still go to the preview.
+- It serves that build with the same security policy as the Worker, and answers the API itself. It does not run Vite's
+  dev server, which would offer the source folder to the whole Wi-Fi.
 - It prints two addresses: one for this computer and one for a phone on the same Wi-Fi. Windows may ask once whether to
   allow it.
 - The first page lists every situation, each in the three colours: first visit, next batch, coming back, nothing new,
@@ -125,7 +132,8 @@ and is not part of the built page.
   screens in `view.ts` says what there is.
 - Over plain `http`, Safari offers neither file sharing nor `crypto.subtle`, and the page would only say "Open this link
   in Safari". So the preview puts a small script of its own in front of the page's: it fakes both, asks "saved or
-  cancelled?" in place of the share sheet, and sets `data-hue`. The page's own code does not know about the preview.
+  cancelled?" in place of the share sheet, and sets `data-hue`. It also sets or clears `lazylocal-guide-seen` each time
+  a situation opens, or the guide would show only once for all of them. The page's own code does not know about it.
 - The song names are invented. No real link, token, server or song.
 
 ## Steps

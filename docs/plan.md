@@ -385,7 +385,8 @@ the repo is published, not before the work starts)
      Worker built with the Cloudflare Vite plugin does not.
    - Wrangler covers setup with what `apps/worker/wrangler.jsonc` already has: `wrangler deploy` creates the bucket
      for a binding with no bucket name, and `--secrets-file` sets the admin key on the first deploy. Not tried on a
-     real account: whether the bucket is created without a question when there is no terminal.
+     real account that day: whether the bucket is created without a question when there is no terminal. It is: see
+     "First real run" below.
 
    Why stay, although `cf` is now Cloudflare's default: nothing forces a move, a switch would rework the Worker's
    config and tests, the guard and the ask rules, and `cf` was two weeks past its first stable release. The guard and
@@ -408,9 +409,9 @@ Wrangler was a stand-in, and the page ran in WebKit.
 
 **First real run (2026-12-26).** `lazylocal setup` worked the first time on the owner's Cloudflare account, which
 already had R2 and a `workers.dev` name. Wrangler made the named bucket without a question, with no terminal. The new
-address answered at the first try after setup, and Cloudflare let the CLI's `User-Agent` through. Two people then
-saved two songs each on their own iPhones, from the link to Spotify. Results: `docs/device-tests/page-checklist.md`.
-Most of its edge cases are still open.
+address answered at the first try after setup, and Cloudflare let the CLI's `User-Agent` through. The owner then
+saved a folder of two songs on an iPhone, from the link to Spotify, and says that a second person did it too, with
+their own link. Results: `docs/device-tests/page-checklist.md`. None of its edge cases has a phone result yet.
 
 **Next, the owner's choice:** make the page clearer about the folder. The second person's only complaint was having to
 find the Spotify folder in the save screen. A page cannot choose it (Platform facts, point 1), but the owner saw Files

@@ -43,8 +43,8 @@ Name each task with a slug: `YYYY-MM-DD-short-name` (e.g. `2026-12-28-cli-scan`)
 - Integration done 2026-12-25, brief `2026-12-25-integration`: `lazylocal serve`, the page served by the Worker, the
   CLI's upload and link commands, and the end-to-end test.
 - Phase 4 is built (2026-12-25): `lazylocal setup` (on Wrangler, the owner's call), the README and the edge cases. It
-  ran on a real Cloudflare account and on two iPhones on 2026-12-26: `docs/plan.md` → Phase 4 → First real run. Most
-  edge cases in `docs/device-tests/page-checklist.md` are still to be tried on a phone.
+  ran on a real Cloudflare account and on two iPhones on 2026-12-26: `docs/plan.md` → Phase 4 → First real run. None
+  of the edge cases in `docs/device-tests/page-checklist.md` has a phone result yet.
 - Before the repo is published, the owner settles the author details and the repository name: `docs/plan.md` → "Before
   Phase 4 starts", point 2.
 - Any deploy, Cloudflare login or cloud resource needs the owner's explicit OK in that session.

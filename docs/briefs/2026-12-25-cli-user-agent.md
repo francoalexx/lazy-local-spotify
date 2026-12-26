@@ -12,6 +12,7 @@ Whether that one is refused was not found in the documents and not tried.
 ## In scope
 
 - `User-Agent: lazylocal` on every request in `apps/cli/src/remote.ts`, and a test.
+- Three sentences and three example commands in `README.md`, from the review of the README task's last corrections.
 
 ## Out of scope
 
@@ -19,8 +20,13 @@ Whether that one is refused was not found in the documents and not tried.
 
 ## Done when
 
-- [ ] A test shows the header on each kind of request, and fails without the change.
-- [ ] `pnpm check` passes.
-- [ ] CI passes on the branch, and the change is on `main`.
+- [x] A test shows the header on each kind of request, and fails without the change.
+- [x] `pnpm check` passes.
+- [x] CI passes on the branch, and the change is on `main`.
 
 ## Notes for the hand-off
+
+- **Reviews.** Codex reviewed this change and the last README corrections: 4 small findings, fixed, not reviewed again.
+  `ll-scope-reviewer`: run on the final diff. `ll-contract-guard`: not run, `packages/contracts` is untouched.
+- **Waits for a real deployment:** that Cloudflare lets `lazylocal` through.
+- **ll-reflect:** nothing new.

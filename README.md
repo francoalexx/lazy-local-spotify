@@ -46,7 +46,7 @@ Lazy Local is free. Cloudflare's free amounts, as of December 2026:
 | Storage (R2) | 10 GB, averaged over the month | About 1,200 songs of 8 MB | Cloudflare bills it |
 | Writes and reads in storage (R2) | 1 million and 10 million a month | Each song and each visit takes a few | Cloudflare bills it |
 | Requests to your server (Workers) | 100,000 a day | Opening the page takes a handful, each song one | Refused until midnight UTC, on the free plan |
-| Downloads | Unlimited | | |
+| Download traffic | No charge | | |
 
 Current numbers: [R2](https://developers.cloudflare.com/r2/pricing/),
 [Workers](https://developers.cloudflare.com/workers/platform/limits/).
@@ -93,7 +93,7 @@ Added songs to the folder? Run the same command again. It uploads only what is n
 songs. Songs you take out of the folder also leave the page, but not the other person's phone, and their files stay in
 your storage. An empty folder is not sent: to stop sharing everything in it, stop its [links](#links).
 
-Leave the folder where it is. After a move, or on another computer, it counts as a new folder with a new link.
+Leave the folder where it is: at another path, it counts as a new folder with a new link.
 
 ## On the iPhone
 
@@ -114,14 +114,14 @@ Give each person their own link, so that you can stop one without the others. Th
 your own list:
 
 ```sh
-pnpm lazylocal link path/to/the/folder --label "Second phone"
+pnpm lazylocal link "path/to/the folder" --label "Second phone"
 ```
 
 With `--days 30`, it stops working after 30 days. To list the links with their ids, and to stop one:
 
 ```sh
-pnpm lazylocal links path/to/the/folder
-pnpm lazylocal revoke path/to/the/folder lk_1
+pnpm lazylocal links "path/to/the folder"
+pnpm lazylocal revoke "path/to/the folder" lk_1
 ```
 
 A link that was stopped shows a message and no songs. Songs that were already saved stay on the phone.

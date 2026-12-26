@@ -9,6 +9,7 @@ import {
   blobKey,
   CreateLinkResponseSchema,
   linksKey,
+  type Manifest,
   ManifestSchema,
   manifestKey,
   parseShareLink,
@@ -390,12 +391,16 @@ describe('a server with a problem', () => {
   const hash = '0'.repeat(64);
 
   test('every request says which program it comes from', async () => {
-    const { remote, names, close } = await failing([200, 404, 204, 404, 204]);
+    const { remote, seen, names, close } = await failing([200, 404, 204, 204, 404, 404, 204]);
     await remote.hasBlob(hash);
     await remote.getManifest('pk_00000000');
     await remote.putBlob(hash, import.meta.filename);
+    await remote.putManifest({ packId: 'pk_00000000' } as Manifest);
+    const link = { label: 'x', expiresAt: null };
+    await expect(remote.createLink('pk_00000000', link)).rejects.toThrow('has no pack');
     await expect(remote.listLinks('pk_00000000')).rejects.toThrow('has no pack');
     await remote.revokeLink('pk_00000000', 'lk_1');
+    expect(seen).toHaveLength(7);
     expect([...names]).toEqual(['lazylocal']);
     await close();
   });

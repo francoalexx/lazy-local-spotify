@@ -84,8 +84,10 @@ pnpm lazylocal send "path/to/the folder"
 
 It takes `.mp3`, `.m4a`, `.wav`, `.flac` and `.mp4` files, turns them into tagged MP3s and uploads them. Your own files
 are never changed. Titles and artists come from the files' own tags, or else from a name such as `Artist - Title.wav`.
-Covers come from the file, or else from a `cover.jpg` in the folder. The first time, it prints a **share link**. It is shown only once: send it to the other
-person, for example with Messages. Whoever has the link can download the songs.
+Covers come from the file, or else from a `cover.jpg` in the folder.
+
+The first time, it prints a **share link**. It is shown only once: send it to the other person, for example with
+Messages. Whoever has the link can download the songs.
 
 Added songs to the folder? Run the same command again. It uploads only what is new, and the same link shows the new
 songs. Songs you take out of the folder also leave the page, but not the other person's phone, and their files stay in

@@ -11,6 +11,10 @@ export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
 
 const songs = (count: number): string => (count === 1 ? '1 song' : `${count} songs`);
 
+const sizeOf = (tracks: Track[]): number => tracks.reduce((sum, track) => sum + track.sizeBytes, 0);
+/** Rounded up: never less than the space the songs need, and never 0. */
+const megabytes = (tracks: Track[]): string => `${Math.ceil(sizeOf(tracks) / 1_000_000)} MB`;
+
 // --- Which screen ---
 
 interface Message {
@@ -86,7 +90,7 @@ export function renderPack(delivery: Delivery, onSendAgain: (sha256: string) => 
   setText(byId('status'), statusText(delivery, pending));
 
   const progress = byId<HTMLProgressElement>('progress');
-  progress.max = batch.reduce((sum, song) => sum + song.track.sizeBytes, 0) || 1;
+  progress.max = sizeOf(batch.map((song) => song.track)) || 1;
   progress.value = batch.reduce((sum, song) => sum + song.receivedBytes, 0);
   byId<HTMLButtonElement>('share').disabled = phase !== 'ready' || !batch.some((song) => song.file);
   byId('sending').hidden = isFinished;
@@ -110,22 +114,33 @@ export function renderPack(delivery: Delivery, onSendAgain: (sha256: string) => 
 function statusText(delivery: Delivery, pending: Track[]): string {
   const { batch, phase, shareProblem } = delivery;
   const failed = batch.filter((song) => song.state === 'failed').length;
-  const ready = batch.length - failed;
+  const ready = batch.filter((song) => song.file).map((song) => song.track);
   const later = pending.filter((track) => !delivery.isSkipped(track)).length - batch.length;
   const more = later > 0 ? ` ${later} more after this.` : '';
 
-  if (phase === 'downloading') return `Downloading ${songs(batch.length)}…${more}`;
+  if (phase === 'downloading') {
+    const { downloading } = delivery;
+    return `Downloading ${songs(downloading.length)} (${megabytes(downloading)})…${more}`;
+  }
   if (phase === 'sharing') return 'Waiting for you to save the songs…';
   if (phase === 'finished') {
     if (pending.length > 0) return `${songs(pending.length)} could not be downloaded.`;
     if (delivery.sharedCount === 0) return 'Nothing new. You already have every song.';
     return 'All done. In Spotify, open Your Library, then Local Files.';
   }
-  if (ready === 0) return 'The download did not work. Check that your phone is online.';
-  if (shareProblem === 'cancelled') return 'Not saved yet. Your songs are still here: tap again.';
-  if (shareProblem === 'failed') return 'That did not work. Your songs are still here: tap again.';
+  if (ready.length === 0) return 'The download did not work. Check that your phone is online.';
+  const isRepeated = delivery.sharesWithoutSuccess > 1;
+  if (shareProblem === 'cancelled') {
+    const text = 'Not saved yet. Your songs are still here: tap again.';
+    return isRepeated ? `${text} Does nothing open? Open this link in Safari.` : text;
+  }
+  if (shareProblem === 'failed') {
+    const text =
+      'That did not work. Your songs are still here: tap again. Also check that your iPhone has enough free space.';
+    return isRepeated ? `${text} Still not working? Open this link in Safari.` : text;
+  }
   const missing = failed > 0 ? ` ${songs(failed)} could not be downloaded.` : '';
-  return `${songs(ready)} ready to save.${missing}${more}`;
+  return `${songs(ready.length)} ready to save (${megabytes(ready)}).${missing}${more}`;
 }
 
 // --- Song rows. They are kept and moved, not rebuilt, so that VoiceOver does not lose its place. ---

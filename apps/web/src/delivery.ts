@@ -21,7 +21,14 @@ export class Delivery {
   phase: 'downloading' | 'ready' | 'sharing' | 'finished' = 'downloading';
   manifest: Manifest | null = null;
   batch: Song[] = [];
+  /** The part of the batch that this download is for: a second try leaves out what is ready. */
+  downloading: Track[] = []; // not the songs: those would keep their files in memory
   shareProblem: 'cancelled' | 'failed' | null = null;
+  /**
+   * In a row, over a new download too. Some browsers offer to share files and then refuse every time, and one with
+   * nothing to share to reports the same as a recipient who closed the sheet.
+   */
+  sharesWithoutSuccess = 0;
   /** The share worked, but the server could not be told. */
   recordFailed = false;
   sharedCount = 0;
@@ -38,7 +45,7 @@ export class Delivery {
   /** and from then on last in line, the latest failure at the very end, so that it cannot hold up the others. */
   readonly #lastInLine = new Set<string>();
   #recording: Promise<void> | null = null;
-  /** Ends the downloads once the link is dead. */
+  /** Ends the downloads, and every wait before another try, once the link is dead. */
   readonly #stop = new AbortController();
 
   constructor(api: Api, changed: () => void) {
@@ -80,13 +87,19 @@ export class Delivery {
     this.batch = [];
     this.#changed();
     try {
-      const [manifest, saved] = await Promise.all([this.#api.getManifest(), this.#api.getSaved()]);
+      const { signal } = this.#stop;
+      const [manifest, saved] = await Promise.all([
+        this.#api.getManifest(signal),
+        this.#api.getSaved(signal),
+      ]);
       if (this.#isLinkDead()) return; // found out by recordSaved meanwhile
       this.manifest = manifest;
       // Only ever add: a track whose share worked stays saved, even if the server does not know yet.
       for (const sha256 of Object.keys(saved)) this.#saved.add(sha256);
     } catch (error) {
+      if (this.#isLinkDead()) return; // that screen says more than this error
       this.screen = problemOf(error);
+      this.#stopIfLinkIsDead(this.screen);
       this.#changed();
       return;
     }
@@ -108,10 +121,12 @@ export class Delivery {
     } catch (error) {
       const cancelled = error instanceof DOMException && error.name === 'AbortError';
       this.shareProblem = cancelled ? 'cancelled' : 'failed';
+      this.sharesWithoutSuccess += 1;
       this.phase = 'ready';
       this.#changed();
       return;
     }
+    this.sharesWithoutSuccess = 0;
     for (const { file, track } of this.batch) {
       if (file) {
         this.#saved.add(track.sha256);
@@ -162,7 +177,7 @@ export class Delivery {
       while (!this.isRecorded()) {
         const hashes = [...this.#unrecorded];
         try {
-          await this.#api.postSaved(hashes);
+          await this.#api.postSaved(hashes, this.#stop.signal);
           for (const sha256 of hashes) this.#unrecorded.delete(sha256);
         } catch (error) {
           if (problemOf(error) !== 'not_in_pack' || reloaded) throw error;
@@ -193,6 +208,7 @@ export class Delivery {
     this.phase = 'downloading';
     this.shareProblem = null;
     const queue = this.batch.filter((song) => !song.file);
+    this.downloading = queue.map((song) => song.track);
     const worker = async () => {
       for (let song = queue.shift(); song; song = queue.shift()) {
         await this.#downloadSong(song);
@@ -224,7 +240,7 @@ export class Delivery {
 
   /** The page's own list stays as it is until the next load: a batch may be on its way. */
   async #forgetRemovedTracks(): Promise<void> {
-    const { tracks } = await this.#api.getManifest();
+    const { tracks } = await this.#api.getManifest(this.#stop.signal);
     const inPack = new Set(tracks.map((track) => track.sha256));
     for (const sha256 of this.#unrecorded) {
       if (!inPack.has(sha256)) this.#unrecorded.delete(sha256);

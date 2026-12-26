@@ -1,0 +1,81 @@
+# Page checklist: what only a real iPhone can show
+
+For the real page, after `lazylocal setup` and `lazylocal send`. The tests on the throwaway page are done:
+[`phase0-checklist.md`](phase0-checklist.md). This file becomes public: leave out names, the page's address and
+anything else personal.
+
+Make a folder of at least 11 songs, so three batches, **whose names are not on the phone yet**. If one of them is,
+**Replace** in test 12 would overwrite the person's own file. "Save" means: **Save to Spotify** > **Save to Files** >
+On My iPhone > Spotify > Save. Write what you saw, also when it was what you expected. "Not run" is a good answer.
+
+Every link keeps its own list of what is saved, so a new link offers every song again. Make them on the computer:
+
+```sh
+pnpm lazylocal link <folder> --label "test A"    # prints the link and its id (lk_…)
+pnpm lazylocal revoke <folder> <link id>
+```
+
+Open such a link and leave the songs unsaved, unless a test says to save them.
+
+## Device
+
+| | |
+|---|---|
+| Date | |
+| iPhone model | |
+| iOS version | |
+| Spotify version | |
+| Free storage before the tests | |
+
+## The way it should go
+
+| # | Do this | Expected | What happened |
+|---|---|---|---|
+| 1 | Tap the link in Messages | It opens in Safari, and the guide comes first | |
+| 2 | Compare the guide with the phone: the menu names in Spotify and in Files | The same names | |
+| 3 | Continue, wait for "ready to save", save the first batch | The share sheet opens with 5 songs, and the page goes on with the next | |
+| 4 | Save the other batches, without a break | Safari never reloads the page by itself | |
+| 5 | Look in Files and in Spotify | Every song once, right names, titles and covers; one plays in airplane mode | |
+| 6 | Right after the last Save, go to Spotify. Open the link again | "Nothing new" | |
+| 7 | On the page, go to another website and back | The list is up to date | |
+
+## Edge cases
+
+Tests 8 to 11 use one new link, test A, and so do the last ones. Tests 14 and 15 each end the link they use, so
+make a new one for each.
+
+| # | Case | Do this | Expected | What happened |
+|---|---|---|---|---|
+| 8 | Cancelled share | Link A: tap Save to Spotify and close the sheet, twice | "Not saved yet", and the second time also a line about Safari. The songs are still there to save | |
+| 9 | Interrupted download | Link A, reloaded: turn on airplane mode, with Wi-Fi off, during a download. Wait for the message (up to two minutes), turn it off, tap "Try the download again" | It goes on, and the songs that were ready are kept | |
+| 10 | Interrupted download | Link A, reloaded: lock the screen for a minute during a download | It recovers by itself or with the button | |
+| 11 | Interrupted download | Link A, reloaded: go to another app for a minute during a download | The same | |
+| 12 | Same name | The first link: under "Already saved", tap Send again for one song **of this test** and save it | Note word for word what iOS asks. After Replace, the song is there once and plays | |
+| 13 | Low storage | Only if the phone is nearly full anyway: with a new link, save a batch that is bigger than the free space | Note what iOS says, whether the page goes on or says that it failed, and what is in the folder | |
+| 14 | Revoked link | Revoke a new link, then open it | "This link was turned off" | |
+| 15 | Revoked link | Open a new link and revoke it while the first songs of a batch download | The same screen, as soon as the page asks for the next song. Songs that had started may still finish | |
+| 16 | Expired link | `pnpm lazylocal link <folder> --days 1`; open it after more than a day | "This link has expired" | |
+| 17 | In-app browser | Open the link inside a chat or mail app that has its own browser | "Open this link in Safari", and copying and pasting the link as it says works; or the page works right there. If neither, note which app and what a tap on Save does | |
+
+If 13 goes on although songs are missing, that is the most useful result here: the page would then record songs that
+are not on the phone.
+
+## Reading it
+
+| # | Do this | Expected | What happened |
+|---|---|---|---|
+| 18 | Link A: turn on VoiceOver and save one batch | Every step is read out, and the focus does not get lost | |
+| 19 | Link A: set the largest text size | Everything can be read, nothing is cut off | |
+| 20 | Link A: switch between light and dark | Both can be read | |
+| 21 | If there is one: open the link on iOS 14 or older | After about 4 seconds, a text says to update the iPhone | |
+
+## Afterwards
+
+Revoke the test links. From the Spotify folder, delete only the test songs.
+
+## Result
+
+| | |
+|---|---|
+| Worked from the link to Spotify without help? | |
+| Changes needed | |

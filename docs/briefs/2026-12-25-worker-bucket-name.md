@@ -15,7 +15,8 @@ deployment of this Worker yet.
   makes it before it uploads the Worker, and later finds it only through the uploaded Worker's settings.
 - So if the first upload fails after the bucket was made, the next deploy tries to create the same bucket and stops
   with "already exists". The same happens after the Worker is deleted and set up again.
-- A binding with a name is looked up by that name first, and created only when it is not there.
+- A binding with a name is matched with the Worker's settings, then looked up by that name, and the bucket is created
+  only when it is not there.
 - Neither case asks a question: the hidden option `--experimental-auto-create` is on by default.
 
 ## In scope
@@ -29,12 +30,17 @@ deployment of this Worker yet.
 
 ## Done when
 
-- [ ] The binding names its bucket, and the Worker's tests still pass, with the real config file.
-- [ ] `pnpm check` passes.
-- [ ] CI passes on the branch, and the change is on `main`.
+- [x] The binding names its bucket, and the Worker's tests still pass, with the real config file.
+- [x] `pnpm check` passes.
+- [x] CI passes on the branch, and the change is on `main`.
 
 ## Notes for the hand-off
 
-- Known limit: if the account already has a bucket called `lazylocal-bucket` for something else, it is used. Its
-  objects are not touched: Lazy Local only writes under `blobs/` and `packs/`.
+- Known limit: if the account already has a bucket called `lazylocal-bucket` for something else, it is used. Lazy Local
+  writes only under `blobs/` and `packs/`, and would overwrite an object there with the same key.
 - Not tried on a real account.
+- Reviews. `ll-scope-reviewer`: nothing to fix; it noted that the plan still speaks of a binding with no bucket name,
+  which the README task updates. Cross-provider review by Codex: the change is right; two sentences of this brief were
+  not exact, both corrected. The corrections were not reviewed again.
+- `ll-contract-guard`: not run, `packages/contracts` is untouched.
+- `ll-reflect`: nothing to report for this task.

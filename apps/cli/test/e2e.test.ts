@@ -60,7 +60,7 @@ test('from a folder to the saved ledger', async () => {
   await page.goto(link);
   await page.getByRole('button', { name: 'Continue' }).tap();
   await page.getByRole('heading', { level: 1, name: first.manifest.title }).waitFor();
-  await text('2 songs ready to save.');
+  await text('2 songs ready to save (1 MB).');
   await save();
   await text(/^All done/);
   expect(await shared()).toEqual(filesOf(first.manifest.tracks));
@@ -72,7 +72,7 @@ test('from a folder to the saved ledger', async () => {
   const second = await run();
   expect(second.links).toEqual({ count: 1 });
   await page.reload();
-  await text('1 song ready to save.');
+  await text('1 song ready to save (1 MB).');
   await save();
   await text(/^All done/);
   const added = second.manifest.tracks.filter((track) => track.title === 'Three');

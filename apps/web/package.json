@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
+    "look": "node preview/look.ts",
     "test": "vite build && playwright test"
   },
   "dependencies": {

@@ -45,6 +45,8 @@ link?"). No token, request, contract, Worker or CLI change, and the page's secur
 - The first CI run failed: its font is wider than the one on the computer the page was built on, so "Spotify" broke in
   two at 53 px and the button was partly off a 547 px screen. Fixed in `style.css`, not in the tests, since an iPhone's
   font differs from both. Repeated on Windows with Verdana in the built page: the same two failures before, none after.
+  Codex reviewed this fix too: the layout is fine; it asked for a correction in `docs/known-issues.md`, made. That
+  correction and this note were not reviewed again.
 - `ll-reflect`: one proposal, applied with the owner's OK (`docs/known-issues.md`, the accessibility tests).
 - Not seen on a real iPhone yet: how much the share sheet covers, and VoiceOver. Tests 18 to 27 of
   `docs/device-tests/page-checklist.md`.

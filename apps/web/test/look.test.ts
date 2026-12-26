@@ -149,6 +149,12 @@ test('glass: blurred panels over a dark page, and solid ones on request', async 
   await expect(page.locator('.glass .glass, .glass .sheet, .sheet .glass')).toHaveCount(0);
 
   await page.emulateMedia({ contrast: 'more' });
+  const light = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    return ['--pool', '--band', '--band-cool'].map((name) => style.getPropertyValue(name).trim());
+  });
+  // The build writes `transparent` in a shorter way.
+  for (const value of light) expect(value).toMatch(/^(0%|transparent|#0000)$/);
   expect(await surface('#sending')).toEqual({
     isBlurred: false,
     backgroundColor: 'rgb(18, 19, 25)',

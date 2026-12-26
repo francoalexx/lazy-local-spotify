@@ -64,7 +64,9 @@ async function readBuild(): Promise<Map<string, Buffer>> {
 }
 
 function linkTo({ packId, isFirstVisit, fails }: Situation): string {
-  const query = `${isFirstVisit ? 'first' : ''}${fails === 'sharing' ? 'cannot-share' : ''}`;
+  const query = [isFirstVisit && 'first', fails === 'sharing' && 'cannot-share']
+    .filter(Boolean)
+    .join('&');
   const token = fails === 'half a link' ? '' : TOKEN;
   return `/p/${packId}?${query}#t=${token}`;
 }

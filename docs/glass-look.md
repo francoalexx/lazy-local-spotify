@@ -128,12 +128,12 @@ and is not part of the built page.
   dev server, which would offer the source folder to the whole Wi-Fi.
 - It prints two addresses: one for this computer and one for a phone on the same Wi-Fi. Windows may ask once whether to
   allow it.
-- The first page lists every situation, each in the three colours: first visit, next batch, coming back, nothing new,
+- The first page lists every situation: first visit, next batch, coming back, nothing new,
   a long list, a download that failed, saved but not recorded, no connection, a link that was turned off. The list of
   screens in `view.ts` says what there is.
 - Over plain `http`, Safari offers neither file sharing nor `crypto.subtle`, and the page would only say "Open this link
   in Safari". So the preview puts a small script of its own in front of the page's: it fakes both, asks "saved or
-  cancelled?" in place of the share sheet, and sets `data-hue`. It also sets or clears `lazylocal-guide-seen` each time
+  cancelled?" in place of the share sheet. It also sets or clears `lazylocal-guide-seen` each time
   a situation opens, or the guide would show only once for all of them. The page's own code does not know about it.
 - The song names are invented. No real link, token, server or song.
 

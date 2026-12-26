@@ -89,7 +89,7 @@ Entry format (an example with placeholders, not a real issue):
   → 2026-12-26-glass-look (WebKit 27.2 next to Edge 159).
 - **A test that reads the main button's colour passes here and fails on CI.** → The button is grey until the songs are
   ready, and CI is slower: the test read the grey. → Wait until the button is enabled before reading how it looks.
-  → 2026-12-26-glass-look (the first CI run on the branch); `apps/web/test/look.test.ts` → the test "glass: …".
+  → 2026-12-26-glass-look (the first CI run on the branch); that test no longer reads the button.
 
 ## Agent tooling
 

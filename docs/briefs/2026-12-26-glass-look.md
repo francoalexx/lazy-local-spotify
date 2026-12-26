@@ -39,10 +39,12 @@ The design, its values and the steps: `docs/glass-look.md`. This brief is its st
 ## Notes for the hand-off
 
 - After looking, the owner chose teal, and northern lights in place of the rings behind the panels. The other colours
-  are out again, so "in violet, orange and teal" above was true for the first round only.
+  are out again, so every mention of three colours and of `data-hue` above was true for the first round only.
 - Reviews: `ll-scope-reviewer` clean. Cross-provider review by Codex: seven findings, no change in behaviour among them,
   all fixed but one part. The preview does not refuse other methods and has no policy on its own list page: it holds
   only made-up data.
+- Second round (teal, the northern lights): `ll-scope-reviewer` had four small findings in docs and the preview, Codex
+  had three in tests and docs. All fixed.
 - Values that differ from the plan: `docs/glass-look.md` → What turned out different.
 - The pictures come from Edge, because WebKit on Windows does not draw the blur (`docs/known-issues.md`).
 - Not seen on an iPhone yet: `docs/glass-look.md` → What only an iPhone can show.

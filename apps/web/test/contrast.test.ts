@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 // The accessibility tests cannot judge text over a gradient, so the glass is worked out here from the values in
-// style.css. The worst case is the brightest point behind a surface: both pools stacked, with the brightest band
-// over them. Blur only averages what is behind it, so it never makes that point brighter. "Not drawn" is a
+// style.css. The worst case is the brightest point behind a surface: both pools stacked, with the brightest
+// part of a band over them. Blur only averages what is behind it, so it never makes that point brighter. "Not drawn" is a
 // browser that says it can blur and then does not.
 
 type Rgb = [number, number, number];
@@ -62,54 +62,54 @@ const SHAPE = 3; // the focus ring, the progress bar, icon circles, the edge of 
 const root = tokensOf(':root');
 const SATURATION = Number(/backdrop-filter: blur\(30px\) saturate\(([\d.]+)\)/.exec(css)?.[1]);
 
-for (const look of ['glass', 'not drawn', 'solid'] as const) {
-  test(`contrast, ${look}`, () => {
-    const token = (name: string): string => {
-      const value = root.get(`--${name}`);
-      if (value === undefined) throw new Error(`style.css has no --${name}`);
-      return value;
-    };
-    const color = (name: string) => parse(token(name));
-    const solid = (name: string) => color(name).slice(0, 3) as Rgb;
+// The bands lie apart, so only one of them counts at a time.
+for (const band of ['band', 'band-cool']) {
+  for (const look of ['glass', 'not drawn', 'solid'] as const) {
+    test(`contrast, ${band}, ${look}`, () => {
+      const token = (name: string): string => {
+        const value = root.get(`--${name}`);
+        if (value === undefined) throw new Error(`style.css has no --${name}`);
+        return value;
+      };
+      const color = (name: string) => parse(token(name));
+      const solid = (name: string) => color(name).slice(0, 3) as Rgb;
 
-    // Solid surfaces lie over the pools too, in a browser without blur.
-    const [r, g, b] = color('blob');
-    const pool: Rgba = [r, g, b, Number.parseFloat(token('pool')) / 100];
-    const light = over(over(solid('base'), pool), pool);
-    // The bands lie apart, so only one of them counts: the brighter one.
-    const [bare] = ['band', 'band-cool']
-      .map((name) => over(light, color(name)))
-      .sort((one, other) => luminance(other) - luminance(one)) as [Rgb];
-    const blurred = saturate(bare, SATURATION);
-    const glass = {
-      glass: over(blurred, color('glass')),
-      'not drawn': over(bare, color('glass')),
-      solid: solid('solid-glass'),
-    }[look];
-    const sheet = look === 'solid' ? solid('solid-sheet') : over(bare, color('sheet'));
+      // Solid surfaces lie over the pools too, in a browser without blur.
+      const [r, g, b] = color('blob');
+      const pool: Rgba = [r, g, b, Number.parseFloat(token('pool')) / 100];
+      const light = over(over(solid('base'), pool), pool);
+      const bare = over(light, color(band));
+      const blurred = saturate(bare, SATURATION);
+      const glass = {
+        glass: over(blurred, color('glass')),
+        'not drawn': over(bare, color('glass')),
+        solid: solid('solid-glass'),
+      }[look];
+      const sheet = look === 'solid' ? solid('solid-sheet') : over(bare, color('sheet'));
 
-    const pairs: [text: string, on: string, behind: Rgb, least: number][] = [
-      ['ink', 'the background', bare, TEXT],
-      ['accent', 'the background', bare, SHAPE],
-      ['ink', 'glass', glass, TEXT],
-      ['ink-muted', 'glass', glass, TEXT],
-      ['ink-faint', 'glass', glass, TEXT],
-      ['accent', 'glass', glass, TEXT],
-      ['warn', 'glass', glass, SHAPE],
-      ['accent', 'the empty progress bar', over(glass, color('track')), SHAPE],
-      ['ink', 'a button on glass', over(glass, color('wash')), TEXT],
-      ['ink-muted', 'a disabled button', over(glass, color('wash')), TEXT],
-      ['ink', 'a sheet', sheet, TEXT],
-      ['ink-muted', 'a sheet', sheet, TEXT],
-      ['ink-faint', 'a sheet', sheet, TEXT],
-      ['accent', 'a sheet', sheet, SHAPE],
-      ['ink', 'a button on a sheet', over(sheet, color('wash')), TEXT],
-      ['on-accent', 'the accent', solid('accent'), TEXT],
-    ];
-    for (const [text, on, behind, least] of pairs) {
-      const ratio = contrast(solid(text), behind);
-      if (process.env.SHOW) console.log(look, text, on, ratio.toFixed(2));
-      expect.soft(ratio, `--${text} on ${on}`).toBeGreaterThanOrEqual(least);
-    }
-  });
+      const pairs: [text: string, on: string, behind: Rgb, least: number][] = [
+        ['ink', 'the background', bare, TEXT],
+        ['accent', 'the background', bare, SHAPE],
+        ['ink', 'glass', glass, TEXT],
+        ['ink-muted', 'glass', glass, TEXT],
+        ['ink-faint', 'glass', glass, TEXT],
+        ['accent', 'glass', glass, TEXT],
+        ['warn', 'glass', glass, SHAPE],
+        ['accent', 'the empty progress bar', over(glass, color('track')), SHAPE],
+        ['ink', 'a button on glass', over(glass, color('wash')), TEXT],
+        ['ink-muted', 'a disabled button', over(glass, color('wash')), TEXT],
+        ['ink', 'a sheet', sheet, TEXT],
+        ['ink-muted', 'a sheet', sheet, TEXT],
+        ['ink-faint', 'a sheet', sheet, TEXT],
+        ['accent', 'a sheet', sheet, SHAPE],
+        ['ink', 'a button on a sheet', over(sheet, color('wash')), TEXT],
+        ['on-accent', 'the accent', solid('accent'), TEXT],
+      ];
+      for (const [text, on, behind, least] of pairs) {
+        const ratio = contrast(solid(text), behind);
+        if (process.env.SHOW) console.log(band, look, text, on, ratio.toFixed(2));
+        expect.soft(ratio, `--${text} on ${on}`).toBeGreaterThanOrEqual(least);
+      }
+    });
+  }
 }

@@ -404,8 +404,17 @@ the repo is published, not before the work starts)
    publishing.
 
 **Result (2026-12-25).** `lazylocal setup`, the README and the edge cases are built, tested without an account:
-Wrangler was a stand-in, and the page ran in WebKit. Still open: a first real deployment, and the checks on an iPhone
-in `docs/device-tests/page-checklist.md`.
+Wrangler was a stand-in, and the page ran in WebKit.
+
+**First real run (2026-12-26).** `lazylocal setup` worked the first time on the owner's Cloudflare account, which
+already had R2 and a `workers.dev` name. Wrangler made the named bucket without a question, with no terminal. The new
+address answered at the first try after setup, and Cloudflare let the CLI's `User-Agent` through. Two people then
+saved two songs each on their own iPhones, from the link to Spotify. Results: `docs/device-tests/page-checklist.md`.
+Most of its edge cases are still open.
+
+**Next, the owner's choice:** make the page clearer about the folder. The second person's only complaint was having to
+find the Spotify folder in the save screen. A page cannot choose it (Platform facts, point 1), but the owner saw Files
+reopen at the Spotify folder at the next save. An Apple Shortcut was not chosen, and a native app stays out of scope.
 
 ## Risks
 
@@ -431,10 +440,11 @@ in `docs/device-tests/page-checklist.md`.
 ## Not verified yet
 
 - How many files, or how many megabytes, the iPhone share sheet accepts in one go beyond 5 files and 42 MB.
-- Which folder Files reopens at. Phase 0: it reopened by itself, but the folder and a Safari restart were not noted.
+- How long Files keeps reopening at the Spotify folder. Seen once, on iOS 26.3 (2026-12-26). Not noted: whether that was
+  also after closing Safari. Not tried: a day later, or after saving something else to another folder.
 - Whether Spotify scans subfolders (assume it does not; save flat).
-- `lazylocal setup` on a real account: whether Wrangler makes the bucket without a question, the error texts and codes
-  that setup looks for, and how soon a new `workers.dev` address answers.
+- `lazylocal setup` on a real account, when something is wrong: the error texts and codes it looks for. Only the one for
+  "there is no such Worker" (10007) was seen. Also not seen: an account without R2 or without a `workers.dev` name.
 
 ## Out of scope
 

@@ -56,6 +56,7 @@ chose "Use their computer": the friend opens the link there, downloads all songs
   - A switch to the other computer's steps, for a browser that hides which computer it is on.
 - Tried in Edge on Windows against `lazylocal serve`, with the page's real security policy: the ZIP came down, Python's
   `zipfile` and Windows Explorer opened it, and the Japanese and accented names and tags were right.
-- Not tried: Apple Music itself, a real Mac, Safari, Firefox, an iPhone. Tests 33 to 39 of
+- Not tried: Apple Music itself, a real Mac, Safari, Firefox, an iPhone. Tests 34 to 39 of
   `docs/device-tests/page-checklist.md`.
-- `ll-reflect`: two proposals for `docs/known-issues.md`, not applied: the owner has not answered them yet.
+- `ll-reflect`: two proposals for `docs/known-issues.md`, applied with the owner's OK after the landing. In the same
+  change, the owner's answer to test 33: an iPhone does not offer Music for an MP3, so the computer is needed.

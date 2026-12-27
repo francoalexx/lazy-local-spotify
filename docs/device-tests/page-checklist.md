@@ -121,7 +121,7 @@ note which one, and whether they have an Apple Music subscription.
 
 | # | Do this | Expected | What happened |
 |---|---|---|---|
-| 33 | On an iPhone with the Music app: save an MP3 to Files, touch and hold it, tap Share, and look at all apps and actions | No Music there. If there is: note its exact name, and whether the song then plays in Music | |
+| 33 | On an iPhone with the Music app: save an MP3 to Files, touch and hold it, tap Share, and look at all apps and actions | No Music there. If there is: note its exact name, and whether the song then plays in Music | 2026-12-27: no Music there; the phone and its versions were not noted |
 | 34 | Open the link on the computer and click Download the songs | One ZIP file with every song. On a Mac with Safari, note whether it is unpacked already | |
 | 35 | Follow steps 1 and 2 of the page | The menu names match, and the songs are in the library with the right titles, artists and covers | |
 | 36 | With a subscription: step 3 | The songs appear on the iPhone. Note how long it took, and the way to Sync Library in the iPhone's settings | |

@@ -38,8 +38,8 @@ account. Nothing about one sender, one recipient or one domain is hard-coded.
 8. Apple documents adding your own files to Apple Music only on a Mac and on a Windows PC. From there they reach the
    iPhone with Sync Library (an Apple Music or iTunes Match subscription), or by syncing the phone with the computer.
    Nothing like the Spotify folder was found on the iPhone. One website says that the share sheet has "Copy to
-   Music", without proof; two others say that there is no such way. Checked 2026-12-27 against Apple's guides, not on
-   an iPhone.
+   Music", without proof; two others say that there is no such way. Checked 2026-12-27 against Apple's guides, and by
+   the owner on an iPhone: the share sheet of an MP3 in Files does not offer Music.
 
 ## Decisions
 
@@ -485,8 +485,7 @@ the design of the self-hosted version, and "Out of scope" below still holds for 
   Drive is what other people report, not something seen here.
 - Everything after the ZIP file: Apple Music on Windows and on a Mac, both ways to the iPhone, and how the titles and
   covers look there. The menu names on the page come from Apple's guides, read on 2026-12-27. Apple's own pages differ
-  on one: Settings > Apps > Music on the iPhone, or Settings > Music. Tests 33 to 39 of the page checklist.
-- Whether an iPhone's share sheet offers Music for an MP3 (test 33). If it does, the computer is not needed.
+  on one: Settings > Apps > Music on the iPhone, or Settings > Music. Tests 34 to 39 of the page checklist.
 - Whether Spotify scans subfolders (assume it does not; save flat).
 - `lazylocal setup` on a real account, when something is wrong: the error texts and codes it looks for. Only the one for
   "there is no such Worker" (10007) was seen. Also not seen: an account without R2 or without a `workers.dev` name.

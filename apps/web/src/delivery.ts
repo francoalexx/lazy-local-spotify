@@ -1,8 +1,10 @@
 import type { Manifest, Track } from '@lazylocal/contracts';
 import { type Api, type Problem, problemOf } from './api.ts';
-import type { HandOver } from './hand-over.ts';
+import type { Give, HandOver } from './hand-over.ts';
 
 const PARALLEL_DOWNLOADS = 3;
+/** Browsers refuse a `keepalive` request of more than 64 KiB, and a hash takes 67 bytes. */
+const HASHES_PER_POST = 500;
 const LINK_PROBLEMS: Problem[] = ['invalid_token', 'link_revoked', 'link_expired'];
 
 /** One track of the current batch. It has a file once that is downloaded and checked. */
@@ -48,6 +50,8 @@ export class Delivery {
   /** and from then on last in line, the latest failure at the very end, so that it cannot hold up the others. */
   readonly #lastInLine = new Set<string>();
   #recording: Promise<void> | null = null;
+  /** For the files of this batch. `null` while there is nothing to give. */
+  #give: Give | null = null;
   /** Ends the downloads, and every wait before another try, once the link is dead. */
   readonly #stop = new AbortController();
 
@@ -117,13 +121,12 @@ export class Delivery {
     await this.#nextBatch();
   }
 
-  /** The tap. Handing over comes before any `await`: iOS refuses the share sheet otherwise. */
+  /** The tap. Giving comes before any `await`: iOS refuses the share sheet otherwise. */
   async share(): Promise<void> {
-    if (this.phase !== 'ready') return;
+    if (this.phase !== 'ready' || !this.#give) return;
     this.shareProblem = null;
     try {
-      const files = this.batch.flatMap((song) => song.file ?? []);
-      const shared = this.#handOver.give(files, this.manifest?.title ?? '');
+      const shared = this.#give();
       this.phase = 'sharing';
       this.shareCount += 1;
       this.#changed();
@@ -185,7 +188,7 @@ export class Delivery {
     try {
       // Also picks up tracks that are shared meanwhile.
       while (!this.isRecorded()) {
-        const hashes = [...this.#unrecorded];
+        const hashes = [...this.#unrecorded].slice(0, HASHES_PER_POST);
         try {
           await this.#api.postSaved(hashes, this.#stop.signal);
           for (const sha256 of hashes) this.#unrecorded.delete(sha256);
@@ -217,6 +220,7 @@ export class Delivery {
   async #download(): Promise<void> {
     this.phase = 'downloading';
     this.shareProblem = null;
+    this.#give = null;
     const queue = this.batch.filter((song) => !song.file);
     this.downloading = queue.map((song) => song.track);
     const worker = async () => {
@@ -227,8 +231,18 @@ export class Delivery {
     };
     await Promise.all(Array.from({ length: PARALLEL_DOWNLOADS }, worker));
     if (this.#isLinkDead()) return;
+    await this.#prepare();
+    if (this.#isLinkDead()) return;
     this.phase = 'ready';
     this.#changed();
+  }
+
+  async #prepare(): Promise<void> {
+    const files = this.batch.flatMap((song) => song.file ?? []);
+    if (files.length === 0) return;
+    const prepare = () => this.#handOver.prepare(files, this.manifest?.title ?? '');
+    // If it fails, for want of memory, each tap tries again and says so.
+    this.#give = await prepare().catch(() => async () => (await prepare())());
   }
 
   async #downloadSong(song: Song): Promise<void> {
@@ -266,6 +280,7 @@ export class Delivery {
     if (!LINK_PROBLEMS.includes(problem)) return;
     this.screen = problem;
     this.batch = []; // lets go of the files
+    this.#give = null;
     this.#stop.abort();
   }
 

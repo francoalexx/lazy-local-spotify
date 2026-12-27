@@ -19,7 +19,7 @@ New, and tried by few people. What has been tested, and what has not:
 |---|---|---|
 | Sending, links, the server, the page | Automated tests, from a folder to the saved list, on one computer and with a stand-in for the iPhone's share sheet | |
 | `lazylocal setup` | Automated tests with a stand-in for Cloudflare's tool. One real Cloudflare account, which already had R2 and a `workers.dev` name | An account without them, and what `setup` says when Cloudflare refuses something |
-| The page on a computer, for Apple Music | Automated tests, and one real download in Edge on Windows, which Windows could unpack | Everything after that: adding the songs to Apple Music and getting them on an iPhone. A real Mac |
+| The page on a computer, for Apple Music | Automated tests, and one real download in Edge on Windows, which Windows could unpack, names in other scripts included | Everything after that: adding the songs to Apple Music and getting them on an iPhone. A real Mac. Whether an iPhone can do it without a computer after all: Apple's guides name no way |
 | The page on an iPhone | A simpler test page (iPhone 16, iOS 26.3): the share sheet took 5 songs in one go, once. Spotify showed the right titles and covers, and one song was played offline. The first songs had to be imported by hand. Then the real page, by two people with a folder of two songs: it worked from the link to Spotify. Then six songs in two batches, by one of them. Then three songs with the look the page has now, by the same one and by someone new to it, who followed the page with no problem | Many batches in a row, and the edge cases, such as an interrupted download or a full phone |
 
 ## What you need
@@ -118,18 +118,20 @@ This is what the other person does. The page explains it too.
 
 ## With Apple Music
 
-Apple Music takes your own files on a computer, not on the iPhone. You send the songs in the same way, with the same
-link. The other person opens that link on a Mac or a Windows PC, and the page shows them these steps:
+Apple's guides add your own files to Apple Music on a computer, and name no way on the iPhone itself. You send the
+songs in the same way, with the same link. The other person opens that link on a Mac or a Windows PC, and the page
+shows them these steps:
 
 1. Click **Download the songs**. All new songs come in one ZIP file (above 1 GB, in more than one).
-2. Unpack it, and keep the folder: Apple Music normally plays the songs from there.
+2. Unpack it, and keep the folder: depending on its settings, Apple Music plays the songs from there.
 3. Add the folder to Apple Music. On Windows: the **Sidebar Actions** button **> Library > Add Folder to Library**. On
    a Mac: **File > Import** or **File > Add To Library**.
 4. Get the songs on the iPhone:
    - With an Apple Music or iTunes Match subscription: turn on **Sync Library** in Apple Music on the computer and in
      the iPhone's settings for Music, with the same Apple Account.
    - Without one: leave Sync Library off, connect the iPhone with a cable, and sync music with the **Apple Devices** app
-     (Windows) or the **Finder** (Mac).
+     (Windows) or the **Finder** (Mac). If it asks to erase and sync, stop there to keep the music that is on the
+     iPhone now: it would be replaced.
 
 When you add songs later, the same link offers only the new ones. The page counts a song as saved once the browser got
 the file. Lost it? Open **Already saved** and click **Download all again**. Give someone who uses both Spotify and Apple

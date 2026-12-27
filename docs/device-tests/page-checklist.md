@@ -125,7 +125,7 @@ note which one, and whether they have an Apple Music subscription.
 | 34 | Open the link on the computer and click Download the songs | One ZIP file with every song. On a Mac with Safari, note whether it is unpacked already | |
 | 35 | Follow steps 1 and 2 of the page | The menu names match, and the songs are in the library with the right titles, artists and covers | |
 | 36 | With a subscription: step 3 | The songs appear on the iPhone. Note how long it took, and the way to Sync Library in the iPhone's settings | |
-| 37 | Without one: step 3, with a cable | The songs appear on the iPhone. Note whether other music on it stayed | |
+| 37 | Without one: step 3, with a cable | The songs appear on the iPhone. Stop if it asks to erase and sync. Note whether other music on it stayed | |
 | 38 | Turn on airplane mode and play one song in Music | It plays. With Sync Library, it may have to be downloaded in Music first | |
 | 39 | Send a folder with one more song and open the link on the computer again | Only the new song is offered | |
 

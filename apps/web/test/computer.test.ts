@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { crc32 } from 'node:zlib';
 import AxeBuilder from '@axe-core/playwright';
+import linkRevoked from '@lazylocal/contracts/fixtures/error.valid-link-revoked.json' with {
+  type: 'json',
+};
 import type { Page } from '@playwright/test';
 import { type Answer, bytesOf, expect, PACK_URL, sharesOf, test } from './stub.ts';
 
@@ -172,19 +175,85 @@ test.describe('on a computer', () => {
     await expect(status(page)).toHaveText('2 songs ready to download (800 MB). 3 more after this.');
     expect((await downloadZip(page)).files).toHaveLength(2);
     await expect(status(page)).toHaveText('2 songs ready to download (800 MB). 1 more after this.');
+    expect((await downloadZip(page)).files).toHaveLength(2);
+    await expect(status(page)).toHaveText('1 song ready to download (400 MB).');
+    expect((await downloadZip(page)).files.map((file) => file.bytes)).toEqual([bytesOf(5)]);
+    await expect(status(page)).toHaveText(/^All done/);
+    await expect
+      .poll(() => server.posts.flat())
+      .toEqual([1, 2, 3, 4, 5].map((n) => server.hash(n)));
+  });
+
+  test('a very long list is recorded in parts that a browser sends', async ({ page, server }) => {
+    server.setSongs(503);
+    // Without the stub's wait for each song.
+    const songs = new Map(
+      server.manifest.tracks.map(({ sha256 }, i) => [
+        `tracks/${sha256}`,
+        bytesOf(i + 1).toString(),
+      ]),
+    );
+    server.intercept = (_, path) => {
+      const body = songs.get(path);
+      return body ? { status: 200, body } : undefined;
+    };
+    await page.goto(PACK_URL);
+    await expect(save(page)).toBeEnabled({ timeout: 20_000 });
+    expect((await downloadZip(page)).files).toHaveLength(503);
+    await expect.poll(() => server.posts.map((hashes) => hashes.length)).toEqual([500, 3]);
+    await expect(page.getByRole('alert')).toBeHidden();
+  });
+
+  test('the download starts inside the click, with nothing left to do first', async ({
+    page,
+    server,
+  }) => {
+    server.setSongs(3);
+    await page.addInitScript(() => {
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        // The share stub knows whether a real click's handler is still running.
+        void navigator.share({ files: [] });
+        click.call(this);
+      };
+    });
+    await page.goto(PACK_URL);
+    await expect(save(page)).toBeEnabled();
+    await downloadZip(page);
+    expect(await sharesOf(page)).toEqual([{ isInsideTap: true, files: [] }]);
+  });
+
+  test('Download all again, while a new song is ready, comes right after it', async ({
+    page,
+    server,
+  }) => {
+    server.saved = { [server.hash(1)]: '2026-12-26T02:11:09Z' };
+    await page.goto(PACK_URL);
+    await expect(status(page)).toHaveText('1 song ready to download (1 MB).');
+    await page.getByText('Already saved (1)').click();
+    await button(page, 'Download all again').click();
+    await expect(status(page)).toHaveText('1 song ready to download (1 MB). 1 more after this.');
+    expect((await downloadZip(page)).files.map((file) => file.bytes)).toEqual([bytesOf(2)]);
+    await expect(status(page)).toHaveText('1 song ready to download (1 MB).');
+    expect((await downloadZip(page)).files.map((file) => file.bytes)).toEqual([bytesOf(1)]);
+    await expect(status(page)).toHaveText(/^All done/);
   });
 
   test('a title that is no file name, and no memory for the ZIP', async ({ page, server }) => {
     server.manifest = { ...server.manifest, title: ' AC/DC: "Live"... ' };
-    await page.goto(PACK_URL);
-    await expect(save(page)).toBeEnabled();
-    await page.evaluate(() => {
+    await page.addInitScript(() => {
       const make = URL.createObjectURL;
-      URL.createObjectURL = () => {
-        URL.createObjectURL = make;
-        throw new Error('No memory');
+      let failures = 2; // when it is prepared, and at the first click
+      URL.createObjectURL = (blob: Blob) => {
+        if (failures > 0) {
+          failures -= 1;
+          throw new Error('No memory');
+        }
+        return make.call(URL, blob);
       };
     });
+    await page.goto(PACK_URL);
+    await expect(save(page)).toBeEnabled();
     await save(page).click();
     await expect(status(page)).toHaveText(
       /^That did not work\. The songs are still here: try again/,
@@ -197,6 +266,10 @@ test.describe('on a computer', () => {
     server.intercept = () => 'offline';
     await page.goto(PACK_URL);
     await expect(page.locator('#message-text')).toContainText('Check that your computer is online');
+    server.intercept = () => ({ status: 403, body: linkRevoked });
+    await button(page, 'Try again').click();
+    await expect(heading(page)).toHaveText('This link was turned off');
+    await expect(page.locator('#message-text')).toContainText('stay on your computer');
   });
 });
 
@@ -224,6 +297,11 @@ test.describe('not a computer', () => {
       await button(page, 'Continue').tap();
       await expect(status(page)).toHaveText('5 songs ready to save (1 MB). 1 more after this.');
       await expect(page.locator('#apple-music')).toBeHidden();
+      await button(page, 'Save to Spotify').tap();
+      await expect(status(page)).toHaveText('1 song ready to save (1 MB).');
+      const [share] = await sharesOf(page);
+      expect(share?.isInsideTap).toBe(true);
+      expect(share?.files).toHaveLength(5);
     });
   });
 });

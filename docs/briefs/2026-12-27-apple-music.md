@@ -17,7 +17,8 @@ chose "Use their computer": the friend opens the link there, downloads all songs
   everything once more, since a ZIP file gets lost as a whole.
 - `apps/web`: on an iPhone, the guide and the end of the page say that Apple Music needs a computer.
 - Tests, and the two computers in the preview.
-- `docs/plan.md`, `README.md`, `AGENTS.md` (what it is) and `docs/device-tests/`, where they describe this.
+- `docs/plan.md`, `README.md`, `AGENTS.md` (what it is), `docs/glass-look.md` (one row) and `docs/device-tests/`, where
+  they describe this.
 
 ## Out of scope
 
@@ -37,3 +38,19 @@ chose "Use their computer": the friend opens the link there, downloads all songs
 - [ ] CI passed on the branch, and the task is on `main`
 
 ## Notes for the hand-off
+
+- `ll-scope-reviewer`: four findings, all fixed (one ZIP or more, iTunes Match, a claim nobody has tried, this brief's
+  list of files).
+- Cross-provider review by Codex: three blocking findings, all fixed. The saved list went out in one request, which
+  browsers refuse above 64 KiB; the ZIP was made after the click, which Safari can refuse; and nothing warned that
+  "erase and sync" replaces the music on the iPhone. Its gaps in the tests and one wording were fixed too.
+- Not taken over from that review, on purpose:
+  - Asking "did the file arrive?" before recording it. The share sheet has the same limit, and **Download all again**
+    brings everything back; step 1 on the page now points to it.
+  - ZIP checks for one song above 4 GB or 65,536 songs in 1 GB, and names that Windows reserves (an artist "CON.").
+    The names come from the CLI, whose rules are the plan's.
+  - A switch to the other computer's steps, for a browser that hides which computer it is on.
+- Tried in Edge on Windows against `lazylocal serve`, with the page's real security policy: the ZIP came down, Python's
+  `zipfile` and Windows Explorer opened it, and the Japanese and accented names and tags were right.
+- Not tried: Apple Music itself, a real Mac, Safari, Firefox, an iPhone. Tests 33 to 39 of
+  `docs/device-tests/page-checklist.md`.

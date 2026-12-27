@@ -96,9 +96,9 @@ Entry format (an example with placeholders, not a real issue):
   browser); `apps/web/src/delivery.ts` → `HASHES_PER_POST`.
 - **A download or a share sheet does not open, although the button was tapped.** → Browsers allow it only for a short
   time after the tap, and Safari is strict: work done between the tap and the call can use that time up. → **Fixed:**
-  everything slow is done before the button is enabled, and the tap only starts it (`HandOver.prepare`). If preparing
-  fails, a button of its own does it again. → 2026-12-27-apple-music (review finding, not seen in a browser);
-  `apps/web/src/hand-over.ts`.
+  `HandOver.prepare` does everything slow before the button is enabled, and the tap only calls the function it gave
+  back. If preparing fails, a button of its own does it again. → 2026-12-27-apple-music (review finding, not seen in a
+  browser); `apps/web/src/hand-over.ts`.
 
 ## Agent tooling
 

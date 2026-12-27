@@ -105,10 +105,12 @@ export function renderPack(delivery: Delivery, onSendAgain: (sha256: string) => 
   const progress = byId<HTMLProgressElement>('progress');
   progress.max = sizeOf(batch.map((song) => song.track)) || 1;
   progress.value = batch.reduce((sum, song) => sum + song.receivedBytes, 0);
-  byId<HTMLButtonElement>('share').disabled = phase !== 'ready' || !batch.some((song) => song.file);
+  byId<HTMLButtonElement>('share').disabled = !delivery.canGive();
   byId('sending').hidden = isFinished;
   showWay(delivery.hasSaved());
-  byId('retry').hidden = !(isFinished ? pending.length > 0 : phase === 'ready' && hasFailed);
+  byId('retry').hidden = !(isFinished
+    ? pending.length > 0
+    : phase === 'ready' && (hasFailed || !delivery.canGive()));
   // On a computer nothing opens that could be left hanging.
   byId('start-over').hidden = phase !== 'sharing' || computer !== null;
   byId('record-problem').hidden = !delivery.recordFailed;

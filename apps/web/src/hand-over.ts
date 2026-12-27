@@ -22,7 +22,8 @@ export const shareSheet: HandOver = {
 /** The browser keeps a batch in memory until it is one file. About 120 songs of 8 MB. */
 const ZIP_MAX_BYTES = 1_000_000_000;
 
-let lastUrl: string | null = null;
+/** Long enough for a browser that asks first whether to download it. After that, the ZIP only takes up memory. */
+const URL_LASTS_MS = 10 * 60 * 1000;
 
 /** Giving means that the browser is told to download it: a page never hears whether that worked. */
 export const zipDownload: HandOver = {
@@ -35,14 +36,15 @@ export const zipDownload: HandOver = {
     return tooMuch < 0 ? line : line.slice(0, tooMuch);
   },
   async prepare(files, packTitle) {
-    const anchor = document.createElement('a');
-    anchor.href = URL.createObjectURL(await zipOf(files));
-    anchor.download = `${folderName(packTitle)}.zip`;
+    const zip = await zipOf(files);
     return async () => {
+      // Only now: an address keeps the ZIP in memory, and this one may never be asked for.
+      const url = URL.createObjectURL(zip);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${folderName(packTitle)}.zip`;
       anchor.click();
-      // The one before takes up memory. Not earlier: the browser may have asked first whether to download it.
-      if (lastUrl) URL.revokeObjectURL(lastUrl);
-      lastUrl = anchor.href;
+      setTimeout(() => URL.revokeObjectURL(url), URL_LASTS_MS);
     };
   },
 };

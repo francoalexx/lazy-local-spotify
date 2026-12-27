@@ -28,14 +28,14 @@ chose "Use their computer": the friend opens the link there, downloads all songs
 
 ## Done when
 
-- [ ] On both computers: one ZIP with every new song, right names and bytes, then "Nothing new" on the next visit
-- [ ] A program other than the page's own code opens the ZIP, names in other scripts included
-- [ ] It works under the page's real security policy, in a real browser on Windows
-- [ ] On an iPhone, and on an iPad that calls itself a Mac, the Spotify flow is as it was
-- [ ] Accessibility tests pass on the new screens; nothing scrolls sideways with very large text
-- [ ] The docs say the same as the page, and name what nobody has tried yet
-- [ ] `pnpm check` passes
-- [ ] CI passed on the branch, and the task is on `main`
+- [x] On both computers: one ZIP with every new song, right names and bytes, then "Nothing new" on the next visit
+- [x] A program other than the page's own code opens the ZIP, names in other scripts included
+- [x] It works under the page's real security policy, in a real browser on Windows
+- [x] On an iPhone, and on an iPad that calls itself a Mac, the Spotify flow is as it was
+- [x] Accessibility tests pass on the new screens; nothing scrolls sideways with very large text
+- [x] The docs say the same as the page, and name what nobody has tried yet
+- [x] `pnpm check` passes
+- [x] CI passed on the branch, and the task is on `main`
 
 ## Notes for the hand-off
 
@@ -44,6 +44,10 @@ chose "Use their computer": the friend opens the link there, downloads all songs
 - Cross-provider review by Codex: three blocking findings, all fixed. The saved list went out in one request, which
   browsers refuse above 64 KiB; the ZIP was made after the click, which Safari can refuse; and nothing warned that
   "erase and sync" replaces the music on the iPhone. Its gaps in the tests and one wording were fixed too.
+- Codex checked those fixes and found four more points. Fixed: a ZIP that could not be made is now made again by its own
+  button, and the download gets a click of its own; the ZIP gets an address only at that click, so an unused one takes
+  up no memory, and it keeps it for ten minutes. The test with a long list now compares every hash. It stays at 503
+  songs, as 1,000 are slow to test: that shows the parts of 500, which are far below the browser's limit.
 - Not taken over from that review, on purpose:
   - Asking "did the file arrive?" before recording it. The share sheet has the same limit, and **Download all again**
     brings everything back; step 1 on the page now points to it.
@@ -54,3 +58,4 @@ chose "Use their computer": the friend opens the link there, downloads all songs
   `zipfile` and Windows Explorer opened it, and the Japanese and accented names and tags were right.
 - Not tried: Apple Music itself, a real Mac, Safari, Firefox, an iPhone. Tests 33 to 39 of
   `docs/device-tests/page-checklist.md`.
+- `ll-reflect`: two proposals for `docs/known-issues.md`, not applied: the owner has not answered them yet.

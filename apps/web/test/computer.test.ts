@@ -26,6 +26,16 @@ const status = (page: Page) => page.getByRole('status');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const save = (page: Page) => button(page, 'Download the songs');
 
+/** Notes each download where the share stub notes shares: it knows whether a real click's handler is still running. */
+const noteClicks = (page: Page) =>
+  page.addInitScript(() => {
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      void navigator.share({ files: [] });
+      click.call(this);
+    };
+  });
+
 async function downloadZip(page: Page) {
   const downloading = page.waitForEvent('download');
   await save(page).click();
@@ -184,7 +194,7 @@ test.describe('on a computer', () => {
       .toEqual([1, 2, 3, 4, 5].map((n) => server.hash(n)));
   });
 
-  test('a very long list is recorded in parts that a browser sends', async ({ page, server }) => {
+  test('a very long list is recorded in parts of 500', async ({ page, server }) => {
     server.setSongs(503);
     // Without the stub's wait for each song.
     const songs = new Map(
@@ -201,6 +211,7 @@ test.describe('on a computer', () => {
     await expect(save(page)).toBeEnabled({ timeout: 20_000 });
     expect((await downloadZip(page)).files).toHaveLength(503);
     await expect.poll(() => server.posts.map((hashes) => hashes.length)).toEqual([500, 3]);
+    expect(server.posts.flat()).toEqual(server.manifest.tracks.map((track) => track.sha256));
     await expect(page.getByRole('alert')).toBeHidden();
   });
 
@@ -209,14 +220,7 @@ test.describe('on a computer', () => {
     server,
   }) => {
     server.setSongs(3);
-    await page.addInitScript(() => {
-      const click = HTMLAnchorElement.prototype.click;
-      HTMLAnchorElement.prototype.click = function () {
-        // The share stub knows whether a real click's handler is still running.
-        void navigator.share({ files: [] });
-        click.call(this);
-      };
-    });
+    await noteClicks(page);
     await page.goto(PACK_URL);
     await expect(save(page)).toBeEnabled();
     await downloadZip(page);
@@ -239,27 +243,38 @@ test.describe('on a computer', () => {
     await expect(status(page)).toHaveText(/^All done/);
   });
 
-  test('a title that is no file name, and no memory for the ZIP', async ({ page, server }) => {
+  test('no memory for the ZIP: try again, and then a click of its own', async ({
+    page,
+    server,
+  }) => {
     server.manifest = { ...server.manifest, title: ' AC/DC: "Live"... ' };
+    await noteClicks(page);
     await page.addInitScript(() => {
-      const make = URL.createObjectURL;
-      let failures = 2; // when it is prepared, and at the first click
-      URL.createObjectURL = (blob: Blob) => {
-        if (failures > 0) {
-          failures -= 1;
-          throw new Error('No memory');
+      const RealBlob = window.Blob;
+      let hasFailed = false;
+      window.Blob = class extends RealBlob {
+        constructor(parts?: BlobPart[], options?: BlobPropertyBag) {
+          if (options?.type === 'application/zip' && !hasFailed) {
+            hasFailed = true;
+            throw new Error('No memory');
+          }
+          super(parts, options);
         }
-        return make.call(URL, blob);
       };
     });
     await page.goto(PACK_URL);
-    await expect(save(page)).toBeEnabled();
-    await save(page).click();
     await expect(status(page)).toHaveText(
       /^That did not work\. The songs are still here: try again/,
     );
+    await expect(save(page)).toBeDisabled();
     expect(server.posts).toEqual([]);
-    expect((await downloadZip(page)).name).toBe('ACDC Live.zip');
+
+    await button(page, 'Try the download again').click();
+    await expect(status(page)).toHaveText('2 songs ready to download (1 MB).');
+    expect(server.posts).toEqual([]);
+    expect(server.count('GET', server.track(1))).toBe(1); // the songs were kept
+    expect((await downloadZip(page)).name).toBe('ACDC Live.zip'); // no characters that Windows refuses
+    expect(await sharesOf(page)).toEqual([{ isInsideTap: true, files: [] }]);
   });
 
   test('a dead link and a lost connection speak of a computer', async ({ page, server }) => {

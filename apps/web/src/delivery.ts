@@ -88,6 +88,11 @@ export class Delivery {
     return this.#skipped.has(track.sha256);
   }
 
+  /** Whether a tap has something to give. */
+  canGive(): boolean {
+    return this.phase === 'ready' && this.#give !== null;
+  }
+
   /** False while a share that worked still has to reach the server. */
   isRecorded(): boolean {
     return this.#unrecorded.size === 0;
@@ -237,12 +242,16 @@ export class Delivery {
     this.#changed();
   }
 
+  /** If it fails, for want of memory, `retry` tries it again: the tap itself may not wait for it. */
   async #prepare(): Promise<void> {
     const files = this.batch.flatMap((song) => song.file ?? []);
     if (files.length === 0) return;
-    const prepare = () => this.#handOver.prepare(files, this.manifest?.title ?? '');
-    // If it fails, for want of memory, each tap tries again and says so.
-    this.#give = await prepare().catch(() => async () => (await prepare())());
+    try {
+      const give = await this.#handOver.prepare(files, this.manifest?.title ?? '');
+      if (!this.#isLinkDead()) this.#give = give;
+    } catch {
+      this.shareProblem = 'failed';
+    }
   }
 
   async #downloadSong(song: Song): Promise<void> {

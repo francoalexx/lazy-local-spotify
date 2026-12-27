@@ -12,6 +12,8 @@ export interface Situation {
   saved: number;
   /** The first visit starts with "Get Spotify ready". */
   isFirstVisit?: boolean;
+  /** Shows what a computer gets, for Apple Music. Without it: a phone. */
+  computer?: 'mac' | 'windows';
   fails?: 'one song' | 'recording' | 'connection' | 'sharing' | 'half a link' | ErrorCode;
 }
 
@@ -22,6 +24,8 @@ export const SITUATIONS: Situation[] = [
   { packId: 'pk_nextones', name: 'Next batch', songs: 14, saved: 5 },
   { packId: 'pk_comeback', name: 'Coming back', songs: 8, saved: 6 },
   { packId: 'pk_nothings', name: 'Nothing new', songs: 8, saved: 8 },
+  { packId: 'pk_windowsp', name: 'On a Windows PC', songs: 8, saved: 2, computer: 'windows' },
+  { packId: 'pk_macbooks', name: 'On a Mac', songs: 8, saved: 0, computer: 'mac' },
   { packId: 'pk_longlist', name: 'A long list', songs: 100, saved: 40 },
   {
     packId: 'pk_onefails',

@@ -1,5 +1,6 @@
-import { type Manifest, SHARE_BATCH_SIZE, type Track } from '@lazylocal/contracts';
+import type { Manifest, Track } from '@lazylocal/contracts';
 import { type Api, type Problem, problemOf } from './api.ts';
+import type { HandOver } from './hand-over.ts';
 
 const PARALLEL_DOWNLOADS = 3;
 const LINK_PROBLEMS: Problem[] = ['invalid_token', 'link_revoked', 'link_expired'];
@@ -13,7 +14,8 @@ export interface Song {
 }
 
 /**
- * Brings the new tracks to the phone, one batch at a time: download, wait for the tap, share, record.
+ * Brings the new tracks to the phone or computer, one batch at a time: download, wait for the tap, share, record.
+ * "Share" is what `HandOver` does: the share sheet on a phone, one ZIP file on a computer.
  * It calls `changed` after every change; the view reads the fields and never writes them.
  */
 export class Delivery {
@@ -36,6 +38,7 @@ export class Delivery {
   shareCount = 0;
 
   readonly #api: Api;
+  readonly #handOver: HandOver;
   readonly #changed: () => void;
   readonly #saved = new Set<string>();
   readonly #resend = new Set<string>();
@@ -48,8 +51,9 @@ export class Delivery {
   /** Ends the downloads, and every wait before another try, once the link is dead. */
   readonly #stop = new AbortController();
 
-  constructor(api: Api, changed: () => void) {
+  constructor(api: Api, handOver: HandOver, changed: () => void) {
     this.#api = api;
+    this.#handOver = handOver;
     this.#changed = changed;
   }
 
@@ -113,12 +117,13 @@ export class Delivery {
     await this.#nextBatch();
   }
 
-  /** The tap. `navigator.share` comes before any `await`: iOS refuses it otherwise. */
+  /** The tap. Handing over comes before any `await`: iOS refuses the share sheet otherwise. */
   async share(): Promise<void> {
     if (this.phase !== 'ready') return;
     this.shareProblem = null;
     try {
-      const shared = navigator.share({ files: this.batch.flatMap((song) => song.file ?? []) });
+      const files = this.batch.flatMap((song) => song.file ?? []);
+      const shared = this.#handOver.give(files, this.manifest?.title ?? '');
       this.phase = 'sharing';
       this.shareCount += 1;
       this.#changed();
@@ -157,10 +162,10 @@ export class Delivery {
     await this.load();
   }
 
-  sendAgain(sha256: string): void {
-    this.#resend.add(sha256);
+  sendAgain(tracks: string[]): void {
+    for (const sha256 of tracks) this.#resend.add(sha256);
     this.#changed();
-    // Otherwise it is picked up after the current batch.
+    // Otherwise they are picked up after the current batch.
     if (this.phase === 'finished') void this.#nextBatch();
   }
 
@@ -200,9 +205,9 @@ export class Delivery {
 
   async #nextBatch(): Promise<void> {
     if (this.#isLinkDead()) return;
-    this.batch = this.pending()
-      .filter((track) => !this.isSkipped(track))
-      .slice(0, SHARE_BATCH_SIZE)
+    const line = this.pending().filter((track) => !this.isSkipped(track));
+    this.batch = this.#handOver
+      .batchOf(line)
       .map((track) => ({ track, state: 'waiting', receivedBytes: 0, file: null }));
     this.phase = 'finished';
     if (this.batch.length > 0) await this.#download();

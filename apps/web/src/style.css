@@ -154,6 +154,7 @@ main {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
 }
@@ -167,6 +168,7 @@ h1 {
 }
 
 h2,
+h3,
 summary {
   font-size: 1rem;
   font-weight: 700;
@@ -325,9 +327,16 @@ button:disabled {
   color: var(--ink);
 }
 
+/* On the bare background, so in --ink. */
+.aside {
+  margin-top: 1rem;
+  font-size: 0.92rem;
+}
+
 /* The current batch */
 
-#sending {
+#sending,
+#apple-music {
   margin-top: 1.25rem;
 }
 
@@ -403,8 +412,12 @@ summary {
   min-height: max(52px, 3.25rem);
 }
 
-#saved-section > .hint {
+#saved-section .hint {
   margin: 0 0 0.8rem;
+}
+
+#send-all {
+  margin-bottom: 1rem;
 }
 
 summary::-webkit-details-marker {

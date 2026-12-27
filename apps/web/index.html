@@ -25,6 +25,10 @@
       <section id="guide" class="glass" hidden>
         <h1 id="guide-title" tabindex="-1">Get Spotify ready</h1>
         <p>You only need to do this once.</p>
+        <p class="hint">
+          Using Apple Music instead? Open this same link on a Mac or a Windows PC. An iPhone cannot add
+          these songs to Apple Music by itself.
+        </p>
         <ol class="steps">
           <li>
             <h2>Turn on local files</h2>
@@ -54,51 +58,56 @@
 
         <div id="sending" class="glass">
           <progress id="progress" value="0" aria-label="Download progress"></progress>
-          <div id="way-first">
-            <h2>On the next screens, tap these four:</h2>
-            <!-- After the first save, the script moves this list to #way-again. -->
-            <!-- biome-ignore lint/a11y/noRedundantRoles: without it, Safari hides from VoiceOver that this is a list, as it has no bullets -->
-            <ol id="way" role="list">
-              <li>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                </svg>
-                <strong>Save to Files</strong>
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
-                  <path d="M10.5 18.5h3" />
-                </svg>
-                <strong>On My iPhone</strong>
-                <small>Not there? Tap the arrow at the top left.</small>
-              </li>
-              <li class="goal">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                </svg>
-                <strong>Spotify</strong>
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-                <strong>Save</strong>
-              </li>
-            </ol>
+          <div data-on="phone">
+            <div id="way-first">
+              <h2>On the next screens, tap these four:</h2>
+              <!-- After the first save, the script moves this list to #way-again. -->
+              <!-- biome-ignore lint/a11y/noRedundantRoles: without it, Safari hides from VoiceOver that this is a list, as it has no bullets -->
+              <ol id="way" role="list">
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                  </svg>
+                  <strong>Save to Files</strong>
+                </li>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+                    <path d="M10.5 18.5h3" />
+                  </svg>
+                  <strong>On My iPhone</strong>
+                  <small>Not there? Tap the arrow at the top left.</small>
+                </li>
+                <li class="goal">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                  </svg>
+                  <strong>Spotify</strong>
+                </li>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                  <strong>Save</strong>
+                </li>
+              </ol>
+            </div>
           </div>
           <button type="button" id="share" class="primary" disabled>Save to Spotify</button>
-          <p id="hint-first" class="hint">
-            You normally need all four only once. Next time, your iPhone usually opens the same folder.
-            Check that it says <strong>Spotify</strong> before you tap <strong>Save</strong>.
-          </p>
-          <div id="save-again" hidden>
-            <p class="hint">
-              Choose <strong>Save to Files</strong>. Check that it says <strong>Spotify</strong>, then tap
-              <strong>Save</strong>.
+          <div data-on="phone">
+            <p id="hint-first" class="hint">
+              You normally need all four only once. Next time, your iPhone usually opens the same folder.
+              Check that it says <strong>Spotify</strong> before you tap <strong>Save</strong>.
             </p>
-            <details id="way-again">
-              <summary>It does not say Spotify?</summary>
-            </details>
+            <div id="save-again" hidden>
+              <p class="hint">
+                Choose <strong>Save to Files</strong>. Check that it says <strong>Spotify</strong>, then tap
+                <strong>Save</strong>.
+              </p>
+              <details id="way-again">
+                <summary>It does not say Spotify?</summary>
+              </details>
+            </div>
           </div>
+          <p data-on="computer" class="hint" hidden>The songs come in one ZIP file.</p>
         </div>
         <button type="button" id="retry" hidden>Try the download again</button>
         <button type="button" id="start-over" hidden>Nothing happening? Start over</button>
@@ -111,6 +120,75 @@
           <button type="button" id="record-retry">Record it now</button>
         </div>
 
+        <section id="apple-music" class="glass" data-on="computer" hidden>
+          <h2>Add them to Apple Music</h2>
+          <div data-on="windows" hidden>
+            <ol class="steps">
+              <li>
+                <h3>Unpack the download</h3>
+                <p>
+                  In File Explorer, right-click the ZIP file and choose <strong>Extract All</strong>. Keep
+                  the new folder where it is: Apple Music normally plays the songs from there.
+                </p>
+              </li>
+              <li>
+                <h3>Add the folder</h3>
+                <p>
+                  In the Apple Music app, click the <strong>Sidebar Actions</strong> button at the top of
+                  the sidebar, then <strong>Library</strong>, then
+                  <strong>Add Folder to Library</strong>. Choose the folder.
+                </p>
+                <p>No Apple Music app yet? It is in the Microsoft Store.</p>
+              </li>
+              <li>
+                <h3>Get them on your iPhone</h3>
+                <p>
+                  With an Apple Music subscription, turn on <strong>Sync Library</strong> in two places. In
+                  the Apple Music app: <strong>Sidebar Actions</strong>, <strong>Settings</strong>,
+                  <strong>General</strong>. On your iPhone: <strong>Settings</strong>,
+                  <strong>Apps</strong>, <strong>Music</strong>. Use the same Apple Account on both.
+                </p>
+                <p>
+                  Without one, leave Sync Library off. Connect your iPhone with a cable and sync your music
+                  with the <strong>Apple Devices</strong> app, also from the Microsoft Store.
+                </p>
+              </li>
+            </ol>
+          </div>
+          <div data-on="mac" hidden>
+            <ol class="steps">
+              <li>
+                <h3>Unpack the download</h3>
+                <p>
+                  Is there a ZIP file in <strong>Downloads</strong>? Double-click it. Your browser may have
+                  done this already. Keep the new folder where it is: Music may play the songs from there.
+                </p>
+              </li>
+              <li>
+                <h3>Add the folder</h3>
+                <p>
+                  In the Music app, open the <strong>File</strong> menu and choose
+                  <strong>Import</strong> or <strong>Add To Library</strong>: your Mac shows one of the two.
+                  Choose the folder and click <strong>Open</strong>.
+                </p>
+              </li>
+              <li>
+                <h3>Get them on your iPhone</h3>
+                <p>
+                  With an Apple Music subscription, turn on <strong>Sync Library</strong> in two places. In
+                  the Music app: the <strong>Music</strong> menu, <strong>Settings</strong>,
+                  <strong>General</strong>. On your iPhone: <strong>Settings</strong>,
+                  <strong>Apps</strong>, <strong>Music</strong>. Use the same Apple Account on both.
+                </p>
+                <p>
+                  Without one, leave Sync Library off. Connect your iPhone with a cable, select it in the
+                  <strong>Finder</strong>, and sync your music there.
+                </p>
+              </li>
+            </ol>
+          </div>
+        </section>
+
         <section id="new-section">
           <h2>New songs</h2>
           <ul id="new-songs" class="songs sheet"></ul>
@@ -118,19 +196,30 @@
 
         <details id="saved-section" class="sheet">
           <summary id="saved-title"></summary>
-          <p class="hint">Is one missing in Spotify? Send it again, and it joins the songs to save.</p>
-          <p class="hint">
-            If your iPhone says that a file is already there, choose <strong>Replace</strong> for the same
-            song, or <strong>Keep Both</strong> for a different one.
-          </p>
-          <p class="hint">
-            Saved to another folder? In Spotify, open <strong>Your Library</strong>, then
-            <strong>Local Files</strong>, and import the songs from there.
-          </p>
+          <div data-on="phone">
+            <p class="hint">Is one missing in Spotify? Send it again, and it joins the songs to save.</p>
+            <p class="hint">
+              If your iPhone says that a file is already there, choose <strong>Replace</strong> for the same
+              song, or <strong>Keep Both</strong> for a different one.
+            </p>
+            <p class="hint">
+              Saved to another folder? In Spotify, open <strong>Your Library</strong>, then
+              <strong>Local Files</strong>, and import the songs from there.
+            </p>
+          </div>
+          <div data-on="computer" hidden>
+            <p class="hint">Lost the file, or is a song missing? Get it once more.</p>
+            <button type="button" id="send-all">Download all again</button>
+          </div>
           <ul id="saved-songs" class="songs"></ul>
         </details>
 
-        <button type="button" id="guide-open">How to get Spotify ready</button>
+        <div data-on="phone">
+          <button type="button" id="guide-open">How to get Spotify ready</button>
+          <p class="aside">
+            Using Apple Music instead? Open this same link on a Mac or a Windows PC.
+          </p>
+        </div>
       </section>
     </main>
   </body>

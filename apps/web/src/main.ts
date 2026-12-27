@@ -1,7 +1,9 @@
 import { parseShareLink, type ShareLink } from '@lazylocal/contracts';
 import { Api } from './api.ts';
 import { Delivery } from './delivery.ts';
-import { byId, renderPack, showScreen } from './view.ts';
+import { computer } from './device.ts';
+import { shareSheet, zipDownload } from './hand-over.ts';
+import { byId, renderPack, showDeviceTexts, showScreen } from './view.ts';
 
 // The only thing this page stores.
 const GUIDE_SEEN_KEY = 'lazylocal-guide-seen';
@@ -28,7 +30,8 @@ function canShareFiles(): boolean {
 }
 
 function start(link: ShareLink): void {
-  let isGuideOpen = !isGuideSeen();
+  // The guide is about Spotify on a phone.
+  let isGuideOpen = !computer && !isGuideSeen();
   let isRenderPlanned = false;
   let isStale = false;
 
@@ -40,7 +43,7 @@ function start(link: ShareLink): void {
       return;
     }
     renderPack(delivery, (sha256) => {
-      delivery.sendAgain(sha256);
+      delivery.sendAgain([sha256]);
       byId('status').focus();
     });
     showScreen(delivery.screen === 'pack' && isGuideOpen ? 'guide' : delivery.screen);
@@ -50,7 +53,7 @@ function start(link: ShareLink): void {
     if (!isRenderPlanned) requestAnimationFrame(render);
     isRenderPlanned = true;
   };
-  const delivery = new Delivery(new Api(link), planRender);
+  const delivery = new Delivery(new Api(link), computer ? zipDownload : shareSheet, planRender);
 
   const onTap = (id: string, action: () => void) => byId(id).addEventListener('click', action);
   onTap('share', () => void delivery.share());
@@ -58,6 +61,10 @@ function start(link: ShareLink): void {
   // These buttons go away when tapped, so the focus moves to the text that says what happens next.
   onTap('retry', () => {
     void delivery.retry();
+    byId('status').focus();
+  });
+  onTap('send-all', () => {
+    delivery.sendAgain(delivery.saved().map((track) => track.sha256));
     byId('status').focus();
   });
   onTap('record-retry', () => {
@@ -97,6 +104,7 @@ function start(link: ShareLink): void {
 // The page starts with a text for browsers that cannot run this script. This one can.
 byId('message-text').textContent = '';
 byId('message-text').classList.remove('if-stuck');
+showDeviceTexts();
 
 // Another link to the same pack differs only after the #, which does not reload the page by itself.
 window.addEventListener('hashchange', () => location.reload());
@@ -104,5 +112,5 @@ window.addEventListener('hashchange', () => location.reload());
 // Without the query: some apps add their own to every link.
 const link = parseShareLink(location.origin + location.pathname + location.hash);
 if (!link) showScreen('malformed_link');
-else if (!canShareFiles()) showScreen('cannot_share');
+else if (!computer && !canShareFiles()) showScreen('cannot_share');
 else start(link);

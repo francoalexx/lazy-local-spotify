@@ -12,6 +12,9 @@ affiliated with Spotify, and "Spotify" stays out of the product name and the dom
 The sender runs one command. The recipient taps one link. A web page downloads only the new tracks and hands them to
 the iPhone share sheet, where the recipient saves them into `On My iPhone > Spotify`.
 
+A recipient who uses **Apple Music** opens the same link on a Mac or a Windows PC (added 2026-12-27). There the page
+gives all new songs as one ZIP file and shows how to add them to Apple Music, which brings them to the iPhone.
+
 It is **general-use software, not a hosted service**: anyone can deploy their own copy to their own Cloudflare
 account. Nothing about one sender, one recipient or one domain is hard-coded.
 
@@ -32,12 +35,18 @@ account. Nothing about one sender, one recipient or one domain is hard-coded.
 7. Safari can delete a site's own storage (localStorage, IndexedDB) after seven days of Safari use without a visit.
    This is why "what has been saved" is recorded on the server. Source: WebKit's 2020 announcement; current
    behaviour on the newest iOS was not confirmed.
+8. Apple documents adding your own files to Apple Music only on a Mac and on a Windows PC. From there they reach the
+   iPhone with Sync Library (an Apple Music or iTunes Match subscription), or by syncing the phone with the computer.
+   Nothing like the Spotify folder was found on the iPhone. One website says that the share sheet has "Copy to
+   Music", without proof; two others say that there is no such way. Checked 2026-12-27 against Apple's guides, not on
+   an iPhone.
 
 ## Decisions
 
 | Topic | Decision |
 |---|---|
 | Recipient side | A web page. No iOS app, no Xcode, no Apple Developer account, no sideloading. |
+| Apple Music | Through the recipient's computer: the same link, opened there (the owner, 2026-12-27). |
 | Audience | General-use, self-hosted. No hosted service, no accounts, no browser upload for now. |
 | Sender CLI | TypeScript on Node. |
 | Hosting | Cloudflare Worker plus one R2 bucket. |
@@ -248,6 +257,13 @@ happened.
 - If `navigator.canShare({ files })` is false (an in-app browser, an old iOS), the page says to open the link in
   Safari.
 - One-time onboarding checklist, as described under "How it works".
+- **On a Mac or a Windows PC** it is about Apple Music instead (2026-12-27, brief `2026-12-27-apple-music`). The device
+  decides, so the link, the server and the CLI know nothing about it. The page has the same list, downloads and
+  checks, without the guide. **Download the songs** gives one uncompressed ZIP, at most 1 GB, and then another one.
+  Below it are the steps for that kind of computer: unpack, add the folder, get the songs on the iPhone.
+- There, "saved" means that the browser was given the ZIP. It is the same list as on the phone, one per link: songs
+  saved for Spotify are not offered again on the computer by themselves. **Download all again** offers all of them.
+- On an iPhone, the guide and the last line of the page say that Apple Music needs a computer.
 - The look: teal northern lights behind dark glass, whatever the phone is set to. Values, reasons and the preview with
   made-up songs: `docs/glass-look.md`.
 
@@ -467,6 +483,10 @@ the design of the self-hosted version, and "Out of scope" below still holds for 
   their screen showed first was not noted. The page says to tap the arrow at the top left when On My iPhone is not in
   sight. The owner saw that arrow lead from the Spotify folder to On My iPhone; that it also leads there from iCloud
   Drive is what other people report, not something seen here.
+- Everything after the ZIP file: Apple Music on Windows and on a Mac, both ways to the iPhone, and how the titles and
+  covers look there. The menu names on the page come from Apple's guides, read on 2026-12-27. Apple's own pages differ
+  on one: Settings > Apps > Music on the iPhone, or Settings > Music. Tests 33 to 39 of the page checklist.
+- Whether an iPhone's share sheet offers Music for an MP3 (test 33). If it does, the computer is not needed.
 - Whether Spotify scans subfolders (assume it does not; save flat).
 - `lazylocal setup` on a real account, when something is wrong: the error texts and codes it looks for. Only the one for
   "there is no such Worker" (10007) was seen. Also not seen: an account without R2 or without a `workers.dev` name.

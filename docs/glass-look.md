@@ -70,6 +70,7 @@ Three kinds of surface, and never one glass panel inside another:
 | Next batch | Button first, steps folded away | The same, in the same panel |
 | Try the download again, Start over, How to get Spotify ready | Outlined buttons | Quiet buttons with a `--line-strong` edge. These three sit on the bare background, so their fill is `--sheet` |
 | Could not record it | A stripe down the left side | A glass panel with a `--warn` edge all round |
+| Add them to Apple Music (only on a computer, since 2026-12-27) | Not there | A glass panel with the guide's steps |
 | New songs | A ruled list | A heading, then one sheet with a hairline between the songs |
 | Already saved | A fold-out with a ruled list | One sheet: its heading is the sheet's first row; hints and songs open below |
 

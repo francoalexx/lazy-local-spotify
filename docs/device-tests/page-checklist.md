@@ -113,6 +113,22 @@ no bands, on purpose.
 | 31 | Read the page outdoors or in bright light, and at the lowest brightness | Everything can be read, and it still looks like glass | works, in the overall answer; in which light was not noted |
 | 32 | Tap Save to Spotify, and look at the page behind the share sheet | The line at the top can still be read | works, in the overall answer |
 
+## Apple Music
+
+The page got this on 2026-12-27, so a deployed page needs `lazylocal setup` again first. Use a new link: every link has
+its own list of what is saved. Test 33 needs only an MP3 and an iPhone, no page. The other person's computer counts too:
+note which one, and whether they have an Apple Music subscription.
+
+| # | Do this | Expected | What happened |
+|---|---|---|---|
+| 33 | On an iPhone with the Music app: save an MP3 to Files, touch and hold it, tap Share, and look at all apps and actions | No Music there. If there is: note its exact name, and whether the song then plays in Music | |
+| 34 | Open the link on the computer and click Download the songs | One ZIP file with every song. On a Mac with Safari, note whether it is unpacked already | |
+| 35 | Follow steps 1 and 2 of the page | The menu names match, and the songs are in the library with the right titles, artists and covers | |
+| 36 | With a subscription: step 3 | The songs appear on the iPhone. Note how long it took, and the way to Sync Library in the iPhone's settings | |
+| 37 | Without one: step 3, with a cable | The songs appear on the iPhone. Note whether other music on it stayed | |
+| 38 | Turn on airplane mode and play one song in Music | It plays. With Sync Library, it may have to be downloaded in Music first | |
+| 39 | Send a folder with one more song and open the link on the computer again | Only the new song is offered | |
+
 ## Afterwards
 
 Revoke the test links. From the Spotify folder, delete only the test songs.

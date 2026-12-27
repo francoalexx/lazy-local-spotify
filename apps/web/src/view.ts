@@ -1,5 +1,6 @@
 import type { Track } from '@lazylocal/contracts';
 import type { Delivery } from './delivery.ts';
+import { computer } from './device.ts';
 
 export type Screen = Delivery['screen'] | 'malformed_link' | 'cannot_share' | 'guide';
 
@@ -15,6 +16,18 @@ const sizeOf = (tracks: Track[]): number => tracks.reduce((sum, track) => sum + 
 /** Rounded up: never less than the space the songs need, and never 0. */
 const megabytes = (tracks: Track[]): string => `${Math.ceil(sizeOf(tracks) / 1_000_000)} MB`;
 
+// --- Phone or computer ---
+
+const DEVICE = computer ? 'computer' : 'phone';
+
+/** Once, at the start. Parts of the page that are for one kind of device name it in `data-on`. */
+export function showDeviceTexts(): void {
+  for (const part of document.querySelectorAll<HTMLElement>('[data-on]')) {
+    part.hidden = part.dataset.on !== DEVICE && part.dataset.on !== computer;
+  }
+  if (computer) byId('share').textContent = 'Download the songs';
+}
+
 // --- Which screen ---
 
 interface Message {
@@ -24,7 +37,7 @@ interface Message {
 }
 
 const ASK_FOR_A_NEW_LINK = 'Ask the person who sent it to you for a new one.';
-const LINK_ENDED = `${ASK_FOR_A_NEW_LINK} Songs you already saved stay on your phone.`;
+const LINK_ENDED = `${ASK_FOR_A_NEW_LINK} Songs you already saved stay on your ${DEVICE}.`;
 const SOMETHING_WRONG: Message = {
   title: 'Something went wrong',
   text: 'This is not your fault. Wait a moment, then try again.',
@@ -51,7 +64,7 @@ const MESSAGES: Record<Exclude<Screen, 'guide' | 'pack'>, Message> = {
   link_expired: { title: 'This link has expired', text: LINK_ENDED },
   no_network: {
     title: 'No connection',
-    text: 'Check that your phone is online, then try again.',
+    text: `Check that your ${DEVICE} is online, then try again.`,
     canRetry: true,
   },
   bad_request: SOMETHING_WRONG,
@@ -96,7 +109,8 @@ export function renderPack(delivery: Delivery, onSendAgain: (sha256: string) => 
   byId('sending').hidden = isFinished;
   showWay(delivery.hasSaved());
   byId('retry').hidden = !(isFinished ? pending.length > 0 : phase === 'ready' && hasFailed);
-  byId('start-over').hidden = phase !== 'sharing';
+  // On a computer nothing opens that could be left hanging.
+  byId('start-over').hidden = phase !== 'sharing' || computer !== null;
   byId('record-problem').hidden = !delivery.recordFailed;
 
   const inBatch = new Map(batch.map((song) => [song.track.sha256, song.state]));
@@ -131,9 +145,13 @@ function statusText(delivery: Delivery, pending: Track[]): string {
 
   if (phase === 'downloading') {
     const { downloading } = delivery;
-    return `Downloading ${songs(downloading.length)} (${megabytes(downloading)})…${more}`;
+    const size = megabytes(downloading);
+    // Not "downloading" on a computer: that is what the button does.
+    if (computer) return `Getting ${songs(downloading.length)} ready (${size})…${more}`;
+    return `Downloading ${songs(downloading.length)} (${size})…${more}`;
   }
   if (phase === 'sharing') {
+    if (computer) return 'Putting the songs in one file…';
     // The share sheet covers the steps below, but normally not this line.
     if (!delivery.hasSaved()) return 'Save to Files, then On My iPhone, then Spotify, then Save.';
     return 'Waiting for you to save the songs…';
@@ -141,13 +159,17 @@ function statusText(delivery: Delivery, pending: Track[]): string {
   if (phase === 'finished') {
     if (pending.length > 0) return `${songs(pending.length)} could not be downloaded.`;
     if (delivery.sharedCount === 0) return 'Nothing new. You already have every song.';
+    if (computer) return 'All done. Now add the songs to Apple Music: the steps are below.';
     return 'All done. In Spotify, open Your Library, then Local Files.';
   }
-  if (ready.length === 0) return 'The download did not work. Check that your phone is online.';
+  if (ready.length === 0) return `The download did not work. Check that your ${DEVICE} is online.`;
   const isRepeated = delivery.sharesWithoutSuccess > 1;
   if (shareProblem === 'cancelled') {
     const text = 'Not saved yet. Your songs are still here: tap again.';
     return isRepeated ? `${text} Does nothing open? Open this link in Safari.` : text;
+  }
+  if (shareProblem === 'failed' && computer) {
+    return 'That did not work. The songs are still here: try again. Also check that your computer has enough free space.';
   }
   if (shareProblem === 'failed') {
     const text =
@@ -155,7 +177,8 @@ function statusText(delivery: Delivery, pending: Track[]): string {
     return isRepeated ? `${text} Still not working? Open this link in Safari.` : text;
   }
   const missing = failed > 0 ? ` ${songs(failed)} could not be downloaded.` : '';
-  return `${songs(ready.length)} ready to save (${megabytes(ready)}).${missing}${more}`;
+  const action = computer ? 'download' : 'save';
+  return `${songs(ready.length)} ready to ${action} (${megabytes(ready)}).${missing}${more}`;
 }
 
 // --- Song rows. They are kept and moved, not rebuilt, so that VoiceOver does not lose its place. ---

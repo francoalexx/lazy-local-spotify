@@ -7,8 +7,9 @@ Change shared rules here, not in `CLAUDE.md`.
 ## What this is
 Lazy Local lets one person share their own audio files privately with someone who only has an iPhone, so the files
 end up in Spotify's Local Files on that phone and play offline. The sender runs one command (`lazylocal send`); the
-recipient taps one link, and a web page hands the new tracks to the iPhone share sheet. It is general-use,
-self-hosted software: anyone deploys their own copy to their own Cloudflare account (one Worker, one R2 bucket).
+recipient taps one link, and a web page hands the new tracks to the iPhone share sheet. For Apple Music, the recipient
+opens the same link on a Mac or a Windows PC. It is general-use, self-hosted software: anyone deploys their own copy to
+their own Cloudflare account (one Worker, one R2 bucket).
 It is not affiliated with Spotify, and "Spotify" stays out of the product name, package names and domain.
 Design, data contracts and phases: `docs/plan.md`. Task routing: `CONTEXT.md`.
 

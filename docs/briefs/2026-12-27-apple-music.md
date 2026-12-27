@@ -1,0 +1,39 @@
+# 2026-12-27-apple-music: the same link also brings the songs to Apple Music, from a computer
+
+**Surface:** web (`apps/web`, with its preview), plus the docs
+
+**Risk:** low. The page behaves in a new way on a Mac or a Windows PC, where it was of no use before. On an iPhone it
+only gets one more text. No token, request, contract, Worker or CLI change, and the page's security policy stays.
+
+Why a computer: Apple documents adding your own files to Apple Music only on a Mac or a Windows PC, and no source with
+proof shows a way on the iPhone itself (`docs/plan.md` → Platform facts, 8). The owner was told this on 2026-12-27 and
+chose "Use their computer": the friend opens the link there, downloads all songs at once and adds them to Apple Music.
+
+## In scope
+
+- `apps/web`: on a Mac or a Windows PC, the page gets the new songs, checks them, and gives them as one ZIP file. Below
+  the button it shows how to add them to Apple Music and get them on the iPhone, for that kind of computer.
+- `apps/web`: what was downloaded is recorded as saved, as after the share sheet. "Download all again" offers
+  everything once more, since a ZIP file gets lost as a whole.
+- `apps/web`: on an iPhone, the guide and the end of the page say that Apple Music needs a computer.
+- Tests, and the two computers in the preview.
+- `docs/plan.md`, `README.md`, `AGENTS.md` (what it is) and `docs/device-tests/`, where they describe this.
+
+## Out of scope
+
+- A choice of app per link or per pack, in the CLI or the contracts: the device decides.
+- Another player app on the iPhone, a native app, a helper program on the recipient's computer.
+- `docs/hosted-plan.md`. Updating the live server (`lazylocal setup`): the owner's OK, after this has landed.
+
+## Done when
+
+- [ ] On both computers: one ZIP with every new song, right names and bytes, then "Nothing new" on the next visit
+- [ ] A program other than the page's own code opens the ZIP, names in other scripts included
+- [ ] It works under the page's real security policy, in a real browser on Windows
+- [ ] On an iPhone, and on an iPad that calls itself a Mac, the Spotify flow is as it was
+- [ ] Accessibility tests pass on the new screens; nothing scrolls sideways with very large text
+- [ ] The docs say the same as the page, and name what nobody has tried yet
+- [ ] `pnpm check` passes
+- [ ] CI passed on the branch, and the task is on `main`
+
+## Notes for the hand-off

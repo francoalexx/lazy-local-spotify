@@ -4,8 +4,10 @@ Share your own audio files privately with someone who only has an iPhone, so the
 on that phone and play offline. You run one command. They tap one link, and a web page hands the new songs to the
 iPhone share sheet.
 
+Do they use Apple Music? Then they open the same link [on a computer](#with-apple-music).
+
 It is general-use software that you host yourself, on your own Cloudflare account. It is not a hosted service, and it
-is not affiliated with Spotify.
+is not affiliated with Spotify or Apple.
 
 **Only share files you have the right to share.**
 
@@ -17,6 +19,7 @@ New, and tried by few people. What has been tested, and what has not:
 |---|---|---|
 | Sending, links, the server, the page | Automated tests, from a folder to the saved list, on one computer and with a stand-in for the iPhone's share sheet | |
 | `lazylocal setup` | Automated tests with a stand-in for Cloudflare's tool. One real Cloudflare account, which already had R2 and a `workers.dev` name | An account without them, and what `setup` says when Cloudflare refuses something |
+| The page on a computer, for Apple Music | Automated tests, and one real download in Edge on Windows, which Windows could unpack | Everything after that: adding the songs to Apple Music and getting them on an iPhone. A real Mac |
 | The page on an iPhone | A simpler test page (iPhone 16, iOS 26.3): the share sheet took 5 songs in one go, once. Spotify showed the right titles and covers, and one song was played offline. The first songs had to be imported by hand. Then the real page, by two people with a folder of two songs: it worked from the link to Spotify. Then six songs in two batches, by one of them. Then three songs with the look the page has now, by the same one and by someone new to it, who followed the page with no problem | Many batches in a row, and the edge cases, such as an interrupted download or a full phone |
 
 ## What you need
@@ -33,7 +36,7 @@ New, and tried by few people. What has been tested, and what has not:
   - Open **Workers & Pages** once. That gives your account its `workers.dev` name, shown as **Your subdomain**. Your
     links will start with `https://lazylocal.<your subdomain>.workers.dev`. If you don't want to share that name, select
     **Change** beside it before you go on.
-- For the other person: an iPhone with Spotify.
+- For the other person: an iPhone with Spotify. For Apple Music: an iPhone, and a Mac or a Windows PC.
 
 No Cloudflare account yet? [Try it on one computer](#try-the-whole-flow-on-one-computer) first.
 
@@ -113,6 +116,25 @@ This is what the other person does. The page explains it too.
    time, so repeat this until the page says that everything is done.
 5. In Spotify, open **Your Library > Local Files**.
 
+## With Apple Music
+
+Apple Music takes your own files on a computer, not on the iPhone. You send the songs in the same way, with the same
+link. The other person opens that link on a Mac or a Windows PC, and the page shows them these steps:
+
+1. Click **Download the songs**. All new songs come in one ZIP file (above 1 GB, in more than one).
+2. Unpack it, and keep the folder: Apple Music normally plays the songs from there.
+3. Add the folder to Apple Music. On Windows: the **Sidebar Actions** button **> Library > Add Folder to Library**. On
+   a Mac: **File > Import** or **File > Add To Library**.
+4. Get the songs on the iPhone:
+   - With an Apple Music or iTunes Match subscription: turn on **Sync Library** in Apple Music on the computer and in
+     the iPhone's settings for Music, with the same Apple Account.
+   - Without one: leave Sync Library off, connect the iPhone with a cable, and sync music with the **Apple Devices** app
+     (Windows) or the **Finder** (Mac).
+
+When you add songs later, the same link offers only the new ones. The page counts a song as saved once the browser got
+the file. Lost it? Open **Already saved** and click **Download all again**. Give someone who uses both Spotify and Apple
+Music a [link](#links) for each: every link has its own list of what is saved.
+
 ## Links
 
 Give each person their own link, so that you can stop one without the others. This makes another link, with a name for
@@ -191,9 +213,9 @@ Then, in a second terminal in the same folder:
 pnpm lazylocal send "path/to/the folder" --config ../lazylocal-try/config.json
 ```
 
-It prints a share link. Open it in a browser on this computer. A browser that cannot share files says "Open this link
-in Safari", and that is as far as it goes there. The commands under [Links](#links) work too, with the same `--config`
-at the end.
+It prints a share link. Open it in a browser on this computer. On Windows and on a Mac you see the page [for Apple
+Music](#with-apple-music). On Linux it may say "Open this link in Safari", and that is as far as it goes there. The
+commands under [Links](#links) work too, with the same `--config` at the end.
 
 To clean up, stop the server with Ctrl+C and delete the folder `lazylocal-try`, beside the folder you cloned.
 
